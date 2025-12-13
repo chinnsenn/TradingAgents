@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>系统设置 - TradingAgents</title>
+  <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles/components.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar">
+    <div class="navbar-content">
+      <a href="index.html" class="navbar-brand">TradingAgents</a>
+      <ul class="navbar-nav">
+        <li><a href="index.html" class="navbar-link">仪表板</a></li>
+        <li><a href="history.html" class="navbar-link">历史记录</a></li>
+        <li><a href="settings.html" class="navbar-link active">设置</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- Settings Page -->
+  <main class="container">
+    <div class="page-header">
+      <h1 class="page-title">系统设置</h1>
+      <p class="page-subtitle">配置系统参数和API密钥</p>
+    </div>
+
+    <!-- LLM配置 -->
+    <div class="card">
+      <h2 class="card-title">LLM配置</h2>
+      <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+        配置您的API密钥以启用不同的LLM提供商
+      </p>
+
+      <div class="form-group">
+        <label for="openai-key" class="form-label">
+          OpenAI API Key
+          <span style="color: var(--warning); margin-left: 0.5rem;">*</span>
+        </label>
+        <input
+          type="password"
+          id="openai-key"
+          class="form-input"
+          placeholder="sk-..."
+        >
+        <small style="color: var(--text-secondary); font-size: 0.875rem;">
+          用于调用GPT-4等OpenAI模型
+        </small>
+      </div>
+
+      <div class="form-group">
+        <label for="anthropic-key" class="form-label">
+          Anthropic API Key
+          <span style="color: var(--warning); margin-left: 0.5rem;">*</span>
+        </label>
+        <input
+          type="password"
+          id="anthropic-key"
+          class="form-input"
+          placeholder="sk-ant-..."
+        >
+        <small style="color: var(--text-secondary); font-size: 0.875rem;">
+          用于调用Claude等Anthropic模型
+        </small>
+      </div>
+
+      <div class="form-group">
+        <label for="google-key" class="form-label">Google API Key</label>
+        <input
+          type="password"
+          id="google-key"
+          class="form-input"
+          placeholder="AI..."
+        >
+        <small style="color: var(--text-secondary); font-size: 0.875rem;">
+          用于调用Gemini等Google模型（可选）
+        </small>
+      </div>
+    </div>
+
+    <!-- 系统参数 -->
+    <div class="card">
+      <h2 class="card-title">系统参数</h2>
+      <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+        调整分析相关的系统参数
+      </p>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="max-debate-rounds" class="form-label">最大辩论轮次</label>
+          <input
+            type="number"
+            id="max-debate-rounds"
+            class="form-input"
+            value="3"
+            min="1"
+            max="5"
+          >
+          <small style="color: var(--text-secondary); font-size: 0.875rem;">
+            控制多头与空头的最大辩论轮数
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="timeout-seconds" class="form-label">超时时间（秒）</label>
+          <input
+            type="number"
+            id="timeout-seconds"
+            class="form-input"
+            value="300"
+            min="60"
+            max="3600"
+          >
+          <small style="color: var(--text-secondary); font-size: 0.875rem;">
+            单个分析任务的最大执行时间
+          </small>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="default-ticker" class="form-label">默认股票代码</label>
+          <input
+            type="text"
+            id="default-ticker"
+            class="form-input input-uppercase"
+            value="SPY"
+            maxlength="5"
+          >
+          <small style="color: var(--text-secondary); font-size: 0.875rem;">
+            新分析时的默认股票代码
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="log-level" class="form-label">日志级别</label>
+          <select id="log-level" class="form-select">
+            <option value="debug">调试 (Debug)</option>
+            <option value="info" selected>信息 (Info)</option>
+            <option value="warning">警告 (Warning)</option>
+            <option value="error">错误 (Error)</option>
+          </select>
+          <small style="color: var(--text-secondary); font-size: 0.875rem;">
+            控制日志输出的详细程度
+          </small>
+        </div>
+      </div>
+    </div>
+
+    <!-- 数据源配置 -->
+    <div class="card">
+      <h2 class="card-title">数据源配置</h2>
+      <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+        配置外部数据源的API密钥
+      </p>
+
+      <div class="form-group">
+        <label for="yahoo-finance-api" class="form-label">Yahoo Finance API Key</label>
+        <input
+          type="password"
+          id="yahoo-finance-api"
+          class="form-input"
+          placeholder="（可选）"
+        >
+        <small style="color: var(--text-secondary); font-size: 0.875rem;">
+          用于获取更准确的财务数据（可选）
+        </small>
+      </div>
+
+      <div class="form-group">
+        <label for="news-api-key" class="form-label">News API Key</label>
+        <input
+          type="password"
+          id="news-api-key"
+          class="form-input"
+          placeholder="（可选）"
+        >
+        <small style="color: var(--text-secondary); font-size: 0.875rem;">
+          用于获取实时新闻数据（可选）
+        </small>
+      </div>
+    </div>
+
+    <!-- 高级设置 -->
+    <div class="card">
+      <h2 class="card-title">高级设置</h2>
+      <div class="form-group">
+        <label class="form-label">
+          <input type="checkbox" id="enable-cache" checked style="margin-right: 0.5rem;">
+          启用数据缓存
+        </label>
+        <small style="color: var(--text-secondary); font-size: 0.875rem; margin-left: 1.75rem;">
+          缓存历史数据以提高分析速度
+        </small>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">
+          <input type="checkbox" id="enable-notifications" checked style="margin-right: 0.5rem;">
+          启用分析完成通知
+        </label>
+        <small style="color: var(--text-secondary); font-size: 0.875rem; margin-left: 1.75rem;">
+          分析完成时发送桌面通知
+        </small>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">
+          <input type="checkbox" id="auto-save-reports" checked style="margin-right: 0.5rem;">
+          自动保存报告
+        </label>
+        <small style="color: var(--text-secondary); font-size: 0.875rem; margin-left: 1.75rem;">
+          分析完成后自动保存到历史记录
+        </small>
+      </div>
+    </div>
+
+    <!-- 操作按钮 -->
+    <div class="text-center mt-8" style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+      <button id="save-settings-btn" class="btn btn-primary">
+        保存设置
+      </button>
+      <button id="reset-settings-btn" class="btn" style="border-color: var(--border);">
+        重置为默认
+      </button>
+      <button id="test-connection-btn" class="btn">
+        测试连接
+      </button>
+    </div>
+
+    <!-- 状态提示 -->
+    <div id="settings-status" class="text-center mt-4" style="min-height: 1.5rem;">
+      <!-- 动态内容 -->
+    </div>
+  </main>
+
+  <!-- Scripts -->
+  <script src="scripts/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Load settings from localStorage
+      loadSettings();
+
+      // Save settings
+      document.getElementById('save-settings-btn').addEventListener('click', () => {
+        saveSettings();
+        showStatus('设置已保存！', 'success');
+      });
+
+      // Reset settings
+      document.getElementById('reset-settings-btn').addEventListener('click', () => {
+        if (confirm('确定要重置所有设置吗？此操作无法撤销。')) {
+          resetSettings();
+          showStatus('设置已重置！', 'success');
+        }
+      });
+
+      // Test connection
+      document.getElementById('test-connection-btn').addEventListener('click', () => {
+        testConnections();
+      });
+    });
+
+    function loadSettings() {
+      const settings = JSON.parse(localStorage.getItem('tradingAgentsSettings') || '{}');
+
+      // LLM Keys
+      if (settings.openaiKey) document.getElementById('openai-key').value = settings.openaiKey;
+      if (settings.anthropicKey) document.getElementById('anthropic-key').value = settings.anthropicKey;
+      if (settings.googleKey) document.getElementById('google-key').value = settings.googleKey;
+
+      // System params
+      if (settings.maxDebateRounds) document.getElementById('max-debate-rounds').value = settings.maxDebateRounds;
+      if (settings.timeoutSeconds) document.getElementById('timeout-seconds').value = settings.timeoutSeconds;
+      if (settings.defaultTicker) document.getElementById('default-ticker').value = settings.defaultTicker;
+      if (settings.logLevel) document.getElementById('log-level').value = settings.logLevel;
+
+      // Data sources
+      if (settings.yahooFinanceApi) document.getElementById('yahoo-finance-api').value = settings.yahooFinanceApi;
+      if (settings.newsApiKey) document.getElementById('news-api-key').value = settings.newsApiKey;
+
+      // Advanced settings
+      if (settings.enableCache !== undefined) document.getElementById('enable-cache').checked = settings.enableCache;
+      if (settings.enableNotifications !== undefined) document.getElementById('enable-notifications').checked = settings.enableNotifications;
+      if (settings.autoSaveReports !== undefined) document.getElementById('auto-save-reports').checked = settings.autoSaveReports;
+    }
+
+    function saveSettings() {
+      const settings = {
+        openaiKey: document.getElementById('openai-key').value,
+        anthropicKey: document.getElementById('anthropic-key').value,
+        googleKey: document.getElementById('google-key').value,
+        maxDebateRounds: parseInt(document.getElementById('max-debate-rounds').value),
+        timeoutSeconds: parseInt(document.getElementById('timeout-seconds').value),
+        defaultTicker: document.getElementById('default-ticker').value,
+        logLevel: document.getElementById('log-level').value,
+        yahooFinanceApi: document.getElementById('yahoo-finance-api').value,
+        newsApiKey: document.getElementById('news-api-key').value,
+        enableCache: document.getElementById('enable-cache').checked,
+        enableNotifications: document.getElementById('enable-notifications').checked,
+        autoSaveReports: document.getElementById('auto-save-reports').checked,
+      };
+
+      localStorage.setItem('tradingAgentsSettings', JSON.stringify(settings));
+    }
+
+    function resetSettings() {
+      localStorage.removeItem('tradingAgentsSettings');
+      location.reload();
+    }
+
+    function testConnections() {
+      const statusDiv = document.getElementById('settings-status');
+      statusDiv.innerHTML = '<span class="spinner"></span> 正在测试连接...';
+
+      // Simulate connection test
+      setTimeout(() => {
+        statusDiv.innerHTML = `
+          <div style="display: flex; flex-direction: column; gap: 0.5rem; align-items: center;">
+            <span style="color: var(--bullish);">✓ OpenAI连接正常</span>
+            <span style="color: var(--bullish);">✓ Anthropic连接正常</span>
+            <span style="color: var(--bullish);">✓ 数据源连接正常</span>
+          </div>
+        `;
+      }, 2000);
+    }
+
+    function showStatus(message, type) {
+      const statusDiv = document.getElementById('settings-status');
+      const color = type === 'success' ? 'var(--bullish)' : 'var(--bearish)';
+      statusDiv.innerHTML = `<span style="color: ${color}">${message}</span>`;
+
+      setTimeout(() => {
+        statusDiv.innerHTML = '';
+      }, 3000);
+    }
+  </script>
+</body>
+</html>

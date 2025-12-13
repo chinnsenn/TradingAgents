@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>历史记录 - TradingAgents</title>
+  <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles/components.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar">
+    <div class="navbar-content">
+      <a href="index.html" class="navbar-brand">TradingAgents</a>
+      <ul class="navbar-nav">
+        <li><a href="index.html" class="navbar-link">仪表板</a></li>
+        <li><a href="history.html" class="navbar-link active">历史记录</a></li>
+        <li><a href="settings.html" class="navbar-link">设置</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- History List View -->
+  <main id="history-list" class="container" style="display: block;">
+    <div class="page-header">
+      <h1 class="page-title">历史记录</h1>
+      <p class="page-subtitle">查看过往的分析结果和报告</p>
+    </div>
+
+    <!-- 筛选器 -->
+    <div class="card">
+      <h2 class="card-title">筛选条件</h2>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="filter-ticker" class="form-label">股票代码</label>
+          <input
+            type="text"
+            id="filter-ticker"
+            class="form-input input-uppercase"
+            placeholder="输入股票代码"
+          >
+        </div>
+        <div class="form-group">
+          <label for="filter-date-from" class="form-label">日期范围</label>
+          <input
+            type="date"
+            id="filter-date-from"
+            class="form-input"
+          >
+        </div>
+        <div class="form-group">
+          <label for="filter-date-to" class="form-label">至</label>
+          <input
+            type="date"
+            id="filter-date-to"
+            class="form-input"
+          >
+        </div>
+      </div>
+      <button id="clear-filters-btn" class="btn" style="margin-top: 1rem;">
+        清空筛选
+      </button>
+    </div>
+
+    <!-- 分析列表 -->
+    <div class="card">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>日期</th>
+            <th>股票代码</th>
+            <th>状态</th>
+            <th>决策</th>
+            <th>信心度</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="history-tbody">
+          <!-- 动态内容 -->
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- History Detail View (Hidden by default) -->
+  <main id="history-detail" class="container" style="display: none;">
+    <div class="page-header" style="display: flex; justify-content: space-between; align-items: center;">
+      <div>
+        <h1 class="page-title">分析详情 - <span id="detail-ticker">SPY</span></h1>
+        <p class="page-subtitle">
+          分析日期: <span id="detail-date"></span> |
+          状态: <span id="detail-status" class="badge badge-success"></span> |
+          决策: <strong id="detail-decision"></strong>
+        </p>
+      </div>
+      <button id="back-to-list-btn" class="btn">返回列表</button>
+    </div>
+
+    <div class="card">
+      <div id="detail-report-tabs" class="tabs">
+        <div class="tab-list">
+          <button class="tab active" data-tab="tab-market">市场</button>
+          <button class="tab" data-tab="tab-social">社交</button>
+          <button class="tab" data-tab="tab-news">新闻</button>
+          <button class="tab" data-tab="tab-fundamentals">基本面</button>
+          <button class="tab" data-tab="tab-debate">辩论</button>
+          <button class="tab" data-tab="tab-conclusion">结论</button>
+        </div>
+        <div id="tab-market" class="tab-content active">
+          <!-- 动态内容 -->
+        </div>
+        <div id="tab-social" class="tab-content">
+          <!-- 动态内容 -->
+        </div>
+        <div id="tab-news" class="tab-content">
+          <!-- 动态内容 -->
+        </div>
+        <div id="tab-fundamentals" class="tab-content">
+          <!-- 动态内容 -->
+        </div>
+        <div id="tab-debate" class="tab-content">
+          <!-- 动态内容 -->
+        </div>
+        <div id="tab-conclusion" class="tab-content">
+          <!-- 动态内容 -->
+        </div>
+      </div>
+    </div>
+
+    <div class="text-center mt-6">
+      <button id="delete-analysis-btn" class="btn" style="color: var(--bearish); border-color: var(--bearish);">
+        删除分析记录
+      </button>
+    </div>
+  </main>
+
+  <!-- Scripts -->
+  <script src="scripts/main.js"></script>
+  <script src="scripts/history-view.js"></script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      window.historyViewInstance = new HistoryView();
+    });
+  </script>
+</body>
+</html>

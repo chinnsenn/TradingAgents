@@ -43,7 +43,7 @@
 
 <div align="center">
 
-🚀 [TradingAgents](#tradingagents-framework) | ⚡ [Installation & CLI](#installation-and-cli) | 🎬 [Demo](https://www.youtube.com/watch?v=90gr5lwjIho) | 📦 [Package Usage](#tradingagents-package) | 🤝 [Contributing](#contributing) | 📄 [Citation](#citation)
+🚀 [TradingAgents](#tradingagents-framework) | ⚡ [Installation & CLI](#installation-and-cli) | 🌐 [Web Interface](#web-interface-prototype) | 🎬 [Demo](https://www.youtube.com/watch?v=90gr5lwjIho) | 📦 [Package Usage](#tradingagents-package) | 🤝 [Contributing](#contributing) | 📄 [Citation](#citation)
 
 </div>
 
@@ -151,6 +151,44 @@ An interface will appear showing results as they load, letting you track the age
   <img src="assets/cli/cli_transaction.png" width="100%" style="display: inline-block; margin: 0 2%;">
 </p>
 
+## Web Interface Prototype
+
+We also provide a complete **Web Interface Prototype** for TradingAgents, offering a modern, interactive dashboard to visualize the multi-agent trading process.
+
+<p align="center">
+  <img src="docs/prototype/assets/screenshot.png" width="100%" style="display: inline-block; margin: 0 2%;">
+</p>
+
+### Features
+
+- 📊 **Interactive Dashboard** - Configure and launch analysis tasks
+- 📈 **Real-time Monitoring** - Track agent progress with live logs and visualizations
+- 📚 **Historical Analysis** - Browse and review past analysis results
+- ⚙️ **System Settings** - Manage API keys and configuration parameters
+
+### Quick Start
+
+```bash
+# Navigate to the prototype directory
+cd docs/prototype/
+
+# Open directly in browser
+open index.html
+
+# Or start a local server (recommended)
+python -m http.server 8000
+# Visit http://localhost:8000
+```
+
+### Technology Stack
+
+- **Pure HTML/CSS/JavaScript** - No build tools or framework dependencies
+- **Dark Mode UI** - Professional financial interface design
+- **Responsive Layout** - Works on desktop, tablet, and mobile devices
+- **Simulated Data** - Complete demo with realistic data flow
+
+For detailed documentation, see [`docs/prototype/README.md`](docs/prototype/README.md) and [`docs/prototype/demo-guide.md`](docs/prototype/demo-guide.md).
+
 ## TradingAgents Package
 
 ### Implementation Details
@@ -206,7 +244,14 @@ You can view the full list of configurations in `tradingagents/default_config.py
 
 ## Contributing
 
-We welcome contributions from the community! Whether it's fixing a bug, improving documentation, or suggesting a new feature, your input helps make this project better. If you are interested in this line of research, please consider joining our open-source financial AI research community [Tauric Research](https://tauric.ai/).
+We welcome contributions from the community! Whether it's fixing a bug, improving documentation, suggesting a new feature, or enhancing the Web Interface Prototype, your input helps make this project better. Areas where you can contribute:
+
+- **Core Framework**: Bug fixes, performance improvements, new agent types
+- **Web Interface**: UI/UX enhancements, new visualization features, responsive design improvements
+- **Documentation**: Tutorials, guides, API documentation, translations
+- **Research**: New trading strategies, agent collaboration patterns, evaluation metrics
+
+If you are interested in this line of research, please consider joining our open-source financial AI research community [Tauric Research](https://tauric.ai/).
 
 ## Citation
 

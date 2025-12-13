@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TradingAgents - AI交易分析平台</title>
+  <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles/components.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar">
+    <div class="navbar-content">
+      <a href="#" class="navbar-brand">TradingAgents</a>
+      <ul class="navbar-nav">
+        <li><a href="index.html" class="navbar-link active">仪表板</a></li>
+        <li><a href="history.html" class="navbar-link">历史记录</a></li>
+        <li><a href="settings.html" class="navbar-link">设置</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- Dashboard Page -->
+  <main id="index" class="page active">
+    <div class="container">
+      <div class="page-header">
+        <h1 class="page-title">开始新的分析</h1>
+        <p class="page-subtitle">配置您的AI交易代理，开始智能分析</p>
+      </div>
+
+      <div class="card">
+        <form id="analysis-form" class="analysis-form">
+          <div class="form-row">
+            <!-- 股票代码 -->
+            <div class="form-group">
+              <label for="ticker" class="form-label">股票代码 *</label>
+              <input
+                type="text"
+                id="ticker"
+                class="form-input input-uppercase"
+                placeholder="例如: SPY"
+                maxlength="5"
+                required
+              >
+              <small style="color: var(--text-secondary); font-size: 0.875rem;">
+                输入股票代码，将自动转换为大写
+              </small>
+            </div>
+
+            <!-- 分析日期 -->
+            <div class="form-group">
+              <label for="analysis-date" class="form-label">分析日期 *</label>
+              <input
+                type="date"
+                id="analysis-date"
+                class="form-input"
+                required
+              >
+            </div>
+          </div>
+
+          <!-- 分析师团队 -->
+          <div class="form-group">
+            <label class="form-label">分析师团队 *</label>
+            <div class="toggle-group">
+              <button type="button" class="toggle" data-team="market">
+                市场分析
+              </button>
+              <button type="button" class="toggle" data-team="social">
+                社交情绪
+              </button>
+              <button type="button" class="toggle" data-team="news">
+                新闻分析
+              </button>
+              <button type="button" class="toggle" data-team="fundamentals">
+                基本面
+              </button>
+            </div>
+            <small style="color: var(--text-secondary); font-size: 0.875rem;">
+              选择要参与的分析师团队（至少选择一个）
+            </small>
+          </div>
+
+          <div class="form-row">
+            <!-- 辩论强度 -->
+            <div class="form-group">
+              <label for="debate-intensity" class="form-label">辩论强度</label>
+              <div class="slider-container">
+                <input
+                  type="range"
+                  id="debate-intensity"
+                  class="slider"
+                  min="1"
+                  max="3"
+                  value="2"
+                >
+                <div id="debate-value" class="slider-value">2 轮</div>
+              </div>
+              <small style="color: var(--text-secondary); font-size: 0.875rem;">
+                控制多头与空头之间的辩论轮次
+              </small>
+            </div>
+
+            <!-- LLM提供商 -->
+            <div class="form-group">
+              <label for="llm-provider" class="form-label">LLM提供商</label>
+              <select id="llm-provider" class="form-select">
+                <option value="openai">OpenAI (GPT-4)</option>
+                <option value="anthropic">Anthropic (Claude)</option>
+                <option value="google">Google (Gemini)</option>
+              </select>
+              <small style="color: var(--text-secondary); font-size: 0.875rem;">
+                选择用于分析的LLM模型提供商
+              </small>
+            </div>
+          </div>
+
+          <!-- 提交按钮 -->
+          <div class="text-center mt-8">
+            <button type="submit" id="start-analysis-btn" class="btn btn-primary btn-lg">
+              开始分析
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 最近的分析 -->
+      <div class="card">
+        <h2 class="card-title">最近的分析</h2>
+        <div id="recent-analyses">
+          <div class="empty-state">
+            <div class="empty-state-icon">📊</div>
+            <h3 class="empty-state-title">暂无分析记录</h3>
+            <p class="empty-state-description">完成您的第一次分析后，历史的分析结果将显示在这里</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Live View Page (Hidden by default) -->
+  <main id="live" class="page">
+    <div class="container">
+      <div class="page-header">
+        <h1 class="page-title">实时分析 - <span id="analysis-ticker">SPY</span></h1>
+        <p class="page-subtitle">分析日期: <span id="analysis-date"></span></p>
+      </div>
+
+      <div class="live-layout">
+        <!-- 左侧：流程步骤和日志 -->
+        <div class="live-section">
+          <h2 class="live-section-title">
+            <span class="status-indicator active"></span>
+            分析进度
+          </h2>
+          <div id="process-stepper" class="stepper"></div>
+        </div>
+
+        <!-- 右侧：报告预览 -->
+        <div class="live-section">
+          <h2 class="live-section-title">
+            <span class="status-indicator"></span>
+            实时报告
+          </h2>
+          <div id="report-tabs" class="tabs">
+            <div class="tab-list">
+              <button class="tab" data-tab="tab-market" disabled>市场</button>
+              <button class="tab" data-tab="tab-social" disabled>社交</button>
+              <button class="tab" data-tab="tab-news" disabled>新闻</button>
+              <button class="tab" data-tab="tab-fundamentals" disabled>基本面</button>
+              <button class="tab" data-tab="tab-debate" disabled>辩论</button>
+              <button class="tab" data-tab="tab-conclusion" disabled>结论</button>
+            </div>
+            <div id="tab-market" class="tab-content">
+              <div class="empty-state">
+                <p>等待市场分析师完成分析...</p>
+              </div>
+            </div>
+            <div id="tab-social" class="tab-content">
+              <div class="empty-state">
+                <p>等待社交分析师完成分析...</p>
+              </div>
+            </div>
+            <div id="tab-news" class="tab-content">
+              <div class="empty-state">
+                <p>等待新闻分析师完成分析...</p>
+              </div>
+            </div>
+            <div id="tab-fundamentals" class="tab-content">
+              <div class="empty-state">
+                <p>等待基本面分析师完成分析...</p>
+              </div>
+            </div>
+            <div id="tab-debate" class="tab-content">
+              <div class="empty-state">
+                <p>等待投资辩论开始...</p>
+              </div>
+            </div>
+            <div id="tab-conclusion" class="tab-content">
+              <div class="empty-state">
+                <p>等待最终决策...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 日志控制台 -->
+      <div class="card" style="margin-top: 1.5rem;">
+        <h2 class="card-title">实时日志</h2>
+        <div id="log-console" class="log-console"></div>
+      </div>
+
+      <!-- 操作按钮 -->
+      <div class="text-center mt-6" style="display: flex; gap: 1rem; justify-content: center;">
+        <button id="download-report-btn" class="btn btn-primary">
+          下载报告
+        </button>
+        <button id="view-history-btn" class="btn">
+          查看历史
+        </button>
+        <button id="new-analysis-btn" class="btn">
+          新分析
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Scripts -->
+  <script src="scripts/main.js"></script>
+  <script src="scripts/analysis-form.js"></script>
+
+  <!-- Initialize App -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Initialize analysis form
+      if (typeof TradingAgentsApp !== 'undefined' && TradingAgentsApp.AnalysisForm) {
+        TradingAgentsApp.AnalysisForm.init();
+      }
+    });
+  </script>
+</body>
+</html>
