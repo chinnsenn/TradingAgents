@@ -31,8 +31,10 @@ TradingAgents Web Interface 是为 TradingAgents 框架打造的现代化 Web �
     - **分析日期**：日期选择器（默认：今日）。
     - **分析师团队**：多选框（市场/Market, 社交/Social, 新闻/News, 基本面/Fundamentals）。
     - **研究深度**：下拉菜单或滑块（控制 Debate 轮次）。
-    - **LLM 提供商**：下拉菜单（OpenAI, Anthropic, Google 等）。
-    - **思考模型**：分别选择“快速思考”和“深度思考”所使用的模型。
+    - **LLM 配置**：默认使用 OpenAI
+        - **快速思考模型**：GPT-4o-mini（默认）
+        - **深度思考模型**：O4-mini（默认）
+        - **API 密钥**：通过环境变量 OPENAI_API_KEY 配置
 - **操作**：显著的“开始分析 (Start Analysis)”按钮。
 
 ### 4.2. 实时执行视图 (Live Execution View)
@@ -100,9 +102,9 @@ TradingAgents Web Interface 是为 TradingAgents 框架打造的现代化 Web �
 
 ```typescript
 interface SystemConfig {
-  llm_provider: 'openai' | 'anthropic' | 'google';
-  deep_think_llm: string;
-  quick_think_llm: string;
+  llm_provider: 'openai';  // 默认使用 OpenAI
+  deep_think_llm: string;   // 深度思考模型，如 'o4-mini'
+  quick_think_llm: string;  // 快速思考模型，如 'gpt-4o-mini'
   max_debate_rounds: number;
   data_vendors: {
     core_stock_apis: string;

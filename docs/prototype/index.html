@@ -104,17 +104,32 @@
               </small>
             </div>
 
-            <!-- LLM提供商 -->
-            <div class="form-group">
-              <label for="llm-provider" class="form-label">LLM提供商</label>
-              <select id="llm-provider" class="form-select">
-                <option value="openai">OpenAI (GPT-4)</option>
-                <option value="anthropic">Anthropic (Claude)</option>
-                <option value="google">Google (Gemini)</option>
-              </select>
-              <small style="color: var(--text-secondary); font-size: 0.875rem;">
-                选择用于分析的LLM模型提供商
-              </small>
+            <!-- LLM配置 -->
+            <div class="form-row">
+              <div class="form-group">
+                <label for="quick-model" class="form-label">快速思考模型</label>
+                <select id="quick-model" class="form-select">
+                  <option value="gpt-4o-mini" selected>GPT-4o-mini（默认）</option>
+                  <option value="gpt-4.1-mini">GPT-4.1-mini</option>
+                  <option value="gpt-4.1-nano">GPT-4.1-nano</option>
+                </select>
+                <small style="color: var(--text-secondary); font-size: 0.875rem;">
+                  用于基础分析和快速决策
+                </small>
+              </div>
+
+              <div class="form-group">
+                <label for="deep-model" class="form-label">深度思考模型</label>
+                <select id="deep-model" class="form-select">
+                  <option value="o4-mini" selected>O4-mini（默认）</option>
+                  <option value="o3-mini">O3-mini</option>
+                  <option value="o1">O1</option>
+                  <option value="gpt-4o">GPT-4o</option>
+                </select>
+                <small style="color: var(--text-secondary); font-size: 0.875rem;">
+                  用于复杂推理和投资辩论
+                </small>
+              </div>
             </div>
           </div>
 

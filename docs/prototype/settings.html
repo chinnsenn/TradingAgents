@@ -27,59 +27,53 @@
   <main class="container">
     <div class="page-header">
       <h1 class="page-title">系统设置</h1>
-      <p class="page-subtitle">配置系统参数和API密钥</p>
+      <p class="page-subtitle">配置系统参数和模型选项</p>
     </div>
 
     <!-- LLM配置 -->
     <div class="card">
       <h2 class="card-title">LLM配置</h2>
       <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
-        配置您的API密钥以启用不同的LLM提供商
+        系统默认使用OpenAI GPT系列模型，API密钥通过环境变量配置
       </p>
 
-      <div class="form-group">
-        <label for="openai-key" class="form-label">
-          OpenAI API Key
-          <span style="color: var(--warning); margin-left: 0.5rem;">*</span>
-        </label>
-        <input
-          type="password"
-          id="openai-key"
-          class="form-input"
-          placeholder="sk-..."
-        >
-        <small style="color: var(--text-secondary); font-size: 0.875rem;">
-          用于调用GPT-4等OpenAI模型
+      <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 0.5rem; margin-bottom: 1.5rem;">
+        <h3 style="font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-primary);">
+          📌 环境变量配置
+        </h3>
+        <code style="display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.875rem; color: var(--text-secondary);">
+          OPENAI_API_KEY=your_api_key_here
+        </code>
+        <small style="color: var(--text-secondary); font-size: 0.875rem; display: block; margin-top: 0.5rem;">
+          请在系统环境变量或 .env 文件中配置 OpenAI API 密钥
         </small>
       </div>
 
-      <div class="form-group">
-        <label for="anthropic-key" class="form-label">
-          Anthropic API Key
-          <span style="color: var(--warning); margin-left: 0.5rem;">*</span>
-        </label>
-        <input
-          type="password"
-          id="anthropic-key"
-          class="form-input"
-          placeholder="sk-ant-..."
-        >
-        <small style="color: var(--text-secondary); font-size: 0.875rem;">
-          用于调用Claude等Anthropic模型
-        </small>
-      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="quick-model" class="form-label">快速思考模型</label>
+          <select id="quick-model" class="form-select">
+            <option value="gpt-4o-mini" selected>GPT-4o-mini（默认）</option>
+            <option value="gpt-4.1-mini">GPT-4.1-mini</option>
+            <option value="gpt-4.1-nano">GPT-4.1-nano</option>
+          </select>
+          <small style="color: var(--text-secondary); font-size: 0.875rem;">
+            用于基础分析和快速决策
+          </small>
+        </div>
 
-      <div class="form-group">
-        <label for="google-key" class="form-label">Google API Key</label>
-        <input
-          type="password"
-          id="google-key"
-          class="form-input"
-          placeholder="AI..."
-        >
-        <small style="color: var(--text-secondary); font-size: 0.875rem;">
-          用于调用Gemini等Google模型（可选）
-        </small>
+        <div class="form-group">
+          <label for="deep-model" class="form-label">深度思考模型</label>
+          <select id="deep-model" class="form-select">
+            <option value="o4-mini" selected>O4-mini（默认）</option>
+            <option value="o3-mini">O3-mini</option>
+            <option value="o1">O1</option>
+            <option value="gpt-4o">GPT-4o</option>
+          </select>
+          <small style="color: var(--text-secondary); font-size: 0.875rem;">
+            用于复杂推理和投资辩论
+          </small>
+        </div>
       </div>
     </div>
 
@@ -156,32 +150,69 @@
     <div class="card">
       <h2 class="card-title">数据源配置</h2>
       <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
-        配置外部数据源的API密钥
+        配置外部数据源提供方和API密钥
       </p>
 
       <div class="form-group">
-        <label for="yahoo-finance-api" class="form-label">Yahoo Finance API Key</label>
-        <input
-          type="password"
-          id="yahoo-finance-api"
-          class="form-input"
-          placeholder="（可选）"
-        >
+        <label class="form-label">股票数据源</label>
+        <select id="core-stock-vendor" class="form-select">
+          <option value="yfinance" selected>Yahoo Finance（默认）</option>
+          <option value="alpha_vantage">Alpha Vantage</option>
+          <option value="local">本地数据</option>
+        </select>
         <small style="color: var(--text-secondary); font-size: 0.875rem;">
-          用于获取更准确的财务数据（可选）
+          核心股票数据API来源
         </small>
       </div>
 
       <div class="form-group">
-        <label for="news-api-key" class="form-label">News API Key</label>
-        <input
-          type="password"
-          id="news-api-key"
-          class="form-input"
-          placeholder="（可选）"
-        >
+        <label class="form-label">技术指标数据源</label>
+        <select id="technical-indicators-vendor" class="form-select">
+          <option value="yfinance" selected>Yahoo Finance（默认）</option>
+          <option value="alpha_vantage">Alpha Vantage</option>
+          <option value="local">本地数据</option>
+        </select>
         <small style="color: var(--text-secondary); font-size: 0.875rem;">
-          用于获取实时新闻数据（可选）
+          技术分析指标数据来源
+        </small>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">基本面数据源</label>
+        <select id="fundamental-data-vendor" class="form-select">
+          <option value="alpha_vantage" selected>Alpha Vantage（默认）</option>
+          <option value="openai">OpenAI</option>
+          <option value="local">本地数据</option>
+        </select>
+        <small style="color: var(--text-secondary); font-size: 0.875rem;">
+          公司基本面分析数据来源
+        </small>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">新闻数据源</label>
+        <select id="news-data-vendor" class="form-select">
+          <option value="alpha_vantage" selected>Alpha Vantage（默认）</option>
+          <option value="openai">OpenAI</option>
+          <option value="google">Google</option>
+          <option value="local">本地数据</option>
+        </select>
+        <small style="color: var(--text-secondary); font-size: 0.875rem;">
+          新闻和情感分析数据来源
+        </small>
+      </div>
+
+      <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 0.5rem; margin-top: 1.5rem;">
+        <h3 style="font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-primary);">
+          📌 API密钥配置
+        </h3>
+        <code style="display: block; font-family: 'JetBrains Mono', monospace; font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 0.5rem;">
+          ALPHA_VANTAGE_API_KEY=your_alpha_vantage_key<br>
+          OPENAI_API_KEY=your_openai_key<br>
+          GOOGLE_API_KEY=your_google_key
+        </code>
+        <small style="color: var(--text-secondary); font-size: 0.875rem;">
+          请在系统环境变量或 .env 文件中配置相应的 API 密钥
         </small>
       </div>
     </div>
@@ -269,10 +300,9 @@
     function loadSettings() {
       const settings = JSON.parse(localStorage.getItem('tradingAgentsSettings') || '{}');
 
-      // LLM Keys
-      if (settings.openaiKey) document.getElementById('openai-key').value = settings.openaiKey;
-      if (settings.anthropicKey) document.getElementById('anthropic-key').value = settings.anthropicKey;
-      if (settings.googleKey) document.getElementById('google-key').value = settings.googleKey;
+      // LLM Models (API Key is configured via environment variables)
+      if (settings.quickModel) document.getElementById('quick-model').value = settings.quickModel;
+      if (settings.deepModel) document.getElementById('deep-model').value = settings.deepModel;
 
       // System params
       if (settings.maxDebateRounds) document.getElementById('max-debate-rounds').value = settings.maxDebateRounds;
@@ -280,9 +310,11 @@
       if (settings.defaultTicker) document.getElementById('default-ticker').value = settings.defaultTicker;
       if (settings.logLevel) document.getElementById('log-level').value = settings.logLevel;
 
-      // Data sources
-      if (settings.yahooFinanceApi) document.getElementById('yahoo-finance-api').value = settings.yahooFinanceApi;
-      if (settings.newsApiKey) document.getElementById('news-api-key').value = settings.newsApiKey;
+      // Data vendors
+      if (settings.coreStockVendor) document.getElementById('core-stock-vendor').value = settings.coreStockVendor;
+      if (settings.technicalIndicatorsVendor) document.getElementById('technical-indicators-vendor').value = settings.technicalIndicatorsVendor;
+      if (settings.fundamentalDataVendor) document.getElementById('fundamental-data-vendor').value = settings.fundamentalDataVendor;
+      if (settings.newsDataVendor) document.getElementById('news-data-vendor').value = settings.newsDataVendor;
 
       // Advanced settings
       if (settings.enableCache !== undefined) document.getElementById('enable-cache').checked = settings.enableCache;
@@ -292,15 +324,16 @@
 
     function saveSettings() {
       const settings = {
-        openaiKey: document.getElementById('openai-key').value,
-        anthropicKey: document.getElementById('anthropic-key').value,
-        googleKey: document.getElementById('google-key').value,
+        quickModel: document.getElementById('quick-model').value,
+        deepModel: document.getElementById('deep-model').value,
         maxDebateRounds: parseInt(document.getElementById('max-debate-rounds').value),
         timeoutSeconds: parseInt(document.getElementById('timeout-seconds').value),
         defaultTicker: document.getElementById('default-ticker').value,
         logLevel: document.getElementById('log-level').value,
-        yahooFinanceApi: document.getElementById('yahoo-finance-api').value,
-        newsApiKey: document.getElementById('news-api-key').value,
+        coreStockVendor: document.getElementById('core-stock-vendor').value,
+        technicalIndicatorsVendor: document.getElementById('technical-indicators-vendor').value,
+        fundamentalDataVendor: document.getElementById('fundamental-data-vendor').value,
+        newsDataVendor: document.getElementById('news-data-vendor').value,
         enableCache: document.getElementById('enable-cache').checked,
         enableNotifications: document.getElementById('enable-notifications').checked,
         autoSaveReports: document.getElementById('auto-save-reports').checked,
@@ -318,16 +351,41 @@
       const statusDiv = document.getElementById('settings-status');
       statusDiv.innerHTML = '<span class="spinner"></span> 正在测试连接...';
 
+      // Get selected vendors
+      const coreStockVendor = document.getElementById('core-stock-vendor').value;
+      const techVendor = document.getElementById('technical-indicators-vendor').value;
+      const fundamentalVendor = document.getElementById('fundamental-data-vendor').value;
+      const newsVendor = document.getElementById('news-data-vendor').value;
+
       // Simulate connection test
       setTimeout(() => {
-        statusDiv.innerHTML = `
+        let statusHtml = `
           <div style="display: flex; flex-direction: column; gap: 0.5rem; align-items: center;">
-            <span style="color: var(--bullish);">✓ OpenAI连接正常</span>
-            <span style="color: var(--bullish);">✓ Anthropic连接正常</span>
-            <span style="color: var(--bullish);">✓ 数据源连接正常</span>
+            <span style="color: var(--warning);">⚠ 请确保已在环境变量中配置相应 API 密钥</span>
+            <span style="color: var(--bullish);">✓ LLM配置正常</span>
+            <span style="color: var(--bullish);">✓ 系统参数配置正常</span>
+            <span style="color: var(--bullish);">✓ 数据源配置已保存</span>
+            <div style="margin-top: 0.5rem; font-size: 0.875rem; color: var(--text-secondary); text-align: left;">
+              <div>股票数据源: ${getVendorName(coreStockVendor)}</div>
+              <div>技术指标源: ${getVendorName(techVendor)}</div>
+              <div>基本面数据源: ${getVendorName(fundamentalVendor)}</div>
+              <div>新闻数据源: ${getVendorName(newsVendor)}</div>
+            </div>
           </div>
         `;
+        statusDiv.innerHTML = statusHtml;
       }, 2000);
+    }
+
+    function getVendorName(vendor) {
+      const names = {
+        'yfinance': 'Yahoo Finance',
+        'alpha_vantage': 'Alpha Vantage',
+        'openai': 'OpenAI',
+        'google': 'Google',
+        'local': '本地数据'
+      };
+      return names[vendor] || vendor;
     }
 
     function showStatus(message, type) {

@@ -69,12 +69,18 @@
 ### 9. 系统设置
 1. 点击导航栏的"设置"
 2. 查看各项配置选项：
-   - LLM API密钥
+   - LLM模型选择（快速思考/深度思考）
+   - **注意**：OpenAI API密钥需要在系统环境变量中配置 `OPENAI_API_KEY`
    - 系统参数
-   - 数据源配置
+   - 数据源配置：
+     * 股票数据源（Yahoo Finance / Alpha Vantage / 本地数据）
+     * 技术指标数据源（Yahoo Finance / Alpha Vantage / 本地数据）
+     * 基本面数据源（Alpha Vantage / OpenAI / 本地数据）
+     * 新闻数据源（Alpha Vantage / OpenAI / Google / 本地数据）
+     * **注意**：相应API密钥需要在环境变量中配置
    - 高级设置
 3. 修改设置并点击"保存设置"
-4. 点击"测试连接"查看连接状态
+4. 点击"测试连接"查看连接状态和数据源配置
 
 ## 🎨 界面亮点展示
 

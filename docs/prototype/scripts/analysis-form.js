@@ -8,7 +8,8 @@ class AnalysisForm {
     this.dateInput = document.getElementById('analysis-date');
     this.debateSlider = document.getElementById('debate-intensity');
     this.debateValue = document.getElementById('debate-value');
-    this.llmProviderSelect = document.getElementById('llm-provider');
+    this.quickModelSelect = document.getElementById('quick-model');
+    this.deepModelSelect = document.getElementById('deep-model');
     this.teamToggles = document.querySelectorAll('.toggle[data-team]');
 
     this.init();
@@ -40,8 +41,12 @@ class AnalysisForm {
       this.updateDebateValue();
     }
 
-    if (this.llmProviderSelect) {
-      this.llmProviderSelect.value = 'openai';
+    if (this.quickModelSelect) {
+      this.quickModelSelect.value = 'gpt-4o-mini';
+    }
+
+    if (this.deepModelSelect) {
+      this.deepModelSelect.value = 'o4-mini';
     }
 
     // Activate default team
@@ -161,7 +166,8 @@ class AnalysisForm {
         date: this.dateInput.value,
         teams: this.getSelectedTeams(),
         debateIntensity: parseInt(this.debateSlider.value),
-        llmProvider: this.llmProviderSelect.value,
+        quickModel: this.quickModelSelect.value,
+        deepModel: this.deepModelSelect.value,
       };
 
       // Simulate API call
