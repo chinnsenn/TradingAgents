@@ -13,6 +13,8 @@ TradingAgents Web Interface 是为 TradingAgents 框架打造的现代化 Web �
 - **后端**：Python (FastAPI)
     - 库版本：FastAPI >= 0.115.13
     - 高性能异步支持（对长运行周期的代理任务至关重要）。
+    - 任务队列：Celery >= 5.3.0（分布式任务处理）
+    - 消息代理：Redis >= 7.0（Celery消息代理和结果后端）
     - 与现有 Python 项目代码（`uv` 管理）无缝集成。
 - **前端**：React (TypeScript) + Vite
     - 库版本：React >= 19.0.0, Vite >= 7.0.0
@@ -20,8 +22,8 @@ TradingAgents Web Interface 是为 TradingAgents 框架打造的现代化 Web �
     - 组件化架构，适合构建复杂的交互界面（如实时日志流、动态仪表盘）。
     - 丰富的生态系统，支持 Markdown 渲染与数据可视化。
 - **部署**：Docker & Docker Compose
-    - 前后端容器化隔离。
-    - 使用 `uv` (>= 0.5.0) 进行 Python 依赖管理。2
+    - 前后端容器化隔离，Redis服务独立部署。
+    - 使用 `uv` (>= 0.5.0) 进行 Python 依赖管理。
 
 ## 4. 功能需求详情
 
@@ -91,8 +93,11 @@ TradingAgents Web Interface 是为 TradingAgents 框架打造的现代化 Web �
     - 封装为 JSON 事件，通过 `asyncio.Queue` 推送给 WebSocket 管理器。
 
 3.  **并发管理**：
-    - 使用 `ThreadPoolExecutor` 在后台线程中运行上述同步循环，避免阻塞 FastAPI 的异步事件循环。
-    - 通过 `threading.Event` 实现任务的中途停止。
+    - 采用 **Celery 分布式任务队列** 实现后台任务处理，通过 Redis 作为消息代理和结果后端。
+    - `AnalysisManager` 作为 Celery 的任务执行器，在独立的 Worker 进程中运行 TradingAgents 分析流程，避免阻塞 FastAPI 主服务。
+    - 任务状态持久化：Celery 自动将任务状态存储在 Redis 中，支持任务恢复、重试和监控。
+    - WebSocket 集成：Worker 进程通过 Redis Pub/Sub 或直接数据库查询推送实时进度到 WebSocket 客户端。
+    - 任务控制：通过 Celery 的 `revoke()` 实现任务的中途停止，支持 SIGTERM 信号优雅终止。
 
 ### 4.7. 前端数据模型
 以下 TypeScript 接口定义了前端与后端的数据交互结构，基于 `tradingagents` 的 Python 数据结构。
@@ -166,17 +171,27 @@ interface WSEvent {
     - 基础镜像：`python:3.10-slim`
     - 环境配置：安装 `uv`。
     - 构建步骤：复制根目录所有文件 -> `uv sync` 安装依赖（含 `tradingagents` 和 `backend`）。
-    - 启动命令：`uv run uvicorn backend.main:app --host 0.0.0.0 --port 8000`
+    - 启动命令：使用 `supervisord` 或多进程启动方式同时运行：
+        - FastAPI 服务：`uv run uvicorn backend.main:app --host 0.0.0.0 --port 8000`
+        - Celery Worker：`uv run celery -A backend.celery_app worker --loglevel=info --concurrency=2`
 - **Dockerfile.frontend**:
     - 基础镜像：`node:18-alpine`
     - 构建步骤：进入 `frontend/` -> 安装 npm 依赖 -> 构建 React 应用。
     - 运行服务：使用轻量级静态服务器（如 `serve`）托管构建产物，监听 3000 端口。
     - **注意**：在容器内直接托管静态文件，并通过 Docker 网络直接与后端通信。不需要额外的 Nginx 反向代理层，以简化架构。前端应用中的 API 请求将配置为指向后端容器地址（在 Docker Compose 环境中）或通过相对路径（如果最终部署方案改变）。
 - **docker-compose.yml**:
+    - 服务 `redis`:
+        - 镜像：`redis:7-alpine`
+        - 暴露 6379 端口
+        - 数据持久化：挂载 `redis-data` 卷
+        - 健康检查：使用 `redis-cli ping` 验证服务
     - 服务 `backend`:
         - 暴露 8000 端口。
+        - 依赖 `redis` 服务。
+        - 运行 Celery Worker：启动时同时运行 FastAPI 和 Celery Worker 进程。
         - 挂载 `results` 和 `logs` 目录以持久化数据。
         - 构建上下文为项目根目录。
+        - 环境变量：`CELERY_BROKER_URL=redis://redis:6379/0`, `CELERY_RESULT_BACKEND=redis://redis:6379/0`
     - 服务 `frontend`:
         - 暴露 3000 端口。
         - 依赖 `backend` 服务。
@@ -191,9 +206,12 @@ interface WSEvent {
     - 使用 `uv venv` 创建虚拟环境 `.venv`。
     - 激活虚拟环境进行后端开发。
 3.  **后端开发 (Backend)**：
-    - 在 `pyproject.toml` 中添加 `fastapi`, `uvicorn`, `websockets` 等依赖。
-    - 实现 `backend/main.py` 作为入口，通过 `import tradingagents` 调用核心功能。
-    - 开发 `AnalysisManager` 和 WebSocket 广播。
+    - 在 `pyproject.toml` 中添加 `fastapi`, `uvicorn`, `websockets`, `celery[redis]`, `redis` 等依赖。
+    - 实现 `backend/main.py` 作为 FastAPI 入口，通过 `import tradingagents` 调用核心功能。
+    - 配置 Celery：`backend/celery_app.py`，设置 Redis 作为消息代理和结果后端。
+    - 实现 Celery 任务：`backend/tasks.py` 中的 `analyze_stock()` 任务，封装 TradingAgents 分析流程。
+    - 开发 `AnalysisManager` 类，处理任务状态查询、WebSocket 广播和任务控制。
+    - 集成 WebSocket：实时推送 Celery 任务进度到前端客户端。
     - **约束**：不要修改 `tradingagents/` 目录下的现有代码，仅通过导入使用。
 4.  **前端开发 (Frontend)**：
     - 在 `frontend/` 下初始化 React 项目 (Vite)。
