@@ -14,7 +14,8 @@ document.addEventListener('DOMContentLoaded', () => {
       llmProvider: document.getElementById('llm-provider').value,
       analysts: Array.from(document.querySelectorAll('input[name="analysts"]:checked'))
         .map(input => input.value),
-      debateRounds: parseInt(document.getElementById('debate-rounds').value, 10)
+      maxDebateRounds: parseInt(document.getElementById('max-debate-rounds').value, 10),
+      maxRiskDiscussRounds: parseInt(document.getElementById('max-risk-discuss-rounds').value, 10)
     };
 
     // 验证

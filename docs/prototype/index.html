@@ -130,11 +130,19 @@
               <!-- 研究深度 -->
               <div class="form-group analysis-form-full">
                 <label class="form-label">研究深度</label>
-                <div class="slider-with-value">
-                  <input type="range" id="debate-rounds" class="glass-slider" min="1" max="5" value="3">
-                  <span class="slider-value">3</span>
+                <div class="debate-config">
+                  <div class="slider-with-value">
+                    <label for="max-debate-rounds" class="slider-label">投资辩论轮数</label>
+                    <input type="range" id="max-debate-rounds" class="glass-slider" min="1" max="3" value="1">
+                    <span class="slider-value">1</span>
+                  </div>
+                  <div class="slider-with-value">
+                    <label for="max-risk-discuss-rounds" class="slider-label">风险辩论轮数</label>
+                    <input type="range" id="max-risk-discuss-rounds" class="glass-slider" min="1" max="3" value="1">
+                    <span class="slider-value">1</span>
+                  </div>
                 </div>
-                <p class="form-hint">控制分析研究的深度和辩论轮数 (1-5)</p>
+                <p class="form-hint">控制投资分析和风险评估的辩论深度</p>
               </div>
 
               <!-- 提交按钮 -->

@@ -221,6 +221,22 @@
   color: var(--brand-secondary);
 }
 
+/* 辩论配置容器 */
+.debate-config {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* 滑块标签 */
+.slider-label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: var(--space-2);
+  display: block;
+}
+
 /* ==================== 最近分析列表 ==================== */
 .recent-analyses {
   padding: var(--space-6);
