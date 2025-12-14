@@ -3,7 +3,7 @@
 ## 1. 概述
 本文档概述了 **TradingAgents Web 界面** 的视觉设计和交互规范。该应用程序提供了一个现代化的交互式仪表板，用于配置交易代理、监控实时分析以及查看历史报告。采用**Glassmorphism（玻璃拟态）**设计风格，打造具有强烈科技感的AI交易分析平台界面。
 
-> **数据模型参考**：前端数据类型定义请参阅 `docs/product_requirements_document.md` 的第 4.7 节。
+> **数据模型参考**：前端数据类型定义请参阅 `docs/prd.md` 的第 4.7 节。
 
 ### 设计哲学
 > "让数据在玻璃中流动，让洞察穿透表面"
@@ -233,8 +233,8 @@ Glassmorphism（玻璃拟态）是一种现代UI设计风格，通过以下元�
 
 ## 7. 相关文档
 
-- **产品需求**: `docs/product_requirements_document.md`
-- **原型设计**: `docs/prototype/README.md`
+- **产品需求**: `docs/prd.md`
+- **原型设计**: `docs/design/prototype/README.md`
 - **实施计划**: `.claude/plans/glowing-pondering-kurzweil.md`
 - **主项目**: https://github.com/TauricResearch/TradingAgents
 - **研究论文**: https://arxiv.org/abs/2412.20138

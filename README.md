@@ -156,7 +156,7 @@ An interface will appear showing results as they load, letting you track the age
 We also provide a complete **Web Interface Prototype** for TradingAgents, offering a modern, interactive dashboard to visualize the multi-agent trading process.
 
 <p align="center">
-  <img src="docs/prototype/assets/screenshot.png" width="100%" style="display: inline-block; margin: 0 2%;">
+  <img src="docs/design/prototype/assets/screenshot.png" width="100%" style="display: inline-block; margin: 0 2%;">
 </p>
 
 ### Features
@@ -170,7 +170,7 @@ We also provide a complete **Web Interface Prototype** for TradingAgents, offeri
 
 ```bash
 # Navigate to the prototype directory
-cd docs/prototype/
+cd docs/design/prototype/
 
 # Open directly in browser
 open index.html
@@ -187,7 +187,7 @@ python -m http.server 8000
 - **Responsive Layout** - Works on desktop, tablet, and mobile devices
 - **Simulated Data** - Complete demo with realistic data flow
 
-For detailed documentation, see [`docs/prototype/README.md`](docs/prototype/README.md) and [`docs/prototype/demo-guide.md`](docs/prototype/demo-guide.md).
+For detailed documentation, see [`docs/design/prototype/README.md`](docs/design/prototype/README.md) and [`docs/design/prototype/demo-guide.md`](docs/design/prototype/demo-guide.md).
 
 ## TradingAgents Package
 

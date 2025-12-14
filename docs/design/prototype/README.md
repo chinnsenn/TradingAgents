@@ -10,23 +10,23 @@
 
 ```bash
 # macOS
-open docs/prototype/index.html
+open docs/design/prototype/index.html
 
 # Linux
-xdg-open docs/prototype/index.html
+xdg-open docs/design/prototype/index.html
 
 # Windows
-start docs/prototype/index.html
+start docs/design/prototype/index.html
 ```
 
 或使用本地服务器：
 
 ```bash
 # Python 3
-python -m http.server 8080 -d docs/prototype
+python -m http.server 8080 -d docs/design/prototype
 
 # Node.js (需要安装 http-server)
-npx http-server docs/prototype -p 8080
+npx http-server docs/design/prototype -p 8080
 ```
 
 然后访问 `http://localhost:8080`
@@ -63,7 +63,7 @@ npx http-server docs/prototype -p 8080
 ## 文件结构
 
 ```
-docs/prototype/
+docs/design/prototype/
 ├── index.html              # 仪表板（首页）
 ├── live.html               # 实时执行视图
 ├── history.html            # 历史记录
