@@ -4,147 +4,335 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>历史记录 - TradingAgents</title>
-  <link rel="stylesheet" href="styles/main.css">
-  <link rel="stylesheet" href="styles/components.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles/components.css">
 </head>
 <body>
-  <!-- Navigation -->
-  <nav class="navbar">
-    <div class="navbar-content">
-      <a href="index.html" class="navbar-brand">TradingAgents</a>
-      <ul class="navbar-nav">
-        <li><a href="index.html" class="navbar-link">仪表板</a></li>
-        <li><a href="history.html" class="navbar-link active">历史记录</a></li>
-        <li><a href="settings.html" class="navbar-link">设置</a></li>
-      </ul>
-    </div>
-  </nav>
+  <div class="page-wrapper">
+    <!-- ==================== 导航栏 ==================== -->
+    <nav class="glass-nav">
+      <div class="container">
+        <div class="navbar">
+          <div class="navbar-inner">
+            <a href="index.html" class="navbar-brand">
+              <span class="navbar-brand-icon">📈</span>
+              <span>TradingAgents</span>
+            </a>
 
-  <!-- History List View -->
-  <main id="history-list" class="container" style="display: block;">
-    <div class="page-header">
-      <h1 class="page-title">历史记录</h1>
-      <p class="page-subtitle">查看过往的分析结果和报告</p>
-    </div>
+            <button class="navbar-toggle" aria-label="切换菜单">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 12h18M3 6h18M3 18h18"></path>
+              </svg>
+            </button>
 
-    <!-- 筛选器 -->
-    <div class="card">
-      <h2 class="card-title">筛选条件</h2>
-      <div class="form-row">
-        <div class="form-group">
-          <label for="filter-ticker" class="form-label">股票代码</label>
-          <input
-            type="text"
-            id="filter-ticker"
-            class="form-input input-uppercase"
-            placeholder="输入股票代码"
-          >
-        </div>
-        <div class="form-group">
-          <label for="filter-date-from" class="form-label">日期范围</label>
-          <input
-            type="date"
-            id="filter-date-from"
-            class="form-input"
-          >
-        </div>
-        <div class="form-group">
-          <label for="filter-date-to" class="form-label">至</label>
-          <input
-            type="date"
-            id="filter-date-to"
-            class="form-input"
-          >
+            <ul class="navbar-nav">
+              <li class="navbar-nav-item">
+                <a href="index.html" class="navbar-nav-link">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                    <polyline points="9,22 9,12 15,12 15,22"></polyline>
+                  </svg>
+                  <span>仪表板</span>
+                </a>
+              </li>
+              <li class="navbar-nav-item">
+                <a href="live.html" class="navbar-nav-link">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polygon points="10,8 16,12 10,16"></polygon>
+                  </svg>
+                  <span>实时分析</span>
+                </a>
+              </li>
+              <li class="navbar-nav-item">
+                <a href="history.html" class="navbar-nav-link active">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12,6 12,12 16,14"></polyline>
+                  </svg>
+                  <span>历史记录</span>
+                </a>
+              </li>
+              <li class="navbar-nav-item">
+                <a href="settings.html" class="navbar-nav-link">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                  </svg>
+                  <span>设置</span>
+                </a>
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
-      <button id="clear-filters-btn" class="btn" style="margin-top: 1rem;">
-        清空筛选
-      </button>
-    </div>
+    </nav>
 
-    <!-- 分析列表 -->
-    <div class="card">
-      <table class="table">
-        <thead>
-          <tr>
-            <th>日期</th>
-            <th>股票代码</th>
-            <th>状态</th>
-            <th>决策</th>
-            <th>信心度</th>
-            <th>操作</th>
-          </tr>
-        </thead>
-        <tbody id="history-tbody">
-          <!-- 动态内容 -->
-        </tbody>
-      </table>
-    </div>
-  </main>
+    <!-- ==================== 主内容区 ==================== -->
+    <main class="main-content">
+      <div class="container">
+        <!-- 页面标题 -->
+        <div class="page-header">
+          <h1 class="page-title">历史记录</h1>
+          <p class="page-subtitle">查看过往分析结果和详细报告</p>
+        </div>
 
-  <!-- History Detail View (Hidden by default) -->
-  <main id="history-detail" class="container" style="display: none;">
-    <div class="page-header" style="display: flex; justify-content: space-between; align-items: center;">
-      <div>
-        <h1 class="page-title">分析详情 - <span id="detail-ticker">SPY</span></h1>
-        <p class="page-subtitle">
-          分析日期: <span id="detail-date"></span> |
-          状态: <span id="detail-status" class="badge badge-success"></span> |
-          决策: <strong id="detail-decision"></strong>
-        </p>
+        <!-- 筛选栏 -->
+        <div class="glass-card-static filter-bar">
+          <input type="text" class="glass-input" placeholder="搜索股票代码..." style="max-width: 200px;">
+          <select class="glass-select" style="max-width: 150px;">
+            <option value="">全部状态</option>
+            <option value="completed">已完成</option>
+            <option value="failed">失败</option>
+          </select>
+          <select class="glass-select" style="max-width: 150px;">
+            <option value="">全部决策</option>
+            <option value="bullish">看涨</option>
+            <option value="bearish">看跌</option>
+            <option value="neutral">中立</option>
+          </select>
+          <input type="date" class="glass-input" placeholder="开始日期" style="max-width: 160px;">
+          <input type="date" class="glass-input" placeholder="结束日期" style="max-width: 160px;">
+          <button class="glass-btn glass-btn-primary ml-auto">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="M21 21l-4.35-4.35"></path>
+            </svg>
+            筛选
+          </button>
+        </div>
+
+        <!-- 历史记录表格 -->
+        <div class="glass-card-static p-6">
+          <div class="history-table-wrapper">
+            <table class="history-table">
+              <thead>
+                <tr>
+                  <th>日期</th>
+                  <th>股票代码</th>
+                  <th>状态</th>
+                  <th>AI 决策</th>
+                  <th>置信度</th>
+                  <th>辩论轮数</th>
+                  <th>耗时</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="date">2024-12-13</td>
+                  <td class="ticker">NVDA</td>
+                  <td><span class="badge badge-success">已完成</span></td>
+                  <td><span class="text-success font-semibold">强烈买入</span></td>
+                  <td><span class="font-mono">85%</span></td>
+                  <td><span class="font-mono">3</span></td>
+                  <td><span class="font-mono">02:34</span></td>
+                  <td>
+                    <button class="glass-btn glass-btn-sm action-btn" onclick="openDetailModal('nvda-1')">查看详情</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="date">2024-12-13</td>
+                  <td class="ticker">TSLA</td>
+                  <td><span class="badge badge-success">已完成</span></td>
+                  <td><span class="text-secondary font-semibold">持有观望</span></td>
+                  <td><span class="font-mono">62%</span></td>
+                  <td><span class="font-mono">3</span></td>
+                  <td><span class="font-mono">02:18</span></td>
+                  <td>
+                    <button class="glass-btn glass-btn-sm action-btn" onclick="openDetailModal('tsla-1')">查看详情</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="date">2024-12-12</td>
+                  <td class="ticker">AAPL</td>
+                  <td><span class="badge badge-success">已完成</span></td>
+                  <td><span class="text-error font-semibold">减持</span></td>
+                  <td><span class="font-mono">71%</span></td>
+                  <td><span class="font-mono">3</span></td>
+                  <td><span class="font-mono">02:45</span></td>
+                  <td>
+                    <button class="glass-btn glass-btn-sm action-btn" onclick="openDetailModal('aapl-1')">查看详情</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="date">2024-12-12</td>
+                  <td class="ticker">GOOGL</td>
+                  <td><span class="badge badge-success">已完成</span></td>
+                  <td><span class="text-success font-semibold">买入</span></td>
+                  <td><span class="font-mono">78%</span></td>
+                  <td><span class="font-mono">2</span></td>
+                  <td><span class="font-mono">01:52</span></td>
+                  <td>
+                    <button class="glass-btn glass-btn-sm action-btn" onclick="openDetailModal('googl-1')">查看详情</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="date">2024-12-11</td>
+                  <td class="ticker">META</td>
+                  <td><span class="badge badge-error">失败</span></td>
+                  <td><span class="text-tertiary">—</span></td>
+                  <td><span class="text-tertiary">—</span></td>
+                  <td><span class="font-mono">1</span></td>
+                  <td><span class="font-mono">00:45</span></td>
+                  <td>
+                    <button class="glass-btn glass-btn-sm action-btn" onclick="openDetailModal('meta-1')">查看日志</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="date">2024-12-11</td>
+                  <td class="ticker">AMZN</td>
+                  <td><span class="badge badge-success">已完成</span></td>
+                  <td><span class="text-success font-semibold">买入</span></td>
+                  <td><span class="font-mono">82%</span></td>
+                  <td><span class="font-mono">3</span></td>
+                  <td><span class="font-mono">02:28</span></td>
+                  <td>
+                    <button class="glass-btn glass-btn-sm action-btn" onclick="openDetailModal('amzn-1')">查看详情</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="date">2024-12-10</td>
+                  <td class="ticker">MSFT</td>
+                  <td><span class="badge badge-success">已完成</span></td>
+                  <td><span class="text-secondary font-semibold">持有</span></td>
+                  <td><span class="font-mono">68%</span></td>
+                  <td><span class="font-mono">3</span></td>
+                  <td><span class="font-mono">02:15</span></td>
+                  <td>
+                    <button class="glass-btn glass-btn-sm action-btn" onclick="openDetailModal('msft-1')">查看详情</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="date">2024-12-10</td>
+                  <td class="ticker">AMD</td>
+                  <td><span class="badge badge-success">已完成</span></td>
+                  <td><span class="text-success font-semibold">强烈买入</span></td>
+                  <td><span class="font-mono">88%</span></td>
+                  <td><span class="font-mono">4</span></td>
+                  <td><span class="font-mono">03:12</span></td>
+                  <td>
+                    <button class="glass-btn glass-btn-sm action-btn" onclick="openDetailModal('amd-1')">查看详情</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 分页 -->
+          <div class="flex justify-between items-center mt-6">
+            <p class="text-sm text-tertiary">显示 1-8 条，共 42 条记录</p>
+            <div class="flex gap-2">
+              <button class="glass-btn glass-btn-sm" disabled>上一页</button>
+              <button class="glass-btn glass-btn-sm glass-btn-primary">1</button>
+              <button class="glass-btn glass-btn-sm">2</button>
+              <button class="glass-btn glass-btn-sm">3</button>
+              <button class="glass-btn glass-btn-sm">...</button>
+              <button class="glass-btn glass-btn-sm">6</button>
+              <button class="glass-btn glass-btn-sm">下一页</button>
+            </div>
+          </div>
+        </div>
       </div>
-      <button id="back-to-list-btn" class="btn">返回列表</button>
-    </div>
+    </main>
 
-    <div class="card">
-      <div id="detail-report-tabs" class="tabs">
-        <div class="tab-list">
-          <button class="tab active" data-tab="tab-market">市场</button>
-          <button class="tab" data-tab="tab-social">社交</button>
-          <button class="tab" data-tab="tab-news">新闻</button>
-          <button class="tab" data-tab="tab-fundamentals">基本面</button>
-          <button class="tab" data-tab="tab-debate">辩论</button>
-          <button class="tab" data-tab="tab-conclusion">结论</button>
+    <!-- ==================== 详情模态框 ==================== -->
+    <div class="modal-overlay" id="detail-modal">
+      <div class="glass-card-static modal">
+        <div class="modal-header">
+          <h3 class="modal-title">分析详情 - <span id="modal-ticker">NVDA</span></h3>
+          <button class="modal-close" onclick="closeDetailModal()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6L6 18M6 6l12 12"></path>
+            </svg>
+          </button>
         </div>
-        <div id="tab-market" class="tab-content active">
-          <!-- 动态内容 -->
+        <div class="modal-body">
+          <!-- 概览 -->
+          <div class="report-section">
+            <h4 class="report-section-title">分析概览</h4>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <p class="text-sm text-tertiary mb-1">分析日期</p>
+                <p class="font-mono">2024-12-13</p>
+              </div>
+              <div>
+                <p class="text-sm text-tertiary mb-1">LLM 提供商</p>
+                <p>OpenAI GPT-4</p>
+              </div>
+              <div>
+                <p class="text-sm text-tertiary mb-1">辩论轮数</p>
+                <p class="font-mono">3</p>
+              </div>
+              <div>
+                <p class="text-sm text-tertiary mb-1">分析耗时</p>
+                <p class="font-mono">02:34</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 最终决策 -->
+          <div class="report-section">
+            <h4 class="report-section-title">AI 投资决策</h4>
+            <div class="flex items-center gap-4 mb-4">
+              <span class="badge badge-success" style="font-size: 1rem; padding: 8px 16px;">看涨</span>
+              <span class="text-2xl font-bold text-success">强烈买入</span>
+            </div>
+            <p class="report-text">
+              基于多维度分析，AI 团队一致认为 NVDA 当前具有较强的投资价值。主要看涨因素包括：AI 芯片需求持续增长、数据中心业务扩张、强劲的财务表现。
+            </p>
+            <p class="report-text">
+              置信度：<span class="text-success font-bold">85%</span>
+            </p>
+          </div>
+
+          <!-- 关键论点 -->
+          <div class="report-section">
+            <h4 class="report-section-title">辩论关键论点</h4>
+            <div class="mb-4">
+              <p class="text-success font-semibold mb-2">📈 多头论点</p>
+              <ul class="report-text" style="list-style: disc; padding-left: 20px;">
+                <li>AI 芯片需求持续增长，H100/H200 订单饱满</li>
+                <li>数据中心业务收入 YoY +122%</li>
+                <li>毛利率创历史新高 74.5%</li>
+                <li>自由现金流充裕，$8.2B</li>
+              </ul>
+            </div>
+            <div>
+              <p class="text-error font-semibold mb-2">📉 空头论点</p>
+              <ul class="report-text" style="list-style: disc; padding-left: 20px;">
+                <li>P/E 比率 65.2，估值偏高</li>
+                <li>芯片出口限制政策风险</li>
+                <li>竞争对手 AMD、Intel 追赶加速</li>
+              </ul>
+            </div>
+          </div>
         </div>
-        <div id="tab-social" class="tab-content">
-          <!-- 动态内容 -->
-        </div>
-        <div id="tab-news" class="tab-content">
-          <!-- 动态内容 -->
-        </div>
-        <div id="tab-fundamentals" class="tab-content">
-          <!-- 动态内容 -->
-        </div>
-        <div id="tab-debate" class="tab-content">
-          <!-- 动态内容 -->
-        </div>
-        <div id="tab-conclusion" class="tab-content">
-          <!-- 动态内容 -->
+        <div class="modal-footer">
+          <button class="glass-btn" onclick="closeDetailModal()">关闭</button>
+          <button class="glass-btn glass-btn-primary">导出报告</button>
         </div>
       </div>
     </div>
 
-    <div class="text-center mt-6">
-      <button id="delete-analysis-btn" class="btn" style="color: var(--bearish); border-color: var(--bearish);">
-        删除分析记录
-      </button>
-    </div>
-  </main>
+    <!-- ==================== 页脚 ==================== -->
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-inner">
+          <p class="footer-text">© 2024 TradingAgents. AI-Powered Trading Analysis.</p>
+          <div class="footer-links">
+            <a href="https://github.com/TauricResearch/TradingAgents" class="footer-link" target="_blank">GitHub</a>
+            <a href="https://arxiv.org/abs/2412.20138" class="footer-link" target="_blank">论文</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
 
-  <!-- Scripts -->
   <script src="scripts/main.js"></script>
   <script src="scripts/history-view.js"></script>
-
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      window.historyViewInstance = new HistoryView();
-    });
-  </script>
 </body>
 </html>

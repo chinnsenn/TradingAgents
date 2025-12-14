@@ -1,276 +1,171 @@
-/* TradingAgents Web Interface - Live View Logic */
+/* ==================== 实时分析视图脚本 ==================== */
 
-class LiveView {
-  constructor() {
-    this.analysis = null;
-    this.stepper = null;
-    this.logConsole = null;
-    this.tabSystem = null;
-    this.logInterval = null;
-    this.stepInterval = null;
-    this.currentLogIndex = 0;
+document.addEventListener('DOMContentLoaded', () => {
+  const logContainer = document.getElementById('log-container');
+  const elapsedTimeEl = document.getElementById('elapsed-time');
+  const statusDot = document.getElementById('status-dot');
+  const statusText = document.getElementById('status-text');
 
-    this.init();
+  // 从 sessionStorage 获取任务信息
+  const taskData = JSON.parse(sessionStorage.getItem('currentTask') || '{}');
+
+  // 更新显示的股票代码和日期
+  if (taskData.ticker) {
+    document.getElementById('ticker-display').textContent = taskData.ticker;
+  }
+  if (taskData.date) {
+    document.getElementById('date-display').textContent = taskData.date;
   }
 
-  init() {
-    // Load analysis data
-    this.loadAnalysisData();
+  // ==================== 计时器 ====================
+  let startTime = taskData.startTime ? new Date(taskData.startTime) : new Date();
+  let timerInterval;
 
-    // Initialize components
-    this.initializeComponents();
-
-    // Start simulation
-    this.startSimulation();
-
-    // Bind events
-    this.bindEvents();
+  function updateElapsedTime() {
+    const now = new Date();
+    const elapsed = Math.floor((now - startTime) / 1000);
+    const minutes = Math.floor(elapsed / 60).toString().padStart(2, '0');
+    const seconds = (elapsed % 60).toString().padStart(2, '0');
+    elapsedTimeEl.textContent = `${minutes}:${seconds}`;
   }
 
-  loadAnalysisData() {
-    const stored = sessionStorage.getItem('currentAnalysis');
-    if (stored) {
-      this.analysis = JSON.parse(stored);
+  timerInterval = setInterval(updateElapsedTime, 1000);
+  updateElapsedTime();
+
+  // ==================== 日志系统 ====================
+  const mockLogs = [
+    { level: 'info', message: '正在初始化分析引擎...' },
+    { level: 'info', message: '连接到 <span class="highlight">OpenAI GPT-4</span> API' },
+    { level: 'info', message: '开始收集 <span class="highlight">NVDA</span> 市场数据' },
+    { level: 'debug', message: '获取历史价格数据 (30天)' },
+    { level: 'debug', message: '计算技术指标: RSI, MACD, 布林带' },
+    { level: 'info', message: '市场数据收集完成' },
+    { level: 'info', message: '开始收集社交媒体数据' },
+    { level: 'debug', message: '扫描 Twitter/X 关键词: $NVDA, NVIDIA' },
+    { level: 'debug', message: '分析 Reddit 讨论热度' },
+    { level: 'info', message: '社交媒体数据收集完成' },
+    { level: 'info', message: '开始收集新闻数据' },
+    { level: 'debug', message: '搜索最近 7 天相关新闻' },
+    { level: 'info', message: '新闻数据收集完成' },
+    { level: 'info', message: '开始收集基本面数据' },
+    { level: 'debug', message: '获取财务报表数据' },
+    { level: 'info', message: '基本面数据收集完成' },
+    { level: 'info', message: '<span class="highlight">[阶段1完成]</span> 数据收集阶段结束' },
+    { level: 'info', message: '启动投资辩论模块' },
+    { level: 'info', message: '多头代理正在分析看涨因素...' },
+    { level: 'debug', message: '多头论点: AI芯片需求持续增长' },
+    { level: 'debug', message: '多头论点: 数据中心业务扩张' },
+    { level: 'info', message: '空头代理正在分析看跌因素...' },
+    { level: 'debug', message: '空头论点: 估值过高风险' },
+    { level: 'debug', message: '空头论点: 出口限制政策影响' },
+    { level: 'info', message: '第 1 轮辩论完成' },
+    { level: 'info', message: '开始第 2 轮辩论...' },
+    { level: 'debug', message: '多头反驳: 强劲现金流支撑估值' },
+    { level: 'debug', message: '空头反驳: 竞争对手追赶加速' },
+    { level: 'warn', message: '检测到市场波动信号，增加风险权重' },
+  ];
+
+  let logIndex = 0;
+
+  function addLog(level, message) {
+    const entry = document.createElement('div');
+    entry.className = 'log-entry';
+    entry.innerHTML = `
+      <span class="log-timestamp">${TradingAgents.Utils.formatTimestamp()}</span>
+      <span class="log-level ${level}">[${level.toUpperCase()}]</span>
+      <span class="log-message">${message}</span>
+    `;
+    logContainer.appendChild(entry);
+    TradingAgents.Utils.scrollToBottom(logContainer);
+  }
+
+  function simulateLogs() {
+    if (logIndex < mockLogs.length) {
+      const log = mockLogs[logIndex];
+      addLog(log.level, log.message);
+      logIndex++;
+
+      // 随机延迟模拟真实日志输出
+      const delay = Math.random() * 1500 + 500;
+      setTimeout(simulateLogs, delay);
+    }
+  }
+
+  // 启动日志模拟
+  setTimeout(simulateLogs, 1000);
+
+  // ==================== 日志控制 ====================
+  document.getElementById('btn-clear-logs').addEventListener('click', () => {
+    logContainer.innerHTML = '';
+    addLog('info', '日志已清空');
+  });
+
+  document.getElementById('btn-scroll-bottom').addEventListener('click', () => {
+    TradingAgents.Utils.scrollToBottom(logContainer);
+  });
+
+  // ==================== 暂停/取消 ====================
+  let isPaused = false;
+  const btnPause = document.getElementById('btn-pause');
+
+  btnPause.addEventListener('click', () => {
+    isPaused = !isPaused;
+    if (isPaused) {
+      btnPause.innerHTML = `
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="5,3 19,12 5,21"></polygon>
+        </svg>
+        继续
+      `;
+      statusDot.className = 'status-dot offline';
+      statusText.textContent = '已暂停';
+      statusText.className = 'live-status-value text-warning';
+      clearInterval(timerInterval);
+      addLog('warn', '分析已暂停');
     } else {
-      // Default analysis if none found
-      this.analysis = {
-        id: TradingAgentsApp.DataSimulator.generateAnalysisId(),
-        ticker: 'SPY',
-        date: new Date().toISOString().split('T')[0],
-        teams: ['market', 'social', 'news', 'fundamentals'],
-        debateIntensity: 2,
-        llmProvider: 'openai',
-        status: 'running',
-        startTime: new Date().toISOString(),
-      };
+      btnPause.innerHTML = `
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="6" y="4" width="4" height="16"></rect>
+          <rect x="14" y="4" width="4" height="16"></rect>
+        </svg>
+        暂停
+      `;
+      statusDot.className = 'status-dot processing';
+      statusText.textContent = '分析进行中';
+      statusText.className = 'live-status-value text-brand';
+      startTime = new Date(Date.now() - (parseInt(elapsedTimeEl.textContent.split(':')[0]) * 60 + parseInt(elapsedTimeEl.textContent.split(':')[1])) * 1000);
+      timerInterval = setInterval(updateElapsedTime, 1000);
+      addLog('info', '分析已恢复');
     }
-  }
+  });
 
-  initializeComponents() {
-    // Initialize stepper
-    this.stepper = new TradingAgentsApp.ProcessStepper('process-stepper');
-
-    // Initialize log console
-    this.logConsole = new TradingAgentsApp.LogConsole('log-console');
-
-    // Initialize tab system
-    this.tabSystem = new TradingAgentsApp.TabSystem('report-tabs');
-
-    // Update page header
-    this.updateHeader();
-  }
-
-  updateHeader() {
-    const tickerElement = document.getElementById('analysis-ticker');
-    const dateElement = document.getElementById('analysis-date');
-
-    if (tickerElement && this.analysis) {
-      tickerElement.textContent = this.analysis.ticker;
+  document.getElementById('btn-cancel').addEventListener('click', () => {
+    if (confirm('确定要取消当前分析吗？')) {
+      clearInterval(timerInterval);
+      statusDot.className = 'status-dot error';
+      statusText.textContent = '已取消';
+      statusText.className = 'live-status-value text-error';
+      addLog('error', '分析已被用户取消');
+      sessionStorage.removeItem('currentTask');
     }
+  });
 
-    if (dateElement && this.analysis) {
-      const date = new Date(this.analysis.date);
-      dateElement.textContent = date.toLocaleDateString('zh-CN');
-    }
-  }
+  // ==================== 标签页切换 ====================
+  const tabs = document.querySelectorAll('.report-tab');
+  const contents = document.querySelectorAll('.report-content');
 
-  startSimulation() {
-    this.startLogSimulation();
-    this.startStepSimulation();
-  }
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      if (tab.disabled) return;
 
-  startLogSimulation() {
-    const logs = TradingAgentsApp.DataSimulator.generateLogs();
-    this.logs = logs;
-    this.currentLogIndex = 0;
+      const targetId = tab.dataset.tab;
 
-    // Add first log immediately
-    this.addNextLog();
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
 
-    // Continue adding logs at intervals
-    this.logInterval = setInterval(() => {
-      this.addNextLog();
-    }, 1500);
-  }
-
-  addNextLog() {
-    if (this.currentLogIndex < this.logs.length) {
-      const log = this.logs[this.currentLogIndex];
-      this.logConsole.addLog(log.message, log.level);
-      this.currentLogIndex++;
-
-      // Enable tabs when data is ready
-      if (this.currentLogIndex >= 4) {
-        this.tabSystem.enableTab('tab-market');
-      }
-      if (this.currentLogIndex >= 7) {
-        this.tabSystem.enableTab('tab-social');
-        this.tabSystem.enableTab('tab-news');
-        this.tabSystem.enableTab('tab-fundamentals');
-      }
-      if (this.currentLogIndex >= 12) {
-        this.tabSystem.enableTab('tab-debate');
-      }
-      if (this.currentLogIndex >= 17) {
-        this.tabSystem.enableTab('tab-conclusion');
-      }
-    } else {
-      // All logs added
-      clearInterval(this.logInterval);
-
-      // Show completion message
-      setTimeout(() => {
-        this.logConsole.addLog('分析完成！可以在上方查看详细报告。', 'success');
-      }, 1000);
-    }
-  }
-
-  startStepSimulation() {
-    let currentStep = 0;
-    const stepTimings = [2000, 8000, 13000, 18000]; // When each step should activate
-
-    this.stepInterval = setInterval(() => {
-      const elapsed = Date.now() - new Date(this.analysis.startTime).getTime();
-
-      if (currentStep < 4) {
-        if (elapsed >= stepTimings[currentStep]) {
-          this.stepper.setActiveStep(currentStep);
-          currentStep++;
-        }
-      } else {
-        // All steps completed
-        clearInterval(this.stepInterval);
-
-        // Complete all steps
-        setTimeout(() => {
-          for (let i = 0; i < 4; i++) {
-            this.stepper.completeStep(i);
-          }
-        }, 2000);
-      }
-    }, 100);
-  }
-
-  bindEvents() {
-    // View History button
-    const viewHistoryBtn = document.getElementById('view-history-btn');
-    if (viewHistoryBtn) {
-      viewHistoryBtn.addEventListener('click', () => {
-        this.saveToHistory();
-        TradingAgentsApp.Navigation.goToPage('history');
-      });
-    }
-
-    // New Analysis button
-    const newAnalysisBtn = document.getElementById('new-analysis-btn');
-    if (newAnalysisBtn) {
-      newAnalysisBtn.addEventListener('click', () => {
-        this.clearAnalysis();
-        TradingAgentsApp.Navigation.goToPage('index');
-      });
-    }
-
-    // Download Report button
-    const downloadBtn = document.getElementById('download-report-btn');
-    if (downloadBtn) {
-      downloadBtn.addEventListener('click', () => {
-        this.downloadReport();
-      });
-    }
-
-    // Tab change events to load content
-    document.querySelectorAll('.tab').forEach(tab => {
-      tab.addEventListener('click', () => {
-        const tabId = tab.getAttribute('data-tab');
-        if (tabId && !tab.disabled) {
-          this.loadTabContent(tabId);
-        }
+      contents.forEach(content => {
+        content.classList.toggle('active', content.dataset.tabContent === targetId);
       });
     });
-  }
-
-  loadTabContent(tabId) {
-    const tabContent = document.querySelector(`#${tabId}`);
-    if (!tabContent || tabContent.innerHTML.trim() !== '') return;
-
-    const tabType = tabId.replace('tab-', '');
-    const content = TradingAgentsApp.DataSimulator.generateReport(tabType);
-    this.tabSystem.setContent(tabId, content);
-  }
-
-  saveToHistory() {
-    // Get existing history
-    const history = JSON.parse(localStorage.getItem('analysisHistory') || '[]');
-
-    // Add current analysis
-    const historyItem = {
-      id: this.analysis.id,
-      ticker: this.analysis.ticker,
-      date: this.analysis.date,
-      status: 'completed',
-      decision: '谨慎持有',
-      confidence: '72%',
-      timestamp: new Date().toISOString(),
-    };
-
-    history.unshift(historyItem);
-
-    // Save back to storage
-    localStorage.setItem('analysisHistory', JSON.stringify(history));
-  }
-
-  clearAnalysis() {
-    sessionStorage.removeItem('currentAnalysis');
-    this.analysis = null;
-  }
-
-  downloadReport() {
-    const reportData = {
-      analysis: this.analysis,
-      reports: {
-        market: TradingAgentsApp.DataSimulator.generateReport('market'),
-        social: TradingAgentsApp.DataSimulator.generateReport('social'),
-        news: TradingAgentsApp.DataSimulator.generateReport('news'),
-        fundamentals: TradingAgentsApp.DataSimulator.generateReport('fundamentals'),
-        debate: TradingAgentsApp.DataSimulator.generateReport('debate'),
-        conclusion: TradingAgentsApp.DataSimulator.generateReport('conclusion'),
-      },
-      timestamp: new Date().toISOString(),
-    };
-
-    const dataStr = JSON.stringify(reportData, null, 2);
-    const dataBlob = new Blob([dataStr], { type: 'application/json' });
-    const url = URL.createObjectURL(dataBlob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `trading-analysis-${this.analysis.ticker}-${this.analysis.id}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-
-    this.logConsole.addLog('报告已下载', 'success');
-  }
-
-  destroy() {
-    if (this.logInterval) {
-      clearInterval(this.logInterval);
-    }
-    if (this.stepInterval) {
-      clearInterval(this.stepInterval);
-    }
-  }
-}
-
-// Initialize when DOM is ready
-document.addEventListener('DOMContentLoaded', () => {
-  const liveView = document.getElementById('live-view');
-  if (liveView) {
-    window.liveViewInstance = new LiveView();
-  }
-});
-
-// Cleanup on page unload
-window.addEventListener('beforeunload', () => {
-  if (window.liveViewInstance) {
-    window.liveViewInstance.destroy();
-  }
+  });
 });
