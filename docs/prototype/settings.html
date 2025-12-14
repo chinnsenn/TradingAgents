@@ -92,45 +92,32 @@
           <!-- LLM 配置 -->
           <div class="glass-tab-content active" data-tab-content="llm">
             <div class="settings-section">
-              <h3 class="settings-section-title">LLM 提供商设置</h3>
+              <h3 class="settings-section-title">LLM 模型配置</h3>
               <div class="settings-grid">
                 <div class="form-group">
-                  <label for="default-provider" class="form-label">默认提供商</label>
-                  <select id="default-provider" class="glass-select">
-                    <option value="openai">OpenAI</option>
-                    <option value="anthropic">Anthropic</option>
-                    <option value="deepseek">DeepSeek</option>
-                    <option value="minimax">MiniMax</option>
-                  </select>
-                </div>
-
-                <div class="form-group">
-                  <label for="default-model" class="form-label">默认模型</label>
-                  <select id="default-model" class="glass-select">
-                    <option value="gpt-4-turbo">GPT-4 Turbo</option>
-                    <option value="gpt-4">GPT-4</option>
+                  <label for="quick-llm" class="form-label">快速思考模型</label>
+                  <select id="quick-llm" class="glass-select">
+                    <option value="gpt-4o-mini" selected>GPT-4o-mini (默认)</option>
+                    <option value="gpt-4o">GPT-4o</option>
                     <option value="gpt-3.5-turbo">GPT-3.5 Turbo</option>
                   </select>
+                  <p class="form-hint">用于快速分析和简单决策</p>
                 </div>
 
                 <div class="form-group">
+                  <label for="deep-llm" class="form-label">深度思考模型</label>
+                  <select id="deep-llm" class="glass-select">
+                    <option value="o4-mini" selected>O4-mini (默认)</option>
+                    <option value="gpt-4">GPT-4</option>
+                    <option value="gpt-4-turbo">GPT-4 Turbo</option>
+                  </select>
+                  <p class="form-hint">用于深度分析和复杂推理</p>
+                </div>
+
+                <div class="form-group" style="grid-column: 1 / -1;">
                   <label for="openai-key" class="form-label">OpenAI API Key</label>
                   <input type="password" id="openai-key" class="glass-input" placeholder="sk-..." value="sk-••••••••••••••••">
-                </div>
-
-                <div class="form-group">
-                  <label for="anthropic-key" class="form-label">Anthropic API Key</label>
-                  <input type="password" id="anthropic-key" class="glass-input" placeholder="sk-ant-...">
-                </div>
-
-                <div class="form-group">
-                  <label for="deepseek-key" class="form-label">DeepSeek API Key</label>
-                  <input type="password" id="deepseek-key" class="glass-input" placeholder="sk-...">
-                </div>
-
-                <div class="form-group">
-                  <label for="minimax-key" class="form-label">MiniMax API Key</label>
-                  <input type="password" id="minimax-key" class="glass-input" placeholder="...">
+                  <p class="form-hint">必填项，用于访问OpenAI模型</p>
                 </div>
               </div>
             </div>

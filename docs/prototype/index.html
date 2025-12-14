@@ -103,17 +103,6 @@
                 <p class="form-hint">选择要分析的交易日期</p>
               </div>
 
-              <!-- LLM 提供商 -->
-              <div class="form-group">
-                <label for="llm-provider" class="form-label">LLM 提供商</label>
-                <select id="llm-provider" class="glass-select">
-                  <option value="openai">OpenAI GPT-4</option>
-                  <option value="anthropic">Anthropic Claude</option>
-                  <option value="deepseek">DeepSeek</option>
-                  <option value="minimax">MiniMax</option>
-                </select>
-              </div>
-
               <!-- 分析师团队 -->
               <div class="form-group analysis-form-full">
                 <label class="form-label">分析师团队</label>
@@ -138,14 +127,14 @@
                 <p class="form-hint">选择参与分析的代理团队</p>
               </div>
 
-              <!-- 辩论强度 -->
+              <!-- 研究深度 -->
               <div class="form-group analysis-form-full">
-                <label class="form-label">辩论强度</label>
+                <label class="form-label">研究深度</label>
                 <div class="slider-with-value">
                   <input type="range" id="debate-rounds" class="glass-slider" min="1" max="5" value="3">
                   <span class="slider-value">3</span>
                 </div>
-                <p class="form-hint">设置多空双方辩论的轮数 (1-5)</p>
+                <p class="form-hint">控制分析研究的深度和辩论轮数 (1-5)</p>
               </div>
 
               <!-- 提交按钮 -->
@@ -211,11 +200,10 @@
               </div>
               <div class="analysis-card-decision">
                 <span class="analysis-card-decision-label">AI 建议：</span>
-                <span class="analysis-card-decision-value bullish">强烈买入</span>
+                <span class="analysis-card-decision-value bullish">买入</span>
               </div>
               <div class="analysis-card-meta">
                 <span>2024-12-13</span>
-                <span>置信度 85%</span>
               </div>
             </div>
 
@@ -227,11 +215,10 @@
               </div>
               <div class="analysis-card-decision">
                 <span class="analysis-card-decision-label">AI 建议：</span>
-                <span class="analysis-card-decision-value neutral">持有观望</span>
+                <span class="analysis-card-decision-value neutral">持有</span>
               </div>
               <div class="analysis-card-meta">
                 <span>2024-12-13</span>
-                <span>置信度 62%</span>
               </div>
             </div>
 
@@ -243,11 +230,10 @@
               </div>
               <div class="analysis-card-decision">
                 <span class="analysis-card-decision-label">AI 建议：</span>
-                <span class="analysis-card-decision-value bearish">减持</span>
+                <span class="analysis-card-decision-value bearish">卖出</span>
               </div>
               <div class="analysis-card-meta">
                 <span>2024-12-12</span>
-                <span>置信度 71%</span>
               </div>
             </div>
           </div>
