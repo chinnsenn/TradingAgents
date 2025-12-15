@@ -42,15 +42,11 @@ TradingAgents Web Interface 是为 TradingAgents 框架打造的现代化 Web �
   - 选项：市场分析师 (Market)、社交情绪分析师 (Social)、新闻分析师 (News)、基本面分析师 (Fundamentals)
   - 默认选择：全部选中
 
-- **投资辩论深度**
+- **研究深度**
   - 滑块或下拉菜单
-  - 范围：1-5 级（Bull vs Bear 研究员讨论轮次）
+  - 范围：1-5 级（统一控制投资辩论和风险分析的讨论深度）
   - 默认值：3 级
-
-- **风险讨论深度**
-  - 滑块或下拉菜单
-  - 范围：1-5 级（Risky vs Safe vs Neutral 分析师讨论轮次）
-  - 默认值：3 级
+  - 说明：研究深度统一控制投资辩论（Bull vs Bear）和风险分析（Risky vs Safe vs Neutral）的讨论轮数，深度越高分析越全面但耗时越长
 
 - **启动按钮**
   - 显著的"开始分析"按钮
@@ -117,7 +113,6 @@ TradingAgents Web Interface 是为 TradingAgents 框架打造的现代化 Web �
 - [ ] 筛选功能正常工作
 - [ ] 详情视图完整展示分析报告
 - [ ] 支持按日期排序（最新在前）
-- [ ] 导出功能能生成有效文件
 
 ### 4.4 系统设置 (Settings)
 

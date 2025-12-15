@@ -96,10 +96,10 @@ TradingAgents Web Interface 采用前后端分离的微服务架构，通过 Web
 |------|----------|------|
 | 容器化 | Docker | 应用程序容器化 |
 | 编排 | Docker Compose | 多容器应用编排 |
-| 反向代理 | Nginx (可选) | 生产环境负载均衡 |
+| 反向代理 | Nginx | 生产环境负载均衡 |
 | 进程管理 | Supervisor | 多进程管理 (容器内) |
 
-## 3. 系统组件设计
+## 3. 系统组件设计三
 
 ### 3.1 后端组件
 
@@ -404,7 +404,7 @@ PENDING -> STARTED -> PROGRESS -> SUCCESS
 
 ### 6.2 输入验证
 
-- **前端**：使用 Zod/TypeScript 进行初步验证
+- **前端**：使用 TypeScript 进行初步验证
 - **后端**：使用 Pydantic 进行严格验证
 - **防 XSS**：对用户输入进行转义
 - **防注入**：参数化查询（无直接 SQL）
@@ -412,7 +412,6 @@ PENDING -> STARTED -> PROGRESS -> SUCCESS
 ### 6.3 WebSocket 安全
 
 - **认证**：可选的 Token 认证
-- **限流**：限制单个连接的消息频率
 - **超时**：连接超时自动断开
 
 ## 7. 性能优化
@@ -487,15 +486,4 @@ Docker Compose 编排
 ├── redis (Redis 7)
 ├── backend (FastAPI + Celery Worker)
 └── frontend (Nginx 静态文件服务)
-```
-
-### 10.3 扩展部署（未来）
-
-```
-Kubernetes 集群
-├── ingress-nginx
-├── frontend (多副本)
-├── backend (多副本)
-├── celery-workers (HPA 自动扩缩容)
-└── redis (高可用集群)
 ```

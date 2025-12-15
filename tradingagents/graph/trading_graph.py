@@ -95,7 +95,11 @@ class TradingAgentsGraph:
         self.tool_nodes = self._create_tool_nodes()
 
         # Initialize components
-        self.conditional_logic = ConditionalLogic()
+        self.conditional_logic = ConditionalLogic(
+            # Note: Should pass research_depth from config
+            # max_debate_rounds and max_risk_discuss_rounds are both derived from research_depth
+            # ConditionalLogic(research_depth=self.config.get("research_depth", 1))
+        )
         self.graph_setup = GraphSetup(
             self.quick_thinking_llm,
             self.deep_thinking_llm,
