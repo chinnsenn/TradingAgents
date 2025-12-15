@@ -114,8 +114,10 @@ TradingAgents Web Interface 采用前后端分离的微服务架构，通过 Web
 **核心接口**：
 - `POST /api/v1/analysis/start` - 启动分析任务
 - `POST /api/v1/analysis/stop/{task_id}` - 停止分析任务
-- `GET /api/v1/history` - 获取历史记录
+- `GET /api/v1/history` - 获取历史记录（支持筛选参数：ticker, date_from, date_to, status, page, limit）
+- `GET /api/v1/history/{task_id}` - 获取历史详情
 - `GET /api/v1/config` - 获取系统配置
+- `PUT /api/v1/config` - 更新系统配置
 - `WebSocket /api/v1/ws/analysis/{task_id}` - 实时通信
 
 #### 3.1.2 Celery 应用 (`backend/celery_app.py`)
