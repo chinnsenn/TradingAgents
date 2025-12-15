@@ -113,12 +113,66 @@ TradingAgents Web Interface 采用前后端分离的微服务架构，通过 Web
 
 **核心接口**：
 - `POST /api/v1/analysis/start` - 启动分析任务
+  - 请求体：`{ ticker: string, date: string, analysts: string[], research_depth: int }`
+  - `ticker`：股票代码（如 "AAPL"）
+  - `date`：分析日期（格式 YYYY-MM-DD）
+  - `analysts`：分析师团队数组（可选值："market", "social", "news", "fundamentals"）
+  - `research_depth`：研究深度 1-5，默认 3
 - `POST /api/v1/analysis/stop/{task_id}` - 停止分析任务
 - `GET /api/v1/history` - 获取历史记录（支持筛选参数：ticker, date_from, date_to, status, page, limit）
 - `GET /api/v1/history/{task_id}` - 获取历史详情
 - `GET /api/v1/config` - 获取系统配置
 - `PUT /api/v1/config` - 更新系统配置
 - `WebSocket /api/v1/ws/analysis/{task_id}` - 实时通信
+
+**历史记录响应结构**：
+
+```typescript
+// GET /api/v1/history 列表响应
+interface HistoryListResponse {
+  items: HistoryItem[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    total_pages: number;
+  };
+}
+
+interface HistoryItem {
+  task_id: string;
+  ticker: string;
+  date: string;                    // 分析日期 YYYY-MM-DD
+  created_at: string;              // 任务创建时间 ISO 8601
+  status: "running" | "success" | "failed";
+  summary: string;                 // 最终决策摘要（来自 final_trade_decision）
+  analysts: string[];              // 使用的分析师团队
+  research_depth: number;
+}
+
+// GET /api/v1/history/{task_id} 详情响应
+interface HistoryDetailResponse {
+  task_id: string;
+  ticker: string;
+  date: string;
+  created_at: string;
+  status: "running" | "success" | "failed";
+  config: {
+    analysts: string[];
+    research_depth: number;
+  };
+  reports: {
+    market_report?: string;
+    sentiment_report?: string;
+    news_report?: string;
+    fundamentals_report?: string;
+    investment_plan?: string;
+    trader_investment_plan?: string;
+    final_trade_decision?: string;
+  };
+  summary: string;
+}
+```
 
 #### 3.1.2 Celery 应用 (`backend/celery_app.py`)
 
@@ -151,12 +205,15 @@ enable_utc = True
 
 **实现策略**：
 ```python
-def analyze_stock(ticker: str, date: str, config: dict):
+def analyze_stock(ticker: str, date: str, analysts: list[str], config: dict):
     """
     不使用 TradingAgentsGraph.propagate() (阻塞调用)
     手动实例化并使用 stream 模式
+
+    analysts: 分析师团队列表，可选值 ["market", "social", "news", "fundamentals"]
     """
-    ta = TradingAgentsGraph(config=config)
+    # 第一个参数为分析师列表，参考 cli/main.py 实现
+    ta = TradingAgentsGraph(analysts, config=config)
     state = ta.propagator.create_initial_state(ticker, date)
     args = ta.propagator.get_graph_args()
 
@@ -169,6 +226,41 @@ def analyze_stock(ticker: str, date: str, config: dict):
 
     # 保存结果到文件
     save_result(task_id, final_state)
+```
+
+**进度阶段与 chunk key 映射**（参考 `cli/main.py:879-1074`）：
+
+| 阶段 | chunk key | 对应 Agent |
+|------|-----------|------------|
+| 分析师团队 | `market_report` | Market Analyst |
+| | `sentiment_report` | Social Analyst |
+| | `news_report` | News Analyst |
+| | `fundamentals_report` | Fundamentals Analyst |
+| 研究团队 | `investment_debate_state.bull_history` | Bull Researcher |
+| | `investment_debate_state.bear_history` | Bear Researcher |
+| | `investment_debate_state.judge_decision` | Research Manager |
+| 交易团队 | `trader_investment_plan` | Trader |
+| 风控管理 | `risk_debate_state.current_risky_response` | Risky Analyst |
+| | `risk_debate_state.current_safe_response` | Safe Analyst |
+| | `risk_debate_state.current_neutral_response` | Neutral Analyst |
+| 组合管理 | `risk_debate_state.judge_decision` | Portfolio Manager |
+
+**阶段判断伪代码**：
+```python
+for chunk in ta.graph.stream(state, **args):
+    if "market_report" in chunk or "sentiment_report" in chunk or \
+       "news_report" in chunk or "fundamentals_report" in chunk:
+        current_stage = "analyst_team"
+    elif "investment_debate_state" in chunk:
+        current_stage = "research_team"
+    elif "trader_investment_plan" in chunk:
+        current_stage = "trading_team"
+    elif "risk_debate_state" in chunk:
+        risk_state = chunk["risk_debate_state"]
+        if "judge_decision" in risk_state:
+            current_stage = "portfolio_management"
+        else:
+            current_stage = "risk_management"
 ```
 
 #### 3.1.4 WebSocket 管理器 (`backend/websocket_manager.py`)
@@ -184,6 +276,58 @@ def analyze_stock(ticker: str, date: str, config: dict):
 - `disconnect(task_id, websocket)` - 断开连接
 - `broadcast(task_id, message)` - 广播消息
 - `send_to_user(user_id, message)` - 发送消息给特定用户
+
+**WebSocket 消息格式**：
+
+```typescript
+// 统一消息包装
+interface WSMessage {
+  type: "progress" | "log" | "report" | "complete" | "error";
+  timestamp: string;      // ISO 8601
+  task_id: string;
+  payload: ProgressPayload | LogPayload | ReportPayload | CompletePayload | ErrorPayload;
+}
+
+// 进度更新
+interface ProgressPayload {
+  stage: "analyst_team" | "research_team" | "trading_team" | "risk_management" | "portfolio_management";
+  progress: number;       // 0.0 - 1.0
+  current_agent: string;  // 当前执行的 agent 名称
+  agent_status: Record<string, "pending" | "in_progress" | "completed">;
+}
+
+// 日志流
+interface LogPayload {
+  level: "reasoning" | "tool_call" | "system";
+  agent: string;
+  content: string;
+  tool_call?: {           // 仅 level="tool_call" 时存在
+    name: string;
+    args: Record<string, any>;
+  };
+}
+
+// 报告预览
+interface ReportPayload {
+  section: "market_report" | "sentiment_report" | "news_report" | "fundamentals_report"
+         | "investment_plan" | "trader_investment_plan" | "final_trade_decision";
+  content: string;        // Markdown 格式
+  is_partial: boolean;    // 是否为增量更新
+}
+
+// 完成
+interface CompletePayload {
+  final_decision: string;
+  summary: string;
+}
+
+// 错误
+interface ErrorPayload {
+  code: string;
+  message: string;
+  recoverable: boolean;
+}
+```
 
 #### 3.1.5 分析管理器 (`backend/analysis_manager.py`)
 
@@ -266,7 +410,7 @@ ws_connections:{task_id} -> [ws1, ws2, ...]
 # 系统配置
 system_config -> {
     "default_ticker": "SPY",
-    "max_debate_rounds": 3,
+    "default_research_depth": 3,
     "llm_provider": "openai"
 }
 ```

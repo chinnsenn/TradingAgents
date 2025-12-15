@@ -57,7 +57,6 @@ TradingAgents Web Interface 是为 TradingAgents 框架打造的现代化 Web �
 - [ ] 日期选择器默认显示今日日期
 - [ ] 分析师团队支持多选，至少选择一个
 - [ ] 研究深度滑块能正确设置值
-- [ ] 点击"开始分析"后系统响应时间 < 1秒
 
 ### 4.2 实时执行视图 (Live Execution View)
 
@@ -85,10 +84,9 @@ TradingAgents Web Interface 是为 TradingAgents 框架打造的现代化 Web �
 
 **验收标准**：
 - [ ] 进度追踪器准确反映当前执行阶段
-- [ ] 日志控制台实时更新，无明显延迟（< 2秒）
+- [ ] 日志控制台实时更新，无明显延迟
 - [ ] 报告标签页能正确渲染 Markdown
 - [ ] 用户能暂停/继续日志滚动
-- [ ] 支持在移动设备上正常显示
 
 ### 4.3 历史记录 (History)
 
