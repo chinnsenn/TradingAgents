@@ -58,10 +58,41 @@
   --transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
   --transition-normal: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   --transition-slow: 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  --theme-transition: background-color var(--transition-normal), color var(--transition-normal), border-color var(--transition-normal), box-shadow var(--transition-normal);
 
   /* Typography */
   --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+}
+
+/* ========== Light Theme Variables ========== */
+[data-theme="light"] {
+  /* Glassmorphism Colors */
+  --glass-dark: rgba(255, 255, 255, 0.9);
+  --glass-light: rgba(255, 255, 255, 0.7);
+  --glass-hover: rgba(255, 255, 255, 0.95);
+  --border-color: rgba(15, 23, 42, 0.12);
+  --border-hover: rgba(15, 23, 42, 0.2);
+  --border-strong: rgba(15, 23, 42, 0.3);
+
+  /* Text Colors - Enhanced for better contrast */
+  --text-primary: #0f172a; /* WCAG AAA for white backgrounds */
+  --text-secondary: #1e293b; /* Increased from #334155 for better contrast */
+  --text-tertiary: #475569; /* Increased from #64748b for better contrast */
+  --text-disabled: #94a3b8;
+
+  /* Background */
+  --bg-gradient-start: #f8fafc;
+  --bg-gradient-middle: #e2e8f0;
+  --bg-gradient-end: #cbd5e1;
+
+  /* Shadows - Adjusted for light backgrounds */
+  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 8px 32px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.16);
+  --shadow-glow-blue: 0 0 20px rgba(37, 99, 235, 0.15);
+  --shadow-glow-green: 0 0 20px rgba(16, 185, 129, 0.15);
+  --shadow-glow-red: 0 0 20px rgba(244, 63, 94, 0.15);
 }
 
 /* ========== Reset & Base Styles ========== */
@@ -69,6 +100,7 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+  transition: var(--theme-transition);
 }
 
 html {
@@ -84,6 +116,7 @@ body {
   background-attachment: fixed;
   min-height: 100vh;
   overflow-x: hidden;
+  transition: var(--theme-transition);
 }
 
 /* ========== Typography ========== */
@@ -314,6 +347,7 @@ p {
   width: 1.25rem;
   height: 1.25rem;
   cursor: pointer;
+  accent-color: var(--brand-primary);
 }
 
 /* ========== Range Slider ========== */
@@ -373,7 +407,7 @@ p {
 
 .status-running {
   background: rgba(37, 99, 235, 0.2);
-  color: var(--brand-secondary);
+  color: var(--brand-primary);
   border: 1px solid var(--brand-primary);
   box-shadow: var(--shadow-glow-blue);
   animation: pulse 2s ease-in-out infinite;
@@ -467,7 +501,7 @@ p {
 
 /* ========== Log Console ========== */
 .log-console {
-  background: rgba(0, 0, 0, 0.8);
+  background: rgba(255, 255, 255, 0.7);
   backdrop-filter: blur(10px);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
@@ -477,11 +511,12 @@ p {
   max-height: 400px;
   overflow-y: auto;
   overflow-x: hidden;
+  color: var(--text-primary);
 }
 
 .log-entry {
   padding: var(--spacing-xs) 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid var(--border-color);
   word-break: break-word;
 }
 
@@ -518,7 +553,7 @@ p {
 }
 
 .log-level.reasoning {
-  color: var(--brand-secondary);
+  color: var(--brand-primary);
 }
 
 .log-agent {
@@ -588,6 +623,7 @@ p {
 }
 
 .table th {
+  background: var(--glass-light);
   color: var(--text-primary);
   font-weight: 600;
   font-size: 0.875rem;
@@ -597,6 +633,10 @@ p {
 
 .table td {
   color: var(--text-secondary);
+}
+
+.table tr:last-child td {
+  border-bottom: none;
 }
 
 .table tr {
@@ -841,17 +881,17 @@ p {
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb {
   background: var(--glass-light);
   border-radius: 4px;
 }
 
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 4px;
+}
+
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--glass-hover);
+  background: var(--border-hover);
 }
 
 /* ========== Selection ========== */

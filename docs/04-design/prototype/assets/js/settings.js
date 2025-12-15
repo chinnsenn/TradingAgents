@@ -111,7 +111,19 @@ function populateForms() {
   }
 
   document.getElementById('default-ticker').value = currentSettings.default_ticker;
-  document.getElementById('theme').value = currentSettings.theme;
+
+  // Set theme dropdown based on localStorage or default
+  const themeSelect = document.getElementById('theme');
+  if (themeSelect) {
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme) {
+      themeSelect.value = savedTheme;
+    } else {
+      // Default to dark if no saved theme
+      themeSelect.value = 'dark';
+    }
+  }
+
   document.getElementById('language').value = currentSettings.language;
 
   // Advanced Config Form
@@ -183,6 +195,20 @@ async function saveSettings() {
 
     // Update current settings
     currentSettings = allSettings;
+
+    // Apply theme if it changed
+    if (systemConfig.theme === 'auto') {
+      // When auto is selected, apply system preference and save 'auto' to localStorage
+      const systemTheme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      window.themeManager.applyTheme(systemTheme);
+      // Explicitly save 'auto' to localStorage to indicate auto mode
+      localStorage.setItem('theme', 'auto');
+      // Update the data-theme attribute to reflect system theme
+      document.documentElement.setAttribute('data-theme', systemTheme);
+    } else {
+      // For light/dark, apply the selected theme
+      window.themeManager.applyTheme(systemConfig.theme);
+    }
 
     showToast('设置已保存', 'success');
   } catch (error) {

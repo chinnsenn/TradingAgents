@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Component Testing - TradingAgents</title>
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar">
+    <a href="#" class="navbar-brand">
+      <span style="font-size: 1.5rem; margin-right: 0.5rem;">🤖</span>
+      TradingAgents
+    </a>
+    <ul class="navbar-nav">
+      <li><a href="index.html" class="nav-link">Dashboard</a></li>
+      <li><a href="history.html" class="nav-link">History</a></li>
+      <li><a href="settings.html" class="nav-link">Settings</a></li>
+      <li>
+        <button
+          id="theme-toggle"
+          class="btn btn-secondary"
+          style="padding: var(--spacing-sm); margin-left: var(--spacing-md);"
+          onclick="toggleTheme()"
+          aria-label="切换主题"
+        >
+          <span id="theme-icon">🌙</span>
+        </button>
+      </li>
+    </ul>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <div class="container">
+      <div class="page-header">
+        <h1 class="page-title">Component Testing</h1>
+        <p class="page-subtitle">Verify all components render properly in light mode</p>
+      </div>
+
+      <div class="grid" style="grid-template-columns: 1fr; gap: var(--spacing-xl);">
+        <!-- Typography -->
+        <div class="glass-card" style="padding: var(--spacing-xl);">
+          <h2>Typography</h2>
+          <h1>Heading 1</h1>
+          <h2>Heading 2</h2>
+          <h3>Heading 3</h3>
+          <p>Regular paragraph text with <a href="#" style="color: var(--brand-primary);">link</a> and <strong>bold text</strong>.</p>
+          <p class="text-secondary">Secondary text color</p>
+          <p class="text-tertiary">Tertiary text color</p>
+        </div>
+
+        <!-- Buttons -->
+        <div class="glass-card" style="padding: var(--spacing-xl);">
+          <h2>Buttons</h2>
+          <div style="display: flex; gap: var(--spacing-md); flex-wrap: wrap; align-items: center;">
+            <button class="btn btn-primary">Primary</button>
+            <button class="btn btn-secondary">Secondary</button>
+            <button class="btn btn-success">Success</button>
+            <button class="btn btn-danger">Danger</button>
+            <button class="btn btn-sm">Small</button>
+            <button class="btn btn-lg">Large</button>
+            <button class="btn btn-primary" disabled>Disabled</button>
+          </div>
+        </div>
+
+        <!-- Form Elements -->
+        <div class="glass-card" style="padding: var(--spacing-xl);">
+          <h2>Form Elements</h2>
+          <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--spacing-lg);">
+            <div class="form-group">
+              <label class="form-label" for="text-input">Text Input</label>
+              <input type="text" id="text-input" class="form-input" placeholder="Enter text">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="select-input">Select</label>
+              <select id="select-input" class="form-select">
+                <option>Option 1</option>
+                <option>Option 2</option>
+                <option>Option 3</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="textarea">Textarea</label>
+              <textarea id="textarea" class="form-textarea" placeholder="Enter text"></textarea>
+            </div>
+          </div>
+          <div style="display: flex; gap: var(--spacing-md); margin-top: var(--spacing-md);">
+            <label style="display: flex; align-items: center; gap: var(--spacing-sm);">
+              <input type="checkbox" class="form-checkbox" checked>
+              <span>Checkbox 1</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: var(--spacing-sm);">
+              <input type="checkbox" class="form-checkbox">
+              <span>Checkbox 2</span>
+            </label>
+            <label style="display: flex; align-items; center; gap: var(--spacing-sm);">
+              <input type="radio" name="radio" class="form-radio" checked>
+              <span>Radio 1</span>
+            </label>
+            <label style="display: flex; align-items; center; gap: var(--spacing-sm);">
+              <input type="radio" name="radio" class="form-radio">
+              <span>Radio 2</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Range Slider -->
+        <div class="glass-card" style="padding: var(--spacing-xl);">
+          <h2>Range Slider</h2>
+          <div class="form-group">
+            <label class="form-label" for="range-input">Range: <span id="range-value">50</span></label>
+            <input type="range" id="range-input" class="form-range" min="0" max="100" value="50">
+          </div>
+        </div>
+
+        <!-- Status Badges -->
+        <div class="glass-card" style="padding: var(--spacing-xl);">
+          <h2>Status Badges</h2>
+          <div style="display: flex; gap: var(--spacing-md); flex-wrap: wrap;">
+            <span class="status-badge status-pending">Pending</span>
+            <span class="status-badge status-running">Running</span>
+            <span class="status-badge status-completed">Completed</span>
+            <span class="status-badge status-error">Error</span>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="glass-card" style="padding: var(--spacing-xl);">
+          <h2>Table</h2>
+          <div class="table-container">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Symbol</th>
+                  <th>Name</th>
+                  <th>Price</th>
+                  <th>Change</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>AAPL</td>
+                  <td>Apple Inc.</td>
+                  <td>$175.32</td>
+                  <td class="text-success">+1.24%</td>
+                </tr>
+                <tr>
+                  <td>MSFT</td>
+                  <td>Microsoft Corp.</td>
+                  <td>$378.85</td>
+                  <td class="text-error">-0.75%</td>
+                </tr>
+                <tr>
+                  <td>GOOGL</td>
+                  <td>Alphabet Inc.</td>
+                  <td>$139.21</td>
+                  <td class="text-success">+0.42%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Stepper -->
+        <div class="glass-card" style="padding: var(--spacing-xl);">
+          <h2>Stepper</h2>
+          <div class="stepper">
+            <div class="step completed">
+              <div class="step-header">
+                <div class="step-number">1</div>
+                <div class="step-title">Data Collection</div>
+              </div>
+              <div class="step-description">Gathering market data and news sources</div>
+            </div>
+            <div class="step active">
+              <div class="step-header">
+                <div class="step-number">2</div>
+                <div class="step-title">Analysis</div>
+              </div>
+              <div class="step-description">Running AI analysis on collected data</div>
+            </div>
+            <div class="step">
+              <div class="step-header">
+                <div class="step-number">3</div>
+                <div class="step-title">Report Generation</div>
+              </div>
+              <div class="step-description">Creating final analysis report</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Log Console -->
+        <div class="glass-card" style="padding: var(--spacing-xl);">
+          <h2>Log Console</h2>
+          <div class="log-console">
+            <div class="log-entry">
+              <span class="log-timestamp">[10:30:15]</span>
+              <span class="log-level info">INFO</span>
+              <span class="log-agent">System:</span>
+              <span class="log-message">Analysis started for AAPL</span>
+            </div>
+            <div class="log-entry">
+              <span class="log-timestamp">[10:30:16]</span>
+              <span class="log-level success">SUCCESS</span>
+              <span class="log-agent">DataCollector:</span>
+              <span class="log-message">Market data retrieved successfully</span>
+            </div>
+            <div class="log-entry">
+              <span class="log-timestamp">[10:30:18]</span>
+              <span class="log-level reasoning">REASONING</span>
+              <span class="log-agent">Analyst:</span>
+              <span class="log-message">Identified bullish pattern in technical indicators</span>
+            </div>
+            <div class="log-entry">
+              <span class="log-timestamp">[10:30:22]</span>
+              <span class="log-level warning">WARNING</span>
+              <span class="log-agent">NewsAnalyzer:</span>
+              <span class="log-message">Found negative sentiment in recent news</span>
+            </div>
+            <div class="log-entry">
+              <span class="log-timestamp">[10:30:25]</span>
+              <span class="log-level success">SUCCESS</span>
+              <span class="log-agent">ReportGen:</span>
+              <span class="log-message">Analysis report generated successfully</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="glass-card" style="padding: var(--spacing-xl);">
+          <h2>Tabs</h2>
+          <div class="tabs">
+            <button class="tab active" data-tab="tab1">Overview</button>
+            <button class="tab" data-tab="tab2">Analysis</button>
+            <button class="tab" data-tab="tab3">History</button>
+          </div>
+          <div class="tab-content active" id="tab-tab1">
+            <p>Overview content here...</p>
+          </div>
+          <div class="tab-content" id="tab-tab2">
+            <p>Analysis content here...</p>
+          </div>
+          <div class="tab-content" id="tab-tab3">
+            <p>History content here...</p>
+          </div>
+        </div>
+
+        <!-- Spinner -->
+        <div class="glass-card" style="padding: var(--spacing-xl); display: flex; justify-content: center; align-items: center;">
+          <h2>Spinner</h2>
+          <div class="spinner" style="margin-left: var(--spacing-lg);"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/js/main.js"></script>
+  <script>
+    // Initialize range slider value display
+    document.getElementById('range-input').addEventListener('input', function(e) {
+      document.getElementById('range-value').textContent = e.target.value;
+    });
+
+    // Initialize tabs
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        // Remove active from all tabs
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+
+        // Hide all tab content
+        document.querySelectorAll('.tab-content').forEach(content => {
+          content.classList.remove('active');
+        });
+
+        // Show selected tab content
+        const tabId = tab.getAttribute('data-tab');
+        const content = document.getElementById(`tab-${tabId}`);
+        if (content) {
+          content.classList.add('active');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

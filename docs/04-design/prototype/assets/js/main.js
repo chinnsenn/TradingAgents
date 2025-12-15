@@ -780,6 +780,116 @@ if (typeof window !== 'undefined') {
   window.initializeApp = initializeApp;
 }
 
+/* ========== Theme Management ========== */
+class ThemeManager {
+  constructor() {
+    this.currentTheme = 'dark'; // 默认深色
+    this.storageAvailable = this.checkStorageAvailability();
+    this.init();
+  }
+
+  checkStorageAvailability() {
+    try {
+      const test = '__storage_test__';
+      localStorage.setItem(test, test);
+      localStorage.removeItem(test);
+      return true;
+    } catch (e) {
+      console.warn('localStorage is not available:', e);
+      return false;
+    }
+  }
+
+  init() {
+    // 从本地存储读取或检测系统偏好
+    const savedTheme = this.storageAvailable ? localStorage.getItem('theme') : null;
+    this.currentTheme = savedTheme || this.getSystemPreference();
+    this.applyTheme(this.currentTheme, false); // 不保存到存储，避免在初始化时写入
+
+    // 监听系统主题变化
+    this.watchSystemPreference();
+  }
+
+  getSystemPreference() {
+    return window.matchMedia('(prefers-color-scheme: light)').matches
+      ? 'light'
+      : 'dark';
+  }
+
+  applyTheme(theme, saveToStorage = true) {
+    document.documentElement.setAttribute('data-theme', theme);
+
+    // 仅在存储可用且需要保存时才写入
+    if (this.storageAvailable && saveToStorage) {
+      try {
+        localStorage.setItem('theme', theme);
+      } catch (e) {
+        console.warn('Failed to save theme to localStorage:', e);
+      }
+    }
+
+    this.currentTheme = theme;
+
+    // Update theme icon
+    this.updateThemeIcon();
+
+    // 触发自定义事件
+    window.dispatchEvent(new CustomEvent('themechange', {
+      detail: { theme }
+    }));
+  }
+
+  updateThemeIcon() {
+    const themeIcon = document.getElementById('theme-icon');
+    if (themeIcon) {
+      themeIcon.textContent = this.currentTheme === 'dark' ? '🌙' : '☀️';
+    }
+  }
+
+  toggleTheme() {
+    const newTheme = this.currentTheme === 'dark' ? 'light' : 'dark';
+    this.applyTheme(newTheme);
+  }
+
+  watchSystemPreference() {
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: light)');
+    mediaQuery.addEventListener('change', (e) => {
+      // 只有在存储不可用或用户没有手动设置时才跟随系统
+      if (!this.storageAvailable || !localStorage.getItem('theme')) {
+        this.applyTheme(e.matches ? 'light' : 'dark');
+      }
+    });
+  }
+}
+
+// 初始化主题管理器并确保全局函数可用
+let themeManager;
+try {
+  themeManager = new ThemeManager();
+  // 全局切换函数
+  window.toggleTheme = () => {
+    if (themeManager) {
+      themeManager.toggleTheme();
+    } else {
+      console.error('ThemeManager is not initialized');
+    }
+  };
+} catch (error) {
+  console.error('Failed to initialize ThemeManager:', error);
+  // 提供降级方案：仅切换主题而不保存
+  window.toggleTheme = () => {
+    const currentTheme = document.documentElement.getAttribute('data-theme');
+    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', newTheme);
+
+    // 更新主题图标
+    const themeIcon = document.getElementById('theme-icon');
+    if (themeIcon) {
+      themeIcon.textContent = newTheme === 'dark' ? '🌙' : '☀️';
+    }
+  };
+}
+
 /* ========== Auto-initialize when DOM is ready ========== */
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initializeApp);
