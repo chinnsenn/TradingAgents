@@ -28,24 +28,48 @@ TradingAgents Web Interface 是为 TradingAgents 框架打造的现代化 Web �
 
 - **支持的 LLM 提供商**
   - **OpenAI**：GPT-4系列模型，适合复杂推理任务
-    - 快速思考模型：GPT-4o-mini, GPT-4.1-nano, GPT-4.1-mini, GPT-4o
-    - 深度思考模型：o4-mini, o3-mini, o3, o1
+    - 快速思考模型：
+      - GPT-4o-mini：快速高效，适合日常任务
+      - GPT-4.1-nano：超轻量级模型，适合基础操作
+      - GPT-4.1-mini：紧凑型模型，性能良好
+      - GPT-4o：标准模型，能力全面
+    - 深度思考模型：
+      - o4-mini：专业推理模型（紧凑版）
+      - o3-mini：高级推理模型（轻量版）
+      - o3：完整的高级推理模型
+      - o1：顶级推理和问题解决模型
     - 适用场景：通用分析、复杂推理、高质量报告生成
   - **Anthropic**：Claude系列模型，擅长安全对齐和对话
-    - 快速思考模型：Claude Haiku 3.5, Sonnet 3.5, Sonnet 3.7, Sonnet 4
-    - 深度思考模型：Claude Opus 4
+    - 快速思考模型：
+      - Claude Haiku 3.5：快速推理，标准能力
+      - Claude Sonnet 3.5：高性能标准模型
+      - Claude Sonnet 3.7：卓越的混合推理和代理能力
+      - Claude Sonnet 4：高性能，出色推理能力
+    - 深度思考模型：
+      - Claude Opus 4：最强大的Anthropic模型
     - 适用场景：安全要求高的分析、对话式交互
   - **Google**：Gemini系列模型，长上下文处理能力强
-    - 快速思考模型：Gemini 2.0 Flash-Lite, 2.0 Flash, 2.5 Flash
-    - 深度思考模型：Gemini 2.5 Pro
+    - 快速思考模型：
+      - Gemini 2.0 Flash-Lite：成本效益和低延迟
+      - Gemini 2.0 Flash：下一代特性、速度和思考能力
+      - Gemini 2.5 Flash：自适应思考，成本效益
+    - 深度思考模型：
+      - Gemini 2.5 Pro：最强大的Gemini模型
     - 适用场景：大量数据处理、长文本分析
   - **OpenRouter**：统一访问多种开源和商业模型
-    - 快速思考模型：Llama 4 Scout, Llama 3.3 8B, Gemini 2.0 Flash Experimental
-    - 深度思考模型：DeepSeek V3
+    - 快速思考模型：
+      - Meta Llama 4 Scout：最新Llama模型
+      - Meta Llama 3.3 8B Instruct：轻量级超快变体
+      - Google Gemini 2.0 Flash Experimental：更快首token时间
+    - 深度思考模型：
+      - DeepSeek V3：685B参数的混合专家模型
     - 适用场景：成本敏感的场景、实验性模型尝试
   - **Ollama**：本地运行的模型，无需API费用
-    - 快速思考模型：Llama 3.1, Llama 3.2
-    - 深度思考模型：Qwen3
+    - 快速思考模型：
+      - Llama 3.1：本地运行的Llama模型
+      - Llama 3.2：本地运行的Llama模型
+    - 深度思考模型：
+      - Qwen3：本地运行的中文优化模型
     - 适用场景：数据隐私要求高、离线使用、成本控制
 
 - **模型选择策略**

@@ -454,7 +454,128 @@ results/                  # 分析结果目录
 │       └── trading_team.log
 ```
 
-## 4. 关键设计决策
+## 4. LLM 配置管理架构
+
+### 4.1 设计原则
+
+**核心约束**：遵循 PRD 业务约束"不修改 tradingagents 源代码"，仅通过导入使用现有框架。
+
+**设计理念**：采用适配器模式，在不触达核心代码的前提下，实现多提供商配置管理、成本追踪和预算控制。
+
+### 4.2 架构分层
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                        前端 (React + Vite)                      │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐    │
+│  │ 仪表盘配置  │  │ 实时执行视图 │  │  历史记录   │  │  系统设置   │    │
+│  └──────────┘  └──────────┘  └──────────┘  └──────────┘    │
+└───────────────────────┬───────────┬─────────────────────────┘
+                        │ 配置字典    │ 成本数据
+                        ▼           ▼
+┌───────────────────────▼───────────▼─────────────────────────┐
+│                  后端 (FastAPI)                               │
+│  ┌─────────────────┐  ┌─────────────────┐                   │
+│  │ ConfigManager   │  │ CostTracker     │                   │
+│  │ (配置管理适配器)  │  │ (成本追踪)      │                   │
+│  └─────────────────┘  └─────────────────┘                   │
+└───────────────────────┬─────────────────────────────────────┘
+                        │ config=字典
+                        ▼
+┌───────────────────────▼─────────────────────────────────────┐
+│                 tradingagents 核心                            │
+│              TradingAgentsGraph.__init__                     │
+│                 (不修改源代码)                                │
+└─────────────────────────────────────────────────────────────┘
+```
+
+### 4.3 核心组件
+
+#### 4.3.1 配置适配器 (LLMConfigAdapter)
+
+**职责**：将 Web 界面配置转换为 tradingagents 兼容格式
+
+**实现要点**：
+- **配置映射**：将用户选择的提供商、模型转换为 `config` 字典
+- **API 密钥验证**：通过环境变量验证各提供商密钥有效性
+- **模型验证**：确保选择的模型在提供商支持列表中
+- **成本估算**：提供不同配置的成本预测
+
+**支持提供商**：
+
+| 提供商 | Base URL | 环境变量 | 快速模型 | 深度模型 |
+|--------|----------|----------|----------|----------|
+| OpenAI | https://api.openai.com/v1 | OPENAI_API_KEY | gpt-4o-mini | o4-mini |
+| Anthropic | https://api.anthropic.com/ | ANTHROPIC_API_KEY | claude-3-5-haiku | claude-opus-4 |
+| Google | https://generativelanguage.googleapis.com/v1 | GOOGLE_API_KEY | gemini-2.0-flash | gemini-2.5-pro |
+| OpenRouter | https://openrouter.ai/api/v1 | OPENROUTER_API_KEY | llama-4-scout:free | deepseek-v3:free |
+| Ollama | http://localhost:11434/v1 | 无需密钥 | llama3.1 | qwen3 |
+
+#### 4.3.2 Web 配置管理器
+
+**职责**：用户配置的安全存储和管理
+
+**功能**：
+- **加密存储**：敏感配置加密后存储到 Redis
+- **热更新**：支持配置实时更新，无需重启服务
+- **预算控制**：分析前检查预算余额，发送预警
+
+#### 4.3.3 与 tradingagents 集成
+
+**集成方式**：通过 `config` 参数传递配置
+
+```python
+# Web API 示例
+@app.post("/api/v1/analysis/start")
+async def start_analysis(request: AnalysisRequest):
+    # 获取用户配置的 LLM 设置
+    user_config = await config_manager.get_user_config(request.user_id)
+
+    # 合并配置
+    tradingagents_config = {
+        **DEFAULT_CONFIG,
+        **user_config,
+        "max_debate_rounds": request.research_depth
+    }
+
+    # 创建 tradingagents 图（不修改源码）
+    graph = TradingAgentsGraph(
+        selected_analysts=[a.value for a in request.analysts],
+        config=tradingagents_config
+    )
+
+    return {"task_id": task_id}
+```
+
+### 4.4 成本追踪机制
+
+**数据采集**：通过拦截 LLM API 调用记录使用量
+
+**数据结构**：
+```json
+{
+  "provider": "openai",
+  "model": "gpt-4o-mini",
+  "input_tokens": 15000,
+  "output_tokens": 8000,
+  "cost_usd": 0.23,
+  "timestamp": "2025-12-15T10:00:00Z"
+}
+```
+
+**预算检查**：
+- 分析启动前检查本月使用量
+- 超出软限制发送预警
+- 超出硬限制阻止新分析
+
+### 4.5 关键优势
+
+1. **零侵入性**：完全遵循"不修改源代码"约束
+2. **可扩展性**：新增提供商只需在适配器中注册
+3. **成本透明**：实时追踪和预测成本
+4. **用户友好**：Web 界面统一管理所有配置
+
+## 5. 关键设计决策
 
 ### 4.1 为什么不使用 TradingAgentsGraph.propagate()？
 
