@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings - TradingAgents</title>
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar">
+    <a href="#" class="navbar-brand">
+      <span style="font-size: 1.5rem; margin-right: 0.5rem;">🤖</span>
+      TradingAgents
+    </a>
+    <ul class="navbar-nav">
+      <li><a href="index.html" class="nav-link">Dashboard</a></li>
+      <li><a href="history.html" class="nav-link">History</a></li>
+      <li><a href="settings.html" class="nav-link active">Settings</a></li>
+    </ul>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <div class="container">
+      <!-- Page Header -->
+      <div class="page-header">
+        <h1 class="page-title">系统设置</h1>
+        <p class="page-subtitle">配置 LLM 提供商、API 密钥和系统参数</p>
+      </div>
+
+      <!-- Settings Container -->
+      <div class="glass-card" style="padding: var(--spacing-2xl);">
+        <!-- Settings Tabs -->
+        <div class="tabs" id="settings-tabs">
+          <button class="tab active" data-tab="llm">LLM 配置</button>
+          <button class="tab" data-tab="api-keys">API 密钥</button>
+          <button class="tab" data-tab="system">系统设置</button>
+          <button class="tab" data-tab="advanced">高级</button>
+        </div>
+
+        <!-- LLM Configuration Tab -->
+        <div class="tab-content active" id="tab-llm">
+          <form id="llm-config-form">
+            <!-- Default LLM Provider -->
+            <div class="form-group">
+              <label class="form-label" for="default-provider">
+                默认 LLM 提供商
+              </label>
+              <select id="default-provider" name="default_provider" class="form-select">
+                <option value="openai">OpenAI</option>
+                <option value="anthropic">Anthropic</option>
+                <option value="google">Google</option>
+                <option value="openrouter">OpenRouter</option>
+                <option value="ollama">Ollama (本地)</option>
+              </select>
+              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+                选择默认的 LLM 提供商
+              </small>
+            </div>
+
+            <!-- Quick Thinking Model -->
+            <div class="form-group">
+              <label class="form-label" for="quick-model">
+                快速思考模型
+              </label>
+              <select id="quick-model" name="quick_model" class="form-select">
+                <option value="gpt-4o-mini">GPT-4o Mini (OpenAI)</option>
+                <option value="claude-haiku">Claude Haiku (Anthropic)</option>
+                <option value="gemini-pro">Gemini Pro (Google)</option>
+              </select>
+              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+                用于快速分析的低成本模型
+              </small>
+            </div>
+
+            <!-- Deep Thinking Model -->
+            <div class="form-group">
+              <label class="form-label" for="deep-model">
+                深度思考模型
+              </label>
+              <select id="deep-model" name="deep_model" class="form-select">
+                <option value="o1">o1 (OpenAI)</option>
+                <option value="o3-mini">o3 Mini (OpenAI)</option>
+                <option value="claude-opus">Claude Opus (Anthropic)</option>
+                <option value="claude-sonnet-4">Claude Sonnet 4 (Anthropic)</option>
+              </select>
+              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+                用于深度分析的高性能模型
+              </small>
+            </div>
+
+            <!-- Default Research Depth -->
+            <div class="form-group">
+              <label class="form-label" for="default-research-depth">
+                默认研究深度: <span id="depth-value" style="color: var(--brand-primary); font-weight: 600;">3</span>
+              </label>
+              <input
+                type="range"
+                id="default-research-depth"
+                name="default_research_depth"
+                class="form-range"
+                min="1"
+                max="5"
+                value="3"
+                step="1"
+                style="margin-top: var(--spacing-md);"
+              >
+              <div style="display: flex; justify-content: space-between; margin-top: var(--spacing-xs); font-size: 0.875rem; color: var(--text-tertiary);">
+                <span>浅度 (1)</span>
+                <span>适中 (3)</span>
+                <span>深度 (5)</span>
+              </div>
+            </div>
+
+            <!-- Test Connection Button -->
+            <div style="margin-top: var(--spacing-xl); padding-top: var(--spacing-xl); border-top: 1px solid var(--border-color);">
+              <button type="button" class="btn btn-primary" onclick="testConnection()">
+                <span>🔌</span> 测试连接
+              </button>
+              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-left: var(--spacing-md);">
+                测试与所选 LLM 提供商的连接
+              </small>
+            </div>
+          </form>
+        </div>
+
+        <!-- API Keys Tab -->
+        <div class="tab-content" id="tab-api-keys">
+          <form id="api-keys-form">
+            <!-- OpenAI API Key -->
+            <div class="form-group">
+              <label class="form-label" for="openai-api-key">
+                OpenAI API Key
+                <span style="color: var(--error-color);">*</span>
+              </label>
+              <div style="position: relative;">
+                <input
+                  type="password"
+                  id="openai-api-key"
+                  name="openai_api_key"
+                  class="form-input"
+                  placeholder="sk-..."
+                  required
+                >
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); padding: var(--spacing-xs) var(--spacing-sm);"
+                  onclick="togglePassword('openai-api-key')"
+                >
+                  👁️
+                </button>
+              </div>
+              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+                从 <a href="https://platform.openai.com/api-keys" target="_blank" style="color: var(--brand-primary);">OpenAI Platform</a> 获取
+              </small>
+            </div>
+
+            <!-- Anthropic API Key -->
+            <div class="form-group">
+              <label class="form-label" for="anthropic-api-key">
+                Anthropic API Key
+              </label>
+              <div style="position: relative;">
+                <input
+                  type="password"
+                  id="anthropic-api-key"
+                  name="anthropic_api_key"
+                  class="form-input"
+                  placeholder="sk-ant-..."
+                >
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); padding: var(--spacing-xs) var(--spacing-sm);"
+                  onclick="togglePassword('anthropic-api-key')"
+                >
+                  👁️
+                </button>
+              </div>
+              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+                从 <a href="https://console.anthropic.com/" target="_blank" style="color: var(--brand-primary);">Anthropic Console</a> 获取
+              </small>
+            </div>
+
+            <!-- Google API Key -->
+            <div class="form-group">
+              <label class="form-label" for="google-api-key">
+                Google API Key
+              </label>
+              <div style="position: relative;">
+                <input
+                  type="password"
+                  id="google-api-key"
+                  name="google_api_key"
+                  class="form-input"
+                  placeholder="AIza..."
+                >
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); padding: var(--spacing-xs) var(--spacing-sm);"
+                  onclick="togglePassword('google-api-key')"
+                >
+                  👁️
+                </button>
+              </div>
+              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+                从 <a href="https://makersuite.google.com/app/apikey" target="_blank" style="color: var(--brand-primary);">Google AI Studio</a> 获取
+              </small>
+            </div>
+
+            <!-- OpenRouter API Key -->
+            <div class="form-group">
+              <label class="form-label" for="openrouter-api-key">
+                OpenRouter API Key
+              </label>
+              <div style="position: relative;">
+                <input
+                  type="password"
+                  id="openrouter-api-key"
+                  name="openrouter_api_key"
+                  class="form-input"
+                  placeholder="sk-or-..."
+                >
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); padding: var(--spacing-xs) var(--spacing-sm);"
+                  onclick="togglePassword('openrouter-api-key')"
+                >
+                  👁️
+                </button>
+              </div>
+              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+                从 <a href="https://openrouter.ai/keys" target="_blank" style="color: var(--brand-primary);">OpenRouter</a> 获取
+              </small>
+            </div>
+
+            <!-- Connection Test Results -->
+            <div id="connection-test-results" style="margin-top: var(--spacing-lg); display: none;">
+              <h4 style="color: var(--text-primary); font-size: 1rem; margin-bottom: var(--spacing-md);">连接测试结果</h4>
+              <div id="test-results-content"></div>
+            </div>
+          </form>
+        </div>
+
+        <!-- System Settings Tab -->
+        <div class="tab-content" id="tab-system">
+          <form id="system-config-form">
+            <!-- Auto Save -->
+            <div class="form-group">
+              <label style="display: flex; align-items: center; gap: var(--spacing-md); cursor: pointer;">
+                <input type="checkbox" name="auto_save" class="form-checkbox" checked>
+                <div>
+                  <div style="color: var(--text-primary); font-weight: 500;">自动保存设置</div>
+                  <div style="color: var(--text-secondary); font-size: 0.875rem; margin-top: var(--spacing-xs);">
+                    自动保存配置更改到本地存储
+                  </div>
+                </div>
+              </label>
+            </div>
+
+            <!-- Notifications -->
+            <div class="form-group">
+              <label style="display: flex; align-items: center; gap: var(--spacing-md); cursor: pointer;">
+                <input type="checkbox" name="notifications" class="form-checkbox" checked>
+                <div>
+                  <div style="color: var(--text-primary); font-weight: 500;">启用通知</div>
+                  <div style="color: var(--text-secondary); font-size: 0.875rem; margin-top: var(--spacing-xs);">
+                    分析完成时显示桌面通知
+                  </div>
+                </div>
+              </label>
+            </div>
+
+            <!-- Default Ticker -->
+            <div class="form-group">
+              <label class="form-label" for="default-ticker">
+                默认股票代码
+              </label>
+              <input
+                type="text"
+                id="default-ticker"
+                name="default_ticker"
+                class="form-input"
+                placeholder="例如: SPY"
+                value="SPY"
+                style="text-transform: uppercase; font-family: var(--font-mono);"
+              >
+              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+                分析表单中的默认股票代码
+              </small>
+            </div>
+
+            <!-- Theme -->
+            <div class="form-group">
+              <label class="form-label" for="theme">
+                主题
+              </label>
+              <select id="theme" name="theme" class="form-select">
+                <option value="dark" selected>深色主题</option>
+                <option value="light">浅色主题</option>
+                <option value="auto">跟随系统</option>
+              </select>
+            </div>
+
+            <!-- Language -->
+            <div class="form-group">
+              <label class="form-label" for="language">
+                语言
+              </label>
+              <select id="language" name="language" class="form-select">
+                <option value="zh-CN" selected>简体中文</option>
+                <option value="en-US">English</option>
+                <option value="ja-JP">日本語</option>
+              </select>
+            </div>
+          </form>
+        </div>
+
+        <!-- Advanced Tab -->
+        <div class="tab-content" id="tab-advanced">
+          <form id="advanced-config-form">
+            <!-- Budget Limit -->
+            <div class="form-group">
+              <label class="form-label" for="budget-limit">
+                每月预算限制 (USD)
+              </label>
+              <input
+                type="number"
+                id="budget-limit"
+                name="budget_limit"
+                class="form-input"
+                placeholder="100"
+                min="0"
+                step="0.01"
+              >
+              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+                设置每月 API 调用的预算限制（0 表示无限制）
+              </small>
+            </div>
+
+            <!-- Request Timeout -->
+            <div class="form-group">
+              <label class="form-label" for="request-timeout">
+                请求超时 (秒)
+              </label>
+              <input
+                type="number"
+                id="request-timeout"
+                name="request_timeout"
+                class="form-input"
+                placeholder="30"
+                min="5"
+                max="300"
+                value="30"
+              >
+              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+                API 请求的最大等待时间
+              </small>
+            </div>
+
+            <!-- Retry Attempts -->
+            <div class="form-group">
+              <label class="form-label" for="retry-attempts">
+                重试次数
+              </label>
+              <input
+                type="number"
+                id="retry-attempts"
+                name="retry_attempts"
+                class="form-input"
+                placeholder="3"
+                min="0"
+                max="10"
+                value="3"
+              >
+              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+                失败请求的重试次数
+              </small>
+            </div>
+
+            <!-- Data Retention -->
+            <div class="form-group">
+              <label class="form-label" for="data-retention">
+                数据保留期 (天)
+              </label>
+              <input
+                type="number"
+                id="data-retention"
+                name="data_retention"
+                class="form-input"
+                placeholder="90"
+                min="1"
+                max="365"
+                value="90"
+              >
+              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+                历史数据保留的天数
+              </small>
+            </div>
+
+            <!-- Export/Import Settings -->
+            <div style="margin-top: var(--spacing-xl); padding-top: var(--spacing-xl); border-top: 1px solid var(--border-color);">
+              <h4 style="color: var(--text-primary); font-size: 1rem; margin-bottom: var(--spacing-md);">设置管理</h4>
+              <div style="display: flex; gap: var(--spacing-md); flex-wrap: wrap;">
+                <button type="button" class="btn btn-secondary" onclick="exportSettings()">
+                  <span>📤</span> 导出设置
+                </button>
+                <button type="button" class="btn btn-secondary" onclick="importSettings()">
+                  <span>📥</span> 导入设置
+                </button>
+                <button type="button" class="btn btn-danger" onclick="resetAllSettings()">
+                  <span>🔄</span> 重置所有设置
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Form Actions -->
+        <div style="margin-top: var(--spacing-2xl); padding-top: var(--spacing-xl); border-top: 1px solid var(--border-color); display: flex; gap: var(--spacing-md); justify-content: flex-end;">
+          <button type="button" class="btn btn-secondary" onclick="resetForm()">
+            重置
+          </button>
+          <button type="button" class="btn btn-primary" onclick="saveSettings()">
+            <span>💾</span> 保存设置
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Scripts -->
+  <script src="assets/data/mock-api.js"></script>
+  <script src="assets/data/mock-websocket.js"></script>
+  <script src="assets/js/main.js"></script>
+  <script src="assets/js/settings.js"></script>
+
+  <script>
+    // Update research depth value display
+    document.getElementById('default-research-depth').addEventListener('input', function(e) {
+      document.getElementById('depth-value').textContent = e.target.value;
+    });
+  </script>
+</body>
+</html>

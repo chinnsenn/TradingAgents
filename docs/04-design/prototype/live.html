@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Analysis - TradingAgents</title>
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar">
+    <a href="#" class="navbar-brand">
+      <span style="font-size: 1.5rem; margin-right: 0.5rem;">🤖</span>
+      TradingAgents
+    </a>
+    <ul class="navbar-nav">
+      <li><a href="index.html" class="nav-link">Dashboard</a></li>
+      <li><a href="history.html" class="nav-link">History</a></li>
+      <li><a href="settings.html" class="nav-link">Settings</a></li>
+    </ul>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <div class="container">
+      <!-- Page Header with Task Info -->
+      <div class="glass-card" style="padding: var(--spacing-xl); margin-bottom: var(--spacing-lg);">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--spacing-lg);">
+          <div style="flex: 1; min-width: 250px;">
+            <div style="display: flex; align-items: center; gap: var(--spacing-md); margin-bottom: var(--spacing-md);">
+              <h1 style="font-size: 1.75rem; font-weight: 700; font-family: var(--font-mono);" id="task-ticker">SPY</h1>
+              <span class="status-badge status-running" id="task-status">Running</span>
+            </div>
+            <div style="display: flex; gap: var(--spacing-lg); flex-wrap: wrap;">
+              <div>
+                <div style="color: var(--text-tertiary); font-size: 0.75rem; margin-bottom: var(--spacing-xs);">日期</div>
+                <div style="color: var(--text-secondary); font-size: 0.875rem;" id="task-date">2025-12-15</div>
+              </div>
+              <div>
+                <div style="color: var(--text-tertiary); font-size: 0.75rem; margin-bottom: var(--spacing-xs);">任务 ID</div>
+                <div style="color: var(--text-secondary); font-size: 0.875rem; font-family: var(--font-mono);" id="task-id">task_12345</div>
+              </div>
+              <div>
+                <div style="color: var(--text-tertiary); font-size: 0.75rem; margin-bottom: var(--spacing-xs);">LLM 提供商</div>
+                <div style="color: var(--text-secondary); font-size: 0.875rem;" id="task-llm">OpenAI</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: var(--spacing-md);">
+            <button class="btn btn-secondary" onclick="pauseAnalysis()">
+              <span>⏸️</span>
+              暂停
+            </button>
+            <button class="btn btn-danger" onclick="stopAnalysis()">
+              <span>⏹️</span>
+              停止
+            </button>
+          </div>
+        </div>
+
+        <!-- Overall Progress Bar -->
+        <div style="margin-top: var(--spacing-xl);">
+          <div style="display: flex; justify-content: space-between; margin-bottom: var(--spacing-sm);">
+            <span style="color: var(--text-secondary); font-size: 0.875rem;">整体进度</span>
+            <span style="color: var(--brand-primary); font-weight: 600; font-size: 0.875rem;" id="progress-percent">0%</span>
+          </div>
+          <div style="height: 8px; background: var(--glass-light); border-radius: 4px; overflow: hidden;">
+            <div id="progress-bar" style="height: 100%; background: linear-gradient(90deg, var(--brand-primary), var(--brand-secondary)); width: 0%; transition: width 0.5s ease; border-radius: 4px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Content Grid -->
+      <div style="display: grid; grid-template-columns: 1fr 2fr; gap: var(--spacing-lg); margin-bottom: var(--spacing-lg);">
+        <!-- Left Column: Stepper -->
+        <div class="glass-card" style="padding: var(--spacing-xl);">
+          <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: var(--spacing-lg);">分析流程</h2>
+          <div class="stepper" id="stepper">
+            <!-- Steps will be populated by JavaScript -->
+          </div>
+
+          <!-- Agent Status List -->
+          <div style="margin-top: var(--spacing-2xl);">
+            <h3 style="font-size: 1rem; font-weight: 600; margin-bottom: var(--spacing-md); color: var(--text-secondary);">智能体状态</h3>
+            <div id="agent-status-list" style="display: flex; flex-direction: column; gap: var(--spacing-sm);">
+              <!-- Agent statuses will be populated by JavaScript -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Report Tabs -->
+        <div class="glass-card" style="padding: var(--spacing-xl);">
+          <div class="tabs" id="report-tabs">
+            <button class="tab active" data-tab="market">市场分析</button>
+            <button class="tab" data-tab="sentiment">情绪分析</button>
+            <button class="tab" data-tab="news">新闻分析</button>
+            <button class="tab" data-tab="fundamentals">基本面</button>
+            <button class="tab" data-tab="investment">投资计划</button>
+            <button class="tab" data-tab="final">最终决策</button>
+          </div>
+
+          <div id="tab-content" style="max-height: 600px; overflow-y: auto; padding: var(--spacing-md);">
+            <div class="tab-content active" id="tab-market">
+              <div style="color: var(--text-secondary); text-align: center; padding: var(--spacing-2xl);">
+                <div class="spinner" style="margin: 0 auto var(--spacing-md);"></div>
+                <p>等待市场分析师完成分析...</p>
+              </div>
+            </div>
+
+            <div class="tab-content" id="tab-sentiment">
+              <div style="color: var(--text-secondary); text-align: center; padding: var(--spacing-2xl);">
+                <div class="spinner" style="margin: 0 auto var(--spacing-md);"></div>
+                <p>等待社交分析师完成分析...</p>
+              </div>
+            </div>
+
+            <div class="tab-content" id="tab-news">
+              <div style="color: var(--text-secondary); text-align: center; padding: var(--spacing-2xl);">
+                <div class="spinner" style="margin: 0 auto var(--spacing-md);"></div>
+                <p>等待新闻分析师完成分析...</p>
+              </div>
+            </div>
+
+            <div class="tab-content" id="tab-fundamentals">
+              <div style="color: var(--text-secondary); text-align: center; padding: var(--spacing-2xl);">
+                <div class="spinner" style="margin: 0 auto var(--spacing-md);"></div>
+                <p>等待基本面分析师完成分析...</p>
+              </div>
+            </div>
+
+            <div class="tab-content" id="tab-investment">
+              <div style="color: var(--text-secondary); text-align: center; padding: var(--spacing-2xl);">
+                <div class="spinner" style="margin: 0 auto var(--spacing-md);"></div>
+                <p>等待交易团队制定计划...</p>
+              </div>
+            </div>
+
+            <div class="tab-content" id="tab-final">
+              <div style="color: var(--text-secondary); text-align: center; padding: var(--spacing-2xl);">
+                <div class="spinner" style="margin: 0 auto var(--spacing-md);"></div>
+                <p>等待最终决策...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Log Console -->
+      <div class="glass-card" style="padding: var(--spacing-xl);">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--spacing-md);">
+          <h2 style="font-size: 1.25rem; font-weight: 600;">实时日志</h2>
+          <div style="display: flex; gap: var(--spacing-md);">
+            <label style="display: flex; align-items: center; gap: var(--spacing-sm); cursor: pointer;">
+              <input type="checkbox" id="auto-scroll" checked style="width: 1rem; height: 1rem;">
+              <span style="color: var(--text-secondary); font-size: 0.875rem;">自动滚动</span>
+            </label>
+            <button class="btn btn-sm btn-secondary" onclick="clearLogs()">清空日志</button>
+          </div>
+        </div>
+        <div id="log-console" class="log-console" style="max-height: 300px;">
+          <!-- Logs will be populated by JavaScript -->
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Scripts -->
+  <script src="assets/data/mock-api.js"></script>
+  <script src="assets/data/mock-websocket.js"></script>
+  <script src="assets/js/main.js"></script>
+  <script src="assets/js/live.js"></script>
+</body>
+</html>

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - TradingAgents</title>
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar">
+    <a href="#" class="navbar-brand">
+      <span style="font-size: 1.5rem; margin-right: 0.5rem;">🤖</span>
+      TradingAgents
+    </a>
+    <ul class="navbar-nav">
+      <li><a href="index.html" class="nav-link active">Dashboard</a></li>
+      <li><a href="history.html" class="nav-link">History</a></li>
+      <li><a href="settings.html" class="nav-link">Settings</a></li>
+    </ul>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <div class="container">
+      <!-- Page Header -->
+      <div class="page-header">
+        <h1 class="page-title">启动新分析</h1>
+        <p class="page-subtitle">配置并启动 AI 驱动的投资分析任务</p>
+      </div>
+
+      <!-- Analysis Configuration Form -->
+      <div class="glass-card" style="padding: var(--spacing-2xl); margin-bottom: var(--spacing-2xl);">
+        <form id="analysis-form">
+          <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: var(--spacing-xl);">
+            <!-- Stock Ticker -->
+            <div class="form-group">
+              <label class="form-label" for="ticker">
+                股票代码
+                <span style="color: var(--error-color);">*</span>
+              </label>
+              <input
+                type="text"
+                id="ticker"
+                name="ticker"
+                class="form-input"
+                placeholder="例如: AAPL"
+                value="SPY"
+                maxlength="10"
+                required
+                style="text-transform: uppercase; font-family: var(--font-mono); font-weight: 600; font-size: 1.125rem;"
+              >
+              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+                输入股票代码或 ETF 符号
+              </small>
+            </div>
+
+            <!-- Date -->
+            <div class="form-group">
+              <label class="form-label" for="analysis-date">
+                分析日期
+                <span style="color: var(--error-color);">*</span>
+              </label>
+              <input
+                type="date"
+                id="analysis-date"
+                name="date"
+                class="form-input"
+                required
+              >
+              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+                选择要分析的历史日期
+              </small>
+            </div>
+
+            <!-- LLM Provider and Model Selection -->
+            <div class="llm-selects-container" style="grid-column: 1 / -1;">
+              <!-- LLM Provider -->
+              <div class="form-group">
+                <label class="form-label" for="llm-provider">
+                  LLM 提供商
+                  <span style="color: var(--error-color);">*</span>
+                </label>
+                <select id="llm-provider" name="llm_provider" class="form-select" required>
+                  <option value="openai" selected>OpenAI</option>
+                  <option value="anthropic">Anthropic</option>
+                  <option value="google">Google</option>
+                  <option value="openrouter">OpenRouter</option>
+                  <option value="ollama">Ollama (本地)</option>
+                </select>
+              </div>
+
+              <!-- LLM Model -->
+              <div class="form-group">
+                <label class="form-label" for="llm-model">
+                  具体模型
+                  <span style="color: var(--error-color);">*</span>
+                </label>
+                <select id="llm-model" name="llm_model" class="form-select" required>
+                  <!-- 动态填充 -->
+                </select>
+                <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+                  根据研究深度智能推荐模型
+                </small>
+              </div>
+            </div>
+
+            <!-- Analyst Team -->
+            <div class="form-group" style="grid-column: 1 / -1;">
+              <label class="form-label">
+                分析师团队
+                <span style="color: var(--error-color);">*</span>
+              </label>
+              <div style="display: flex; gap: var(--spacing-md); flex-wrap: wrap; margin-top: var(--spacing-sm);">
+                <label style="display: flex; align-items: center; gap: var(--spacing-sm); cursor: pointer;">
+                  <input type="checkbox" name="analysts" value="market" class="form-checkbox" checked>
+                  <span style="color: var(--text-primary);">市场分析师</span>
+                  <span style="color: var(--text-tertiary); font-size: 0.875rem;">技术分析、价格走势</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: var(--spacing-sm); cursor: pointer;">
+                  <input type="checkbox" name="analysts" value="social" class="form-checkbox" checked>
+                  <span style="color: var(--text-primary);">社交分析师</span>
+                  <span style="color: var(--text-tertiary); font-size: 0.875rem;">情绪监控、舆情分析</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: var(--spacing-sm); cursor: pointer;">
+                  <input type="checkbox" name="analysts" value="news" class="form-checkbox" checked>
+                  <span style="color: var(--text-primary);">新闻分析师</span>
+                  <span style="color: var(--text-tertiary); font-size: 0.875rem;">新闻解读、事件影响</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: var(--spacing-sm); cursor: pointer;">
+                  <input type="checkbox" name="analysts" value="fundamentals" class="form-checkbox" checked>
+                  <span style="color: var(--text-primary);">基本面分析师</span>
+                  <span style="color: var(--text-tertiary); font-size: 0.875rem;">财务报表、估值分析</span>
+                </label>
+              </div>
+              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-sm); display: block;">
+                选择要参与的分析师团队（至少选择一项）
+              </small>
+            </div>
+
+            <!-- Research Depth -->
+            <div class="form-group" style="grid-column: 1 / -1;">
+              <label class="form-label" for="research-depth">
+                研究深度: <span id="depth-value" style="color: var(--brand-primary); font-weight: 600;">3</span>
+              </label>
+              <input
+                type="range"
+                id="research-depth"
+                name="research_depth"
+                class="form-range"
+                min="1"
+                max="5"
+                value="3"
+                step="1"
+                style="margin-top: var(--spacing-md);"
+              >
+              <div style="display: flex; justify-content: space-between; margin-top: var(--spacing-xs); font-size: 0.875rem; color: var(--text-tertiary);">
+                <span>浅度 (1)</span>
+                <span>适中 (3)</span>
+                <span>深度 (5)</span>
+              </div>
+              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-sm); display: block;">
+                更深的研究深度会增加分析时间，但提供更详细的洞察
+              </small>
+            </div>
+          </div>
+
+          <!-- Submit Button -->
+          <div style="margin-top: var(--spacing-2xl); display: flex; gap: var(--spacing-md); justify-content: center;">
+            <button type="submit" id="start-analysis-btn" class="btn btn-primary btn-lg" style="min-width: 200px;">
+              <span style="font-size: 1.25rem;">🚀</span>
+              开始分析
+            </button>
+            <button type="button" class="btn btn-secondary btn-lg" onclick="resetForm()">
+              重置表单
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Recent Analyses -->
+      <div class="glass-card" style="padding: var(--spacing-2xl);">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--spacing-lg);">
+          <h2 style="font-size: 1.5rem; font-weight: 600;">最近分析</h2>
+          <a href="history.html" class="nav-link" style="font-size: 0.875rem;">
+            查看全部 →
+          </a>
+        </div>
+
+        <div id="recent-analyses" class="grid" style="grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--spacing-lg);">
+          <!-- Loading state -->
+          <div style="grid-column: 1 / -1; text-align: center; padding: var(--spacing-2xl);">
+            <div class="spinner" style="margin: 0 auto var(--spacing-md);"></div>
+            <p style="color: var(--text-secondary);">加载最近分析...</p>
+          </div>
+        </div>
+
+        <div id="empty-state" style="display: none; text-align: center; padding: var(--spacing-2xl);">
+          <div style="font-size: 3rem; margin-bottom: var(--spacing-md);">📊</div>
+          <h3 style="color: var(--text-primary); margin-bottom: var(--spacing-sm);">暂无分析记录</h3>
+          <p style="color: var(--text-secondary);">启动您的第一个分析任务</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Templates -->
+  <template id="analysis-card-template">
+    <div class="glass-card" style="padding: var(--spacing-lg); transition: all var(--transition-normal); cursor: pointer;">
+      <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: var(--spacing-md);">
+        <div>
+          <h3 style="font-size: 1.25rem; font-weight: 600; margin-bottom: var(--spacing-xs); font-family: var(--font-mono);"></h3>
+          <p style="color: var(--text-secondary); font-size: 0.875rem;"></p>
+        </div>
+        <span class="status-badge"></span>
+      </div>
+
+      <div style="display: flex; gap: var(--spacing-md); margin-bottom: var(--spacing-md); flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 120px;">
+          <div style="color: var(--text-tertiary); font-size: 0.75rem; margin-bottom: var(--spacing-xs);">分析师</div>
+          <div style="color: var(--text-secondary); font-size: 0.875rem;"></div>
+        </div>
+        <div style="flex: 1; min-width: 120px;">
+          <div style="color: var(--text-tertiary); font-size: 0.75rem; margin-bottom: var(--spacing-xs);">研究深度</div>
+          <div style="color: var(--text-secondary); font-size: 0.875rem;"></div>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: var(--spacing-sm); padding-top: var(--spacing-md); border-top: 1px solid var(--border-color);">
+        <span style="color: var(--text-tertiary); font-size: 0.75rem;">🕐</span>
+        <span style="color: var(--text-tertiary); font-size: 0.75rem;"></span>
+      </div>
+    </div>
+  </template>
+
+  <!-- Scripts -->
+  <script src="assets/data/mock-api.js"></script>
+  <script src="assets/data/mock-websocket.js"></script>
+  <script src="assets/js/main.js"></script>
+  <script src="assets/js/dashboard.js"></script>
+
+  <script>
+    // Initialize date input with today
+    document.getElementById('analysis-date').valueAsDate = new Date();
+
+    // Auto-uppercase ticker input
+    document.getElementById('ticker').addEventListener('input', function(e) {
+      e.target.value = e.target.value.toUpperCase();
+    });
+
+    // Update research depth value display
+    document.getElementById('research-depth').addEventListener('input', function(e) {
+      document.getElementById('depth-value').textContent = e.target.value;
+    });
+
+    // Form reset function
+    function resetForm() {
+      document.getElementById('analysis-form').reset();
+      document.getElementById('ticker').value = 'SPY';
+      document.getElementById('analysis-date').valueAsDate = new Date();
+      document.getElementById('research-depth').value = 3;
+      document.getElementById('depth-value').textContent = '3';
+
+      // Reset LLM selects to defaults
+      const providerSelect = document.getElementById('llm-provider');
+      const modelSelect = document.getElementById('llm-model');
+      if (providerSelect && modelSelect) {
+        providerSelect.value = 'openai';
+        // Trigger change event to repopulate models
+        providerSelect.dispatchEvent(new Event('change'));
+      }
+
+      // Check all analyst checkboxes
+      document.querySelectorAll('input[name="analysts"]').forEach(cb => {
+        cb.checked = true;
+      });
+    }
+  </script>
+</body>
+</html>
