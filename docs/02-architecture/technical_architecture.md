@@ -99,7 +99,7 @@ TradingAgents Web Interface 采用前后端分离的微服务架构，通过 Web
 | 反向代理 | Nginx | 生产环境负载均衡 |
 | 进程管理 | Supervisor | 多进程管理 (容器内) |
 
-## 3. 系统组件设计三
+## 3. 系统组件设计
 
 ### 3.1 后端组件
 
@@ -119,10 +119,15 @@ TradingAgents Web Interface 采用前后端分离的微服务架构，通过 Web
   - `analysts`：分析师团队数组（可选值："market", "social", "news", "fundamentals"）
   - `research_depth`：研究深度 1-5，默认 3
 - `POST /api/v1/analysis/stop/{task_id}` - 停止分析任务
+- `GET /api/v1/analysis/{task_id}` - 获取任务状态
 - `GET /api/v1/history` - 获取历史记录（支持筛选参数：ticker, date_from, date_to, status, page, limit）
 - `GET /api/v1/history/{task_id}` - 获取历史详情
 - `GET /api/v1/config` - 获取系统配置
 - `PUT /api/v1/config` - 更新系统配置
+- `GET /api/v1/llm/providers` - 获取所有LLM提供商和模型列表
+- `PUT /api/v1/config/llm` - 更新LLM配置
+- `POST /api/v1/config/api-keys` - 配置LLM提供商API密钥
+- `POST /api/v1/config/llm/test` - 测试LLM连接
 - `WebSocket /api/v1/ws/analysis/{task_id}` - 实时通信
 
 **历史记录响应结构**：
@@ -292,8 +297,8 @@ interface WSMessage {
 interface ProgressPayload {
   stage: "analyst_team" | "research_team" | "trading_team" | "risk_management" | "portfolio_management";
   progress: number;       // 0.0 - 1.0
-  current_agent: string;  // 当前执行的 agent 名称
-  agent_status: Record<string, "pending" | "in_progress" | "completed">;
+  current_agent: string;  // 当前执行的 agent 名称（完整名称，如"Market Analyst"）
+  agent_status: Record<string, "pending" | "in_progress" | "completed" | "failed">;  // 12个agent的完整列表
 }
 
 // 日志流
@@ -411,7 +416,24 @@ ws_connections:{task_id} -> [ws1, ws2, ...]
 system_config -> {
     "default_ticker": "SPY",
     "default_research_depth": 3,
-    "llm_provider": "openai"
+    "llm_config": {
+        "provider": "openai",
+        "quick_think_model": "gpt-4o-mini",
+        "deep_think_model": "o4-mini",
+        "backend_url": "https://api.openai.com/v1"
+    },
+    "llm_provider_capabilities": {
+        "providers": ["openai", "anthropic", "google", "openrouter", "ollama"],
+        "supports_local": true,
+        "supports_cloud": true
+    },
+    "api_keys_configured": {
+        "openai": true,
+        "anthropic": false,
+        "google": false,
+        "openrouter": false,
+        "ollama": true
+    }
 }
 ```
 
@@ -543,10 +565,17 @@ PENDING -> STARTED -> PROGRESS -> SUCCESS
 
 ### 6.1 API 密钥管理
 
+- **多提供商支持**：支持 5 个 LLM 提供商的 API 密钥管理
+  - OpenAI: OPENAI_API_KEY
+  - Anthropic: ANTHROPIC_API_KEY
+  - Google: GOOGLE_API_KEY
+  - OpenRouter: OPENROUTER_API_KEY
+  - Ollama: 本地运行，无需 API 密钥
 - **存储**：加密存储在 Redis 或环境变量
 - **传输**：前端通过 HTTPS 传输
 - **显示**：前端界面隐藏密钥（显示为 `****`）
-- **验证**：后端实时验证密钥有效性
+- **验证**：后端实时验证密钥有效性，支持连接测试
+- **轮换**：支持密钥定期轮换和更新
 
 ### 6.2 输入验证
 
@@ -633,3 +662,11 @@ Docker Compose 编排
 ├── backend (FastAPI + Celery Worker)
 └── frontend (Nginx 静态文件服务)
 ```
+
+## 11. 版本历史
+
+| 版本 | 日期 | 更新内容 |
+|------|------|---------|
+| 1.1.0 | 2025-12-15 | 支持多LLM提供商架构：新增/llm/providers接口、扩展系统配置、支持5个提供商密钥管理 |
+| 1.0.0 | 2025-12-15 | 初始版本：基于OpenAI的微服务架构设计 |
+
