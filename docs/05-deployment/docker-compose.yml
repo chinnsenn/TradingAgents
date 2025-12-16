@@ -1,0 +1,188 @@
+version: '3.8'
+
+services:
+  # Redis - 消息代理和缓存
+  redis:
+    image: redis:7-alpine
+    container_name: tradingagents-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - tradingagents-network
+
+  # 后端服务 - FastAPI + Celery Worker
+  backend:
+    build:
+      context: ../../../
+      dockerfile: docs/05-deployment/backend/Dockerfile
+    container_name: tradingagents-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      # Redis配置
+      - REDIS_URL=redis://redis:6379/0
+
+      # Celery配置
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+
+      # API配置
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+
+      # 日志配置
+      - LOG_LEVEL=INFO
+
+      # 代理配置（通过.env文件覆盖）
+      - ALPHA_VANTAGE_API_KEY=${ALPHA_VANTAGE_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+
+      # LLM配置（通过.env文件覆盖）
+      - LLM_PROVIDER=${LLM_PROVIDER:-openai}
+      - QUICK_THINK_MODEL=${QUICK_THINK_MODEL:-gpt-4o-mini}
+      - DEEP_THINK_MODEL=${DEEP_THINK_MODEL:-o4-mini}
+      - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      - ANTHROPIC_BASE_URL=${ANTHROPIC_BASE_URL:-https://api.anthropic.com/}
+      - GOOGLE_BASE_URL=${GOOGLE_BASE_URL:-https://generativelanguage.googleapis.com/v1}
+      - OPENROUTER_BASE_URL=${OPENROUTER_BASE_URL:-https://openrouter.ai/api/v1}
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://localhost:11434/v1}
+
+      # 数据源配置
+      - DATA_SOURCE=${DATA_SOURCE:-yfinance}
+
+      # 分析配置
+      - DEFAULT_RESEARCH_DEPTH=${DEFAULT_RESEARCH_DEPTH:-3}
+      - MAX_DEBATE_ROUNDS=${MAX_DEBATE_ROUNDS:-3}
+
+      # 安全配置
+      - API_SECRET_KEY=${API_SECRET_KEY:-your-secret-key-change-this}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS:-*}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3000,http://localhost:8080}
+
+      # 预算控制
+      - MONTHLY_BUDGET_USD=${MONTHLY_BUDGET_USD:-100}
+      - BUDGET_WARNING_THRESHOLD=${BUDGET_WARNING_THRESHOLD:-0.8}
+      - HARD_LIMIT=${HARD_LIMIT:-false}
+
+    volumes:
+      - ../../results:/app/results
+      - ../../cache:/app/cache
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - tradingagents-network
+
+  # Celery Worker - 异步任务处理
+  celery-worker:
+    build:
+      context: ../../../
+      dockerfile: docs/05-deployment/backend/Dockerfile
+    container_name: tradingagents-celery-worker
+    restart: unless-stopped
+    command: celery -m app.celery_app worker --loglevel=info --concurrency=2 --queues=analysis
+    environment:
+      # Redis配置
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+
+      # LLM配置
+      - ALPHA_VANTAGE_API_KEY=${ALPHA_VANTAGE_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - LLM_PROVIDER=${LLM_PROVIDER:-openai}
+      - QUICK_THINK_MODEL=${QUICK_THINK_MODEL:-gpt-4o-mini}
+      - DEEP_THINK_MODEL=${DEEP_THINK_MODEL:-o4-mini}
+      - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      - ANTHROPIC_BASE_URL=${ANTHROPIC_BASE_URL:-https://api.anthropic.com/}
+      - GOOGLE_BASE_URL=${GOOGLE_BASE_URL:-https://generativelanguage.googleapis.com/v1}
+      - OPENROUTER_BASE_URL=${OPENROUTER_BASE_URL:-https://openrouter.ai/api/v1}
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://localhost:11434/v1}
+      - DATA_SOURCE=${DATA_SOURCE:-yfinance}
+      - DEFAULT_RESEARCH_DEPTH=${DEFAULT_RESEARCH_DEPTH:-3}
+      - MAX_DEBATE_ROUNDS=${MAX_DEBATE_ROUNDS:-3}
+
+    volumes:
+      - ../../results:/app/results
+      - ../../cache:/app/cache
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - tradingagents-network
+
+  # Celery Flower - 任务监控界面
+  celery-flower:
+    build:
+      context: ../../../
+      dockerfile: docs/05-deployment/backend/Dockerfile
+    container_name: tradingagents-celery-flower
+    restart: unless-stopped
+    ports:
+      - "5555:5555"
+    command: celery -m app.celery_app flower --port=5555
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - tradingagents-network
+
+  # 前端服务 - Nginx静态文件服务
+  frontend:
+    build:
+      context: ../../../
+      dockerfile: docs/05-deployment/frontend/Dockerfile
+    container_name: tradingagents-frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ../../docs/05-deployment/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ../../docs/05-deployment/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ../../docs/05-deployment/nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - backend
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - tradingagents-network
+
+# 网络配置
+networks:
+  tradingagents-network:
+    driver: bridge
+
+# 卷配置
+volumes:
+  redis_data:
+    driver: local
