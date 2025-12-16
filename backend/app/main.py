@@ -1,0 +1,47 @@
+"""
+FastAPI应用入口点
+"""
+import os
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.v1 import stocks, analysis, system
+
+# 创建FastAPI应用实例
+app = FastAPI(
+    title="TradingAgents-MiniMax API",
+    description="多智能体股票分析系统 API",
+    version="1.0.0",
+    docs_url="/docs",
+    redoc_url="/redoc",
+)
+
+# 配置CORS中间件
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # 生产环境中应该限制具体域名
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# 注册API路由
+app.include_router(stocks.router, prefix="/api/v1/stocks", tags=["stocks"])
+app.include_router(analysis.router, prefix="/api/v1/analysis", tags=["analysis"])
+app.include_router(system.router, prefix="/api/v1/system", tags=["system"])
+
+
+@app.get("/")
+async def root():
+    """根路径"""
+    return {
+        "message": "TradingAgents-MiniMax API",
+        "version": "1.0.0",
+        "docs": "/docs"
+    }
+
+
+@app.get("/health")
+async def health_check():
+    """健康检查端点"""
+    return {"status": "healthy"}
