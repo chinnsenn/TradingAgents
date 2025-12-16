@@ -28,10 +28,19 @@ The TradingAgents-MiniMax project is a multi-agent stock analysis system built o
 - `uv.lock`: Lock file for dependency versions
 
 ### Docker Infrastructure (`docker/`)
-- `compose/docker-compose.yml`: Main orchestration file with all services
-- `backend/Dockerfile`: Backend service containerization
-- `frontend/Dockerfile`: Frontend service containerization
-- `nginx/`: Nginx configuration files
+- `compose/docker-compose.yml`: Main orchestration with 7 services
+  - PostgreSQL 15 (port 5432)
+  - Redis 7 (port 6379)
+  - FastAPI Backend (port 8000)
+  - Celery Worker, Beat, and Flower
+  - Nginx Frontend
+- `backend/Dockerfile`: Python 3.10-slim based FastAPI container
+- `frontend/Dockerfile`: Nginx static file server
+- `nginx/`: Reverse proxy configuration
+- `compose/init.sql/`: Database initialization scripts
+  - `001_create_tables.sql`: PostgreSQL table structures
+  - `002_create_indexes.sql`: Performance indexes
+  - `003_create_views.sql`: Database views for reporting
 
 ### Trading Agents (`tradingagents/`)
 - `agents/`: Individual trading agent implementations
@@ -39,12 +48,23 @@ The TradingAgents-MiniMax project is a multi-agent stock analysis system built o
 - `dataflows/`: Data processing utilities
 
 ### Backend API (`backend/`)
-- `app/main.py`: FastAPI application entry point
-- `app/api/v1/`: API route definitions (stocks, analysis, system)
-- `app/models/`: Database models
-- `app/schemas/`: API request/response schemas
-- `app/services/`: Business logic implementation
-- `app/core/`: Core configurations and utilities
+- `app/main.py`: FastAPI application entry point with CORS middleware
+- `app/api/v1/`: API route definitions
+  - `stocks.py`: Stock data endpoints (search, quote, history, indicators)
+  - `analysis.py`: Analysis task management (start, status, result, history)
+  - `system.py`: System monitoring (health, config, logs, info)
+- `app/api/deps.py`: Dependency injection for database, Redis, and Celery
+- `app/models/`: SQLAlchemy database models
+  - `stocks.py`: Stock, StockPrice, StockIndicator models
+  - `analysis.py`: AnalysisTask, AnalysisResult, AnalysisHistory models
+- `app/services/`: Business logic layer
+  - `data_service.py`: Stock data fetching and caching (yfinance integration ready)
+  - `analysis_service.py`: Analysis task management and Celery integration
+- `app/core/`: Core configurations
+  - `config.py`: Environment variable management and service configurations
+  - `security.py`: API authentication and security utilities
+- `app/utils/helpers.py`: Utility functions for data formatting and validation
+- `tests/test_main.py`: Unit tests for all API endpoints
 
 ## Service Dependencies
 - Backend depends on PostgreSQL and Redis
