@@ -1,0 +1,6 @@
+# Main Docker Compose file for TradingAgents-MiniMax
+# This file references the main configuration in docker/compose/docker-compose.yml
+# To run: docker-compose up
+
+include:
+  - docker/compose/docker-compose.yml
