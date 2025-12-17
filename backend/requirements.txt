@@ -10,6 +10,7 @@ requests>=2.32.0
 # Database
 sqlalchemy[asyncio]>=2.0.0
 asyncpg>=0.29.0
+psycopg2-binary>=2.9.0
 alembic>=1.13.0
 
 # Redis and Caching
@@ -24,12 +25,15 @@ yfinance>=0.2.40
 akshare>=1.11.0
 
 # Technical Analysis
-pandas-ta>=0.3.14b
+# pandas_ta  # Commented out as it's not available on PyPI
 ta-lib>=0.4.0
 
 # API Documentation
 pydantic>=2.0.0
 pydantic-settings>=2.0.0
+
+# Encryption
+cryptography>=41.0.0
 
 # Environment Management
 python-dotenv>=1.0.0

@@ -1,14 +1,12 @@
 """
 分析任务模型
 """
-from sqlalchemy import Column, Integer, String, Float, DateTime, Boolean, Text, Enum, JSON
-from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy import Column, Integer, String, Float, DateTime, Boolean, Text, Enum, JSON, Index
 from sqlalchemy.sql import func
 from datetime import datetime
 import enum
 from typing import Dict, Any
-
-Base = declarative_base()
+from app.core.database import Base
 
 
 class AnalysisType(str, enum.Enum):

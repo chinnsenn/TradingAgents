@@ -5,7 +5,7 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import stocks, analysis, system
+from app.api.v1 import stocks, analysis, system, llm
 
 # 创建FastAPI应用实例
 app = FastAPI(
@@ -29,6 +29,7 @@ app.add_middleware(
 app.include_router(stocks.router, prefix="/api/v1/stocks", tags=["stocks"])
 app.include_router(analysis.router, prefix="/api/v1/analysis", tags=["analysis"])
 app.include_router(system.router, prefix="/api/v1/system", tags=["system"])
+app.include_router(llm.router, prefix="/api/v1/llm", tags=["llm"])
 
 
 @app.get("/")

@@ -21,10 +21,12 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y \
     build-essential \
     curl \
+    libpq-dev \
+    gcc \
     && rm -rf /var/lib/apt/lists/*
 
 # 复制依赖文件
-COPY pyproject.toml requirements.txt ./
+COPY backend/requirements.txt ./
 
 # 安装 Python 依赖
 RUN pip install --upgrade pip setuptools wheel && \
@@ -32,6 +34,9 @@ RUN pip install --upgrade pip setuptools wheel && \
 
 # 复制后端项目文件
 COPY backend/ .
+
+# 复制初始化脚本
+COPY backend/init_db.py /app/init_db.py
 
 # 创建必要的目录
 RUN mkdir -p /app/results \

@@ -6,8 +6,8 @@ from fastapi import Depends, HTTPException, status
 from sqlalchemy.orm import Session
 import os
 
-# TODO: 导入数据库会话
-# from app.core.database import get_db
+# 导入数据库会话
+from app.core.database import get_db
 # from app.core.security import get_current_user
 
 

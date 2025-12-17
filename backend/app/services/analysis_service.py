@@ -7,10 +7,10 @@ from typing import Optional, Dict, Any
 from datetime import datetime
 from celery import Celery
 
-# TODO: 导入数据库模型
-# from app.models.analysis import AnalysisTask, AnalysisResult, AnalysisStatus, AnalysisType
-# from app.core.database import get_db
-# from app.core.config import settings
+# 导入数据库模型
+from app.models.analysis import AnalysisTask, AnalysisResult, AnalysisStatus, AnalysisType
+from app.core.database import SessionLocal
+from app.core.config import settings
 
 
 class AnalysisService:
@@ -20,13 +20,12 @@ class AnalysisService:
     """
 
     def __init__(self):
-        # TODO: 初始化Celery应用
-        # self.celery_app = Celery(
-        #     "tradingagents",
-        #     broker=settings.celery_broker_url,
-        #     backend=settings.celery_result_backend,
-        # )
-        pass
+        # 初始化Celery应用
+        self.celery_app = Celery(
+            "tradingagents",
+            broker=settings.celery_broker_url,
+            backend=settings.celery_result_backend,
+        )
 
     def create_analysis_task(
         self,
@@ -45,36 +44,49 @@ class AnalysisService:
         Returns:
             任务信息
         """
+        # 延迟导入Celery任务以避免循环导入
+        from tasks.analysis_tasks import run_analysis
+
         # 生成任务ID
         task_id = str(uuid.uuid4())
 
-        # TODO: 保存任务到数据库
-        # with get_db() as db:
-        #     task = AnalysisTask(
-        #         task_id=task_id,
-        #         symbol=symbol,
-        #         analysis_type=analysis_type,
-        #         status=AnalysisStatus.PENDING,
-        #         request_params=kwargs,
-        #         created_at=datetime.now()
-        #     )
-        #     db.add(task)
-        #     db.commit()
+        # 创建数据库会话
+        db = SessionLocal()
 
-        # TODO: 提交Celery任务
-        # celery_task = self.celery_app.send_task(
-        #     "tasks.run_analysis",
-        #     args=[task_id, symbol, analysis_type],
-        #     kwargs=kwargs
-        # )
+        try:
+            # 保存任务到数据库
+            task = AnalysisTask(
+                task_id=task_id,
+                symbol=symbol,
+                analysis_type=analysis_type,
+                status=AnalysisStatus.PENDING,
+                request_params=kwargs,
+                created_at=datetime.now()
+            )
+            db.add(task)
+            db.commit()
 
-        return {
-            "task_id": task_id,
-            "symbol": symbol,
-            "analysis_type": analysis_type,
-            "status": "pending",
-            "message": "分析任务已创建（待实现完整功能）"
-        }
+            # 提交Celery任务
+            celery_task = run_analysis.apply_async(
+                args=[task_id, symbol, analysis_type],
+                kwargs=kwargs
+            )
+
+            return {
+                "task_id": task_id,
+                "symbol": symbol,
+                "analysis_type": analysis_type,
+                "status": "pending",
+                "message": "分析任务已创建"
+            }
+
+        except Exception as e:
+            # 回滚数据库更改
+            db.rollback()
+            raise Exception(f"创建分析任务失败: {str(e)}")
+        finally:
+            # 关闭数据库会话
+            db.close()
 
     def get_task_status(self, task_id: str) -> Dict[str, Any]:
         """
@@ -86,22 +98,68 @@ class AnalysisService:
         Returns:
             任务状态信息
         """
-        # TODO: 从数据库查询任务状态
-        # with get_db() as db:
-        #     task = db.query(AnalysisTask).filter(AnalysisTask.task_id == task_id).first()
-        #     if not task:
-        #         raise ValueError(f"任务不存在: {task_id}")
+        # 延迟导入Celery任务以避免循环导入
+        from tasks.analysis_tasks import run_analysis
 
-        # TODO: 查询Celery任务状态
-        # celery_task = self.celery_app.AsyncResult(task_id)
+        # 创建数据库会话
+        db = SessionLocal()
 
-        return {
-            "task_id": task_id,
-            "status": "pending",  # pending, processing, completed, failed
-            "progress": 0,
-            "current_step": "等待执行",
-            "message": "状态查询功能待实现"
-        }
+        try:
+            # 从数据库查询任务状态
+            task = db.query(AnalysisTask).filter(AnalysisTask.task_id == task_id).first()
+            if not task:
+                raise ValueError(f"任务不存在: {task_id}")
+
+            # 查询Celery任务状态
+            celery_task = run_analysis.AsyncResult(task_id)
+
+            # 获取Celery任务状态
+            celery_status = celery_task.status
+
+            # 映射Celery状态到我们的状态
+            if celery_status == "PENDING":
+                status = "pending"
+            elif celery_status == "STARTED":
+                status = "processing"
+            elif celery_status == "SUCCESS":
+                status = "completed"
+            elif celery_status == "FAILURE":
+                status = "failed"
+            else:
+                status = celery_status.lower()
+
+            # 获取进度信息
+            progress = task.progress
+            current_step = task.current_step or "等待执行"
+
+            # 如果Celery任务有进度信息，则使用它
+            if hasattr(celery_task, 'info') and celery_task.info and 'current' in celery_task.info:
+                progress = celery_task.info['current']
+                if 'status' in celery_task.info:
+                    current_step = celery_task.info['status']
+
+            # 返回包含时间信息的完整状态信息
+            result = {
+                "task_id": task_id,
+                "status": status,
+                "progress": progress,
+                "current_step": current_step,
+                "created_at": task.created_at.isoformat() if task.created_at else None,
+                "started_at": task.started_at.isoformat() if task.started_at else None,
+                "completed_at": task.completed_at.isoformat() if task.completed_at else None,
+                "symbol": task.symbol,
+                "analysis_type": task.analysis_type.value if hasattr(task.analysis_type, 'value') else task.analysis_type,
+                "request_params": task.request_params,
+                "message": f"任务状态: {status}"
+            }
+
+            return result
+
+        except Exception as e:
+            raise Exception(f"获取任务状态失败: {str(e)}")
+        finally:
+            # 关闭数据库会话
+            db.close()
 
     def get_analysis_result(self, task_id: str) -> Optional[Dict[str, Any]]:
         """
@@ -113,28 +171,35 @@ class AnalysisService:
         Returns:
             分析结果
         """
-        # TODO: 从数据库查询分析结果
-        # with get_db() as db:
-        #     result = db.query(AnalysisResult).filter(AnalysisResult.task_id == task_id).first()
-        #     if not result:
-        #         return None
+        # 创建数据库会话
+        db = SessionLocal()
 
-        #     return {
-        #         "task_id": task_id,
-        #         "summary": result.summary,
-        #         "recommendation": result.recommendation,
-        #         "risk_level": result.risk_level,
-        #         "confidence_score": result.confidence_score,
-        #         "detailed_analysis": result.detailed_analysis,
-        #         "financial_metrics": result.financial_metrics,
-        #         "technical_indicators": result.technical_indicators,
-        #         "market_sentiment": result.market_sentiment,
-        #         "news_analysis": result.news_analysis,
-        #         "agents_results": result.agents_results,
-        #         "created_at": result.created_at.isoformat()
-        #     }
+        try:
+            # 从数据库查询分析结果
+            result = db.query(AnalysisResult).filter(AnalysisResult.task_id == task_id).first()
+            if not result:
+                return None
 
-        return None
+            return {
+                "task_id": task_id,
+                "summary": result.summary,
+                "recommendation": result.recommendation,
+                "risk_level": result.risk_level,
+                "confidence_score": result.confidence_score,
+                "detailed_analysis": result.detailed_analysis,
+                "financial_metrics": result.financial_metrics,
+                "technical_indicators": result.technical_indicators,
+                "market_sentiment": result.market_sentiment,
+                "news_analysis": result.news_analysis,
+                "agents_results": result.agents_results,
+                "created_at": result.created_at.isoformat()
+            }
+
+        except Exception as e:
+            raise Exception(f"获取分析结果失败: {str(e)}")
+        finally:
+            # 关闭数据库会话
+            db.close()
 
     def get_analysis_history(
         self,
@@ -153,36 +218,58 @@ class AnalysisService:
         Returns:
             历史记录列表
         """
-        # TODO: 从数据库查询历史记录
-        # with get_db() as db:
-        #     query = db.query(AnalysisTask).order_by(AnalysisTask.created_at.desc())
-        #
-        #     if symbol:
-        #         query = query.filter(AnalysisTask.symbol == symbol)
-        #
-        #     tasks = query.offset(offset).limit(limit).all()
-        #
-        #     history = []
-        #     for task in tasks:
-        #         history.append({
-        #             "task_id": task.task_id,
-        #             "symbol": task.symbol,
-        #             "analysis_type": task.analysis_type,
-        #             "status": task.status,
-        #             "progress": task.progress,
-        #             "created_at": task.created_at.isoformat(),
-        #             "completed_at": task.completed_at.isoformat() if task.completed_at else None,
-        #         })
-        #
-        #     return {
-        #         "totalitems": history
-        #     }
+        # 创建数据库会话
+        db = SessionLocal()
 
-        return {
-           ": len(history),
-        #         " "total": 0,
-            "items": []
-        }
+        try:
+            # 从数据库查询历史记录
+            query = db.query(AnalysisTask).order_by(AnalysisTask.created_at.desc())
+
+            if symbol:
+                query = query.filter(AnalysisTask.symbol == symbol)
+
+            tasks = query.offset(offset).limit(limit).all()
+
+            history = []
+            for task in tasks:
+                # 提取请求参数中的配置信息
+                request_params = task.request_params or {}
+
+                # 为符合API规范，使用默认的分析师列表和研究深度
+                # 在实际应用中，这些应该从request_params中获取
+                analysts = request_params.get('analysts', ['market', 'social', 'news', 'fundamentals'])
+                research_depth = request_params.get('research_depth', 3)
+
+                history_item = {
+                    "task_id": task.task_id,
+                    "symbol": task.symbol,
+                    "analysis_type": task.analysis_type.value if hasattr(task.analysis_type, 'value') else task.analysis_type,
+                    "status": task.status.value if hasattr(task.status, 'value') else task.status,
+                    "progress": task.progress,
+                    "created_at": task.created_at.isoformat(),
+                    "completed_at": task.completed_at.isoformat() if task.completed_at else None,
+                    "request_params": request_params,
+                    "analysts": analysts,
+                    "research_depth": research_depth
+                }
+                history.append(history_item)
+
+            # 获取总数量
+            total_query = db.query(AnalysisTask)
+            if symbol:
+                total_query = total_query.filter(AnalysisTask.symbol == symbol)
+            total = total_query.count()
+
+            return {
+                "total": total,
+                "items": history
+            }
+
+        except Exception as e:
+            raise Exception(f"获取分析历史记录失败: {str(e)}")
+        finally:
+            # 关闭数据库会话
+            db.close()
 
     def cancel_analysis_task(self, task_id: str) -> bool:
         """
@@ -194,18 +281,28 @@ class AnalysisService:
         Returns:
             是否成功取消
         """
-        # TODO: 取消Celery任务
-        # self.celery_app.control.revoke(task_id, terminate=True)
+        # 创建数据库会话
+        db = SessionLocal()
 
-        # TODO: 更新数据库中的任务状态
-        # with get_db() as db:
-        #     task = db.query(AnalysisTask).filter(AnalysisTask.task_id == task_id).first()
-        #     if task:
-        #         task.status = AnalysisStatus.CANCELLED
-        #         task.completed_at = datetime.now()
-        #         db.commit()
+        try:
+            # 取消Celery任务
+            self.celery_app.control.revoke(task_id, terminate=True)
 
-        return True
+            # 更新数据库中的任务状态
+            task = db.query(AnalysisTask).filter(AnalysisTask.task_id == task_id).first()
+            if task:
+                task.status = AnalysisStatus.CANCELLED
+                task.completed_at = datetime.now()
+                db.commit()
+
+            return True
+
+        except Exception as e:
+            db.rollback()
+            raise Exception(f"取消分析任务失败: {str(e)}")
+        finally:
+            # 关闭数据库会话
+            db.close()
 
     def update_task_progress(
         self,
@@ -223,16 +320,26 @@ class AnalysisService:
             current_step: 当前步骤
             status: 任务状态
         """
-        # TODO: 更新数据库中的任务进度
-        # with get_db() as db:
-        #     task = db.query(AnalysisTask).filter(AnalysisTask.task_id == task_id).first()
-        #     if task:
-        #         task.progress = progress
-        #         task.current_step = current_step
-        #         task.status = status
-        #         if status == "processing" and not task.started_at:
-        #             task.started_at = datetime.now()
-        #         db.commit()
+        # 创建数据库会话
+        db = SessionLocal()
+
+        try:
+            # 更新数据库中的任务进度
+            task = db.query(AnalysisTask).filter(AnalysisTask.task_id == task_id).first()
+            if task:
+                task.progress = progress
+                task.current_step = current_step
+                task.status = status
+                if status == "processing" and not task.started_at:
+                    task.started_at = datetime.now()
+                db.commit()
+
+        except Exception as e:
+            db.rollback()
+            raise Exception(f"更新任务进度失败: {str(e)}")
+        finally:
+            # 关闭数据库会话
+            db.close()
 
     def save_analysis_result(
         self,
@@ -246,32 +353,42 @@ class AnalysisService:
             task_id: 任务ID
             result_data: 分析结果数据
         """
-        # TODO: 保存分析结果到数据库
-        # with get_db() as db:
-        #     result = AnalysisResult(
-        #         task_id=task_id,
-        #         summary=result_data.get("summary"),
-        #         recommendation=result_data.get("recommendation"),
-        #         risk_level=result_data.get("risk_level"),
-        #         confidence_score=result_data.get("confidence_score"),
-        #         detailed_analysis=result_data.get("detailed_analysis"),
-        #         financial_metrics=result_data.get("financial_metrics"),
-        #         technical_indicators=result_data.get("technical_indicators"),
-        #         market_sentiment=result_data.get("market_sentiment"),
-        #         news_analysis=result_data.get("news_analysis"),
-        #         agents_results=result_data.get("agents_results"),
-        #         created_at=datetime.now()
-        #     )
-        #     db.add(result)
-        #
-        #     # 更新任务状态
-        #     task = db.query(AnalysisTask).filter(AnalysisTask.task_id == task_id).first()
-        #     if task:
-        #         task.status = AnalysisStatus.COMPLETED
-        #         task.progress = 100
-        #         task.completed_at = datetime.now()
-        #
-        #     db.commit()
+        # 创建数据库会话
+        db = SessionLocal()
+
+        try:
+            # 保存分析结果到数据库
+            result = AnalysisResult(
+                task_id=task_id,
+                summary=result_data.get("summary"),
+                recommendation=result_data.get("recommendation"),
+                risk_level=result_data.get("risk_level"),
+                confidence_score=result_data.get("confidence_score"),
+                detailed_analysis=result_data.get("detailed_analysis"),
+                financial_metrics=result_data.get("financial_metrics"),
+                technical_indicators=result_data.get("technical_indicators"),
+                market_sentiment=result_data.get("market_sentiment"),
+                news_analysis=result_data.get("news_analysis"),
+                agents_results=result_data.get("agents_results"),
+                created_at=datetime.now()
+            )
+            db.add(result)
+
+            # 更新任务状态
+            task = db.query(AnalysisTask).filter(AnalysisTask.task_id == task_id).first()
+            if task:
+                task.status = AnalysisStatus.COMPLETED
+                task.progress = 100
+                task.completed_at = datetime.now()
+
+            db.commit()
+
+        except Exception as e:
+            db.rollback()
+            raise Exception(f"保存分析结果失败: {str(e)}")
+        finally:
+            # 关闭数据库会话
+            db.close()
 
 
 # 创建全局分析服务实例

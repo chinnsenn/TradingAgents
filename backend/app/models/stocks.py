@@ -2,11 +2,9 @@
 股票数据模型
 """
 from sqlalchemy import Column, Integer, String, Float, DateTime, Boolean, Text, Index
-from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.sql import func
 from datetime import datetime
-
-Base = declarative_base()
+from app.core.database import Base
 
 
 class Stock(Base):

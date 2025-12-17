@@ -280,11 +280,11 @@ interface PaginatedResponse<T> {
 }
 ```
 
-#### 3.1.3 获取任务状态
+#### 3.1.3 查询分析状态
 
-**接口**: `GET /analysis/{task_id}`
+**接口**: `GET /analysis/status/{task_id}`
 
-**描述**: 获取指定任务的详细信息
+**描述**: 查询指定任务的分析状态和进度
 
 **路径参数**:
 - `task_id`: 任务ID
@@ -328,11 +328,43 @@ interface PaginatedResponse<T> {
 }
 ```
 
+#### 3.1.4 获取分析结果
+
+**接口**: `GET /analysis/result/{task_id}`
+
+**描述**: 获取指定任务的完整分析结果
+
+**路径参数**:
+- `task_id`: 任务ID
+
+**响应** (200 OK):
+```typescript
+{
+  "success": true,
+  "data": {
+    "task_id": "task_123456789",
+    "status": "success",
+    "completed_at": "2025-12-15T10:30:00Z",
+    "final_decision": "建议买入 AAPL，目标价 $200",
+    "summary": "经过全面的多维度分析...",
+    "reports": {
+      "market_report": "# 市场分析报告\n...",
+      "sentiment_report": "# 社交情绪报告\n...",
+      "news_report": "# 新闻分析报告\n...",
+      "fundamentals_report": "# 基本面分析报告\n...",
+      "investment_plan": "# 投资计划\n...",
+      "trader_investment_plan": "# 交易员投资计划\n...",
+      "final_trade_decision": "# 最终交易决策\n..."
+    }
+  }
+}
+```
+
 ### 3.2 历史记录
 
 #### 3.2.1 获取历史记录列表
 
-**接口**: `GET /history`
+**接口**: `GET analysis/history`
 
 **描述**: 获取历史分析任务列表，支持筛选和分页
 
@@ -367,43 +399,6 @@ interface PaginatedResponse<T> {
       "total": 100,
       "total_pages": 5
     }
-  }
-}
-```
-
-#### 3.2.2 获取历史记录详情
-
-**接口**: `GET /history/{task_id}`
-
-**描述**: 获取指定历史任务的完整报告
-
-**路径参数**:
-- `task_id`: 任务ID
-
-**响应** (200 OK):
-```typescript
-{
-  "success": true,
-  "data": {
-    "task_id": "task_123456789",
-    "ticker": "AAPL",
-    "date": "2025-12-15",
-    "created_at": "2025-12-15T10:00:00Z",
-    "status": "success",
-    "config": {
-      "analysts": ["market", "social", "news", "fundamentals"],
-      "research_depth": 3
-    },
-    "reports": {
-      "market_report": "# 市场分析报告\n...",
-      "sentiment_report": "# 社交情绪报告\n...",
-      "news_report": "# 新闻分析报告\n...",
-      "fundamentals_report": "# 基本面分析报告\n...",
-      "investment_plan": "# 投资计划\n...",
-      "trader_investment_plan": "# 交易员投资计划\n...",
-      "final_trade_decision": "# 最终交易决策\n..."
-    },
-    "summary": "建议买入 AAPL，目标价 $200"
   }
 }
 ```
@@ -662,7 +657,7 @@ interface PaginatedResponse<T> {
 
 #### 3.3.2 获取系统配置
 
-**接口**: `GET /config`
+**接口**: `GET /system/config`
 
 **描述**: 获取系统当前配置
 
@@ -719,7 +714,7 @@ interface PaginatedResponse<T> {
 
 #### 3.3.3 更新系统配置
 
-**接口**: `PUT /config`
+**接口**: `PUT /system/config`
 
 **描述**: 更新系统配置（仅限非敏感参数）
 
@@ -751,7 +746,7 @@ interface PaginatedResponse<T> {
 
 #### 3.3.4 更新 LLM 配置
 
-**接口**: `PUT /config/llm`
+**接口**: `PUT /system/config/llm`
 
 **描述**: 更新 LLM 提供商和模型配置
 
@@ -783,7 +778,7 @@ interface PaginatedResponse<T> {
 
 #### 3.3.5 配置 API 密钥
 
-**接口**: `POST /config/api-keys`
+**接口**: `POST /system/config/api-keys`
 
 **描述**: 配置 LLM 提供商的 API 密钥
 
@@ -817,7 +812,7 @@ interface PaginatedResponse<T> {
 
 #### 3.3.6 测试 LLM 连接
 
-**接口**: `POST /config/llm/test`
+**接口**: `POST /system/config/llm/test`
 
 **描述**: 测试当前 LLM 配置是否可用
 
@@ -988,7 +983,7 @@ interface PaginatedResponse<T> {
 
 #### 3.3.9 设置预算限制
 
-**接口**: `POST /config/budget`
+**接口**: `POST /system/config/budget`
 
 **描述**: 设置月度预算限制和警告阈值
 
@@ -1123,11 +1118,183 @@ interface PaginatedResponse<T> {
 }
 ```
 
-### 3.4 系统健康检查
+### 3.4 股票数据接口
 
-#### 3.4.1 健康检查
+#### 3.4.1 搜索股票
 
-**接口**: `GET /health`
+**接口**: `GET /stocks/search`
+
+**描述**: 搜索股票代码和名称
+
+**查询参数**:
+- `q`: 搜索关键词（股票代码或名称）
+- `limit`: 返回结果数量限制（默认: 10, 最大: 50）
+
+**响应** (200 OK):
+```typescript
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "symbol": "AAPL",
+        "name": "Apple Inc.",
+        "exchange": "NASDAQ",
+        "type": "stock"
+      }
+    ]
+  },
+  "message": "搜索完成"
+}
+```
+
+#### 3.4.2 获取实时报价
+
+**接口**: `GET /stocks/quote/{symbol}`
+
+**描述**: 获取指定股票的实时报价信息
+
+**路径参数**:
+- `symbol`: 股票代码
+
+**响应** (200 OK):
+```typescript
+{
+  "success": true,
+  "data": {
+    "symbol": "AAPL",
+    "price": 175.32,
+    "change": 2.15,
+    "change_percent": 1.24,
+    "volume": 45678900,
+    "previous_close": 173.17,
+    "open": 174.50,
+    "high": 176.80,
+    "low": 174.20,
+    "timestamp": "2025-12-15T16:00:00Z"
+  },
+  "message": "报价获取成功"
+}
+```
+
+#### 3.4.3 获取历史数据
+
+**接口**: `GET /stocks/history/{symbol}`
+
+**描述**: 获取指定股票的历史价格数据
+
+**路径参数**:
+- `symbol`: 股票代码
+
+**查询参数**:
+- `period`: 数据周期（1d, 5d, 1mo, 3mo, 6mo, 1y, 2y, 5y, 10y, ytd, max）默认: 1mo
+- `interval`: 数据间隔（1m, 2m, 5m, 15m, 30m, 60m, 90m, 1h, 1d, 5d, 1wk, 1mo, 3mo）默认: 1d
+
+**响应** (200 OK):
+```typescript
+{
+  "success": true,
+  "data": {
+    "symbol": "AAPL",
+    "history": [
+      {
+        "date": "2025-12-15",
+        "open": 174.50,
+        "high": 176.80,
+        "low": 174.20,
+        "close": 175.32,
+        "volume": 45678900
+      }
+    ]
+  },
+  "message": "历史数据获取成功"
+}
+```
+
+#### 3.4.4 获取技术指标
+
+**接口**: `GET /stocks/indicators/{symbol}`
+
+**描述**: 获取指定股票的技术指标
+
+**路径参数**:
+- `symbol`: 股票代码
+
+**查询参数**:
+- `period`: 计算周期（默认: 200d）
+
+**响应** (200 OK):
+```typescript
+{
+  "success": true,
+  "data": {
+    "symbol": "AAPL",
+    "indicators": {
+      "sma_20": 172.45,
+      "sma_50": 168.90,
+      "ema_12": 174.25,
+      "ema_26": 171.80,
+      "rsi": 62.3,
+      "macd": {
+        "macd": 2.45,
+        "signal": 1.98,
+        "histogram": 0.47
+      },
+      "bollinger_bands": {
+        "upper": 178.50,
+        "middle": 175.25,
+        "lower": 172.00
+      },
+      "volume_sma": 52340000
+    },
+    "timestamp": "2025-12-15T16:00:00Z"
+  },
+  "message": "技术指标获取成功"
+}
+```
+
+### 3.5 系统管理接口
+
+#### 3.5.1 查看系统日志
+
+**接口**: `GET /system/logs`
+
+**描述**: 查看系统日志
+
+**查询参数**:
+- `level`: 日志级别（debug, info, warning, error）默认: info
+- `limit`: 返回日志条数限制（默认: 100, 最大: 1000）
+- `offset`: 偏移量，用于分页（默认: 0）
+- `start_time`: 开始时间，格式 YYYY-MM-DDTHH:mm:ssZ（可选）
+- `end_time`: 结束时间，格式 YYYY-MM-DDTHH:mm:ssZ（可选）
+
+**响应** (200 OK):
+```typescript
+{
+  "success": true,
+  "data": {
+    "logs": [
+      {
+        "timestamp": "2025-12-15T10:00:00Z",
+        "level": "info",
+        "message": "系统启动",
+        "module": "main",
+        "details": {}
+      }
+    ],
+    "pagination": {
+      "limit": 100,
+      "offset": 0,
+      "total": 1
+    }
+  },
+  "message": "日志获取成功"
+}
+```
+
+#### 3.5.2 健康检查
+
+**接口**: `GET /system/health`
 
 **描述**: 检查系统健康状态
 

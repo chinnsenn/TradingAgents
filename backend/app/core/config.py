@@ -3,7 +3,8 @@
 """
 import os
 from typing import Optional
-from pydantic import BaseSettings, Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field
 
 
 class Settings(BaseSettings):
@@ -11,6 +12,8 @@ class Settings(BaseSettings):
     应用设置
     从环境变量加载配置
     """
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", case_sensitive=False)
+
     # 应用基础配置
     APP_NAME: str = "TradingAgents-MiniMax"
     VERSION: str = "1.0.0"
@@ -47,10 +50,6 @@ class Settings(BaseSettings):
     ENABLE_YFINANCE: bool = Field(default=True, env="ENABLE_YFINANCE")
     ENABLE_AKSHARE: bool = Field(default=True, env="ENABLE_AKSHARE")
     ENABLE_CELERY: bool = Field(default=True, env="ENABLE_CELERY")
-
-    class Config:
-        env_file = ".env"
-        case_sensitive = True
 
     @property
     def database_url(self) -> str:

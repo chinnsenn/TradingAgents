@@ -7,15 +7,15 @@ The TradingAgents-MiniMax project is a multi-agent stock analysis system built o
 
 ### Core Components
 - **Trading Agents (`tradingagents/`)**: Existing agent-based trading system with analyst, researcher, and trader teams
-- **Backend API (`backend/`)**: FastAPI-based REST API and WebSocket services
-- **Frontend (`frontend/`)**: React-based web interface
+- **Backend API (`backend/`)**: FastAPI-based REST API with full functionality
+- **Frontend (`frontend/`)**: React-based web interface (Phase 4+)
 - **Task Queue (`celery/`)**: Asynchronous task processing for long-running analyses
 - **Database (`postgres/`)**: PostgreSQL for data persistence
 - **Cache (`redis/`)**: Redis for caching and Celery broker
 
 ### Technology Stack
-- **Backend**: FastAPI, Celery, Redis, PostgreSQL, SQLAlchemy
-- **Frontend**: React, TypeScript, TailwindCSS
+- **Backend**: FastAPI, Celery, Redis, PostgreSQL, SQLAlchemy, yfinance
+- **Frontend**: React, TypeScript, TailwindCSS (Phase 4+)
 - **Deployment**: Docker Compose, Nginx
 - **LLM Providers**: OpenAI, Anthropic, Google, OpenRouter, Ollama
 
@@ -48,38 +48,166 @@ The TradingAgents-MiniMax project is a multi-agent stock analysis system built o
 - `dataflows/`: Data processing utilities
 
 ### Backend API (`backend/`)
+
+#### Core Infrastructure
 - `app/main.py`: FastAPI application entry point with CORS middleware
-- `app/api/v1/`: API route definitions
-  - `stocks.py`: Stock data endpoints (search, quote, history, indicators)
-  - `analysis.py`: Analysis task management (start, status, result, history)
+- `app/core/database.py`: SQLAlchemy database connection and session management
+- `app/core/cache.py`: Redis caching utilities with helper functions
+- `app/core/config.py`: Environment variable management and service configurations
+- `app/core/security.py`: API authentication and security utilities
+
+#### API Routes
+- `app/api/v1/`: API route definitions (fully implemented)
+  - `stocks.py`: Stock data endpoints with real yfinance integration
+    - `/search`: Stock search functionality
+    - `/quote/{symbol}`: Real-time stock quotes with Redis caching
+    - `/history/{symbol}`: Historical price data
+    - `/indicators/{symbol}`: Technical indicators (SMA, EMA, RSI, MACD, Bollinger Bands, ADX)
+  - `analysis.py`: Analysis task management with Celery integration
+    - `/start`: Start analysis task via Celery
+    - `/status/{task_id}`: Query analysis task status
+    - `/result/{task_id}`: Get analysis results from database
+    - `/history`: Analysis history records with pagination
   - `system.py`: System monitoring (health, config, logs, info)
+    - `/health` - System health check
+    - `/config` - System configuration
+    - `/logs` - System logs
+    - `/info` - System information
+    - `/config/llm` - Update LLM configuration
+    - `/config/api-keys` - Manage API keys
+    - `/config/budget` - Set budget limits
+    - `/config/llm/test` - Test LLM provider connections
+
 - `app/api/deps.py`: Dependency injection for database, Redis, and Celery
+
+#### Data Models
 - `app/models/`: SQLAlchemy database models
-  - `stocks.py`: Stock, StockPrice, StockIndicator models
+  - `stocks.py`: Stock, StockPrice, StockIndicator models with proper relationships
   - `analysis.py`: AnalysisTask, AnalysisResult, AnalysisHistory models
-- `app/services/`: Business logic layer
-  - `data_service.py`: Stock data fetching and caching (yfinance integration ready)
-  - `analysis_service.py`: Analysis task management and Celery integration
-- `app/core/`: Core configurations
-  - `config.py`: Environment variable management and service configurations
-  - `security.py`: API authentication and security utilities
-- `app/utils/helpers.py`: Utility functions for data formatting and validation
+
+#### Business Logic Layer
+- `app/services/`: Business logic layer with full implementation
+  - `data_service.py`: Complete implementation with:
+    - yfinance integration for real-time and historical data
+    - Redis caching for performance optimization
+    - Technical indicators calculation
+    - Database persistence methods
+    - save_stock_data and get_saved_stock_data for data persistence
+  - `analysis_service.py`: Complete implementation with:
+    - Celery integration for async task processing
+    - Database operations for all analysis tasks
+    - Trading agents integration
+    - Task progress tracking
+    - Result storage and retrieval
+  - `llm_service.py`: LLM management with:
+    - Multi-provider support (OpenAI, Anthropic, Google, OpenRouter, Ollama)
+    - API key management with encryption
+    - Budget limits and usage tracking
+    - Cost estimation and optimization suggestions
+    - Connection testing for all LLM providers
+
+#### LLM Management
+- `app/api/v1/llm.py`: LLM API endpoints
+  - `/providers` - Get supported LLM providers
+  - `/usage` - Usage statistics and cost analysis
+  - `/cost-estimate` - Estimate task costs
+  - `/optimization-suggestions` - Cost optimization recommendations
+- `app/api/v1/system.py`: LLM testing endpoint
+  - `POST /config/llm/test` - Test LLM provider API connections
+- `app/models/llm.py`: Database models for LLM management
+  - `LLMProvider` - Provider information
+  - `LLMConfig` - Configuration settings
+  - `APIKey` - Encrypted API key storage
+  - `BudgetLimit` - Budget constraints
+  - `UsageLog` - Usage tracking
+- `app/schemas/llm.py`: Pydantic schemas for LLM APIs
+  - Provider, Config, APIKey, Budget, Usage schemas
+  - APIKeyTestRequest, APIKeyTestResponse for connection testing
+- `app/schemas/response.py`: Unified API response format
+
+#### Security Utilities
+- `app/utils/encryption.py`: API key encryption
+  - PBKDF2HMAC + Fernet symmetric encryption
+  - `encrypt_api_key()` / `decrypt_api_key()` / `mask_api_key()`
+
+#### Celery Integration
+- `worker.py`: Celery application configuration
+- `app/tasks/`: Celery tasks package
+  - `__init__.py`: Package initialization
+  - `analysis_tasks.py`: Analysis task definitions with:
+    - Trading agents integration
+    - Result processing and storage
+    - Progress tracking
+    - Error handling
+
 - `tests/test_main.py`: Unit tests for all API endpoints
 
 ## Service Dependencies
 - Backend depends on PostgreSQL and Redis
 - Celery workers depend on Redis and PostgreSQL
-- Frontend depends on Backend
+- Frontend depends on Backend (Phase 4+)
 - All services use the shared network for communication
 
 ## Data Flow
-1. User requests come through the frontend to the backend API
-2. Long-running analyses are queued to Celery via Redis
-3. Results are stored in PostgreSQL and cached in Redis
-4. Frontend polls or receives WebSocket updates for progress
+
+### Stock Data Flow
+1. Client requests stock data via FastAPI endpoints
+2. DataService checks Redis cache first
+3. If not in cache, fetches from yfinance
+4. Stores data in Redis cache with appropriate TTL
+5. Persists data to PostgreSQL for historical records
+6. Returns data to client
+
+### Analysis Flow
+1. Client starts analysis task via `/api/v1/analysis/start`
+2. AnalysisService creates database record
+3. Celery task is submitted to Redis broker
+4. TradingAgentsGraph executes analysis
+5. Results are formatted and stored in PostgreSQL
+6. Client polls status via `/api/v1/analysis/status/{task_id}`
+7. Client retrieves results via `/api/v1/analysis/result/{task_id}`
+
+## Implementation Details
+
+### Database Integration
+- All service methods use SQLAlchemy SessionLocal for database operations
+- Proper error handling with try/except blocks and db.rollback()
+- Database sessions are always closed in finally blocks
+
+### Redis Caching
+- Stock quotes are cached for 30 seconds
+- Technical indicators are cached for 1 hour
+- All cache operations use Redis setex with appropriate TTL values
+
+### Celery Task Processing
+- Analysis tasks are submitted using run_analysis.apply_async()
+- Task progress is tracked and updated via current_task.update_state()
+- Both database and Celery task states are queried for accurate status
+- Error handling includes updating database task status to FAILED
+
+### Trading Agents Integration
+- TradingAgentsGraph is imported and instantiated in the Celery task
+- The propagate method is called with symbol and current date
+- Results are formatted to match the AnalysisResult model structure
+- Full state from trading agents is stored in agents_results field
 
 ## Security Considerations
 - API keys are stored in environment variables
+- **API keys for LLM providers are encrypted using PBKDF2HMAC + Fernet**
 - CORS configuration limits origins
 - Database connections use connection pooling
 - Health checks ensure service availability
+- All API endpoints have proper error handling with HTTPException
+
+## Performance Optimizations
+- Redis caching reduces API calls to external data sources
+- Database indexes optimize query performance
+- Async task processing with Celery for long-running analyses
+- Proper resource cleanup with finally blocks
+
+## LLM Cost Management
+- Usage tracking per provider/model with token counts and costs
+- Budget limits with warning thresholds
+- Cost estimation before task execution
+- Optimization suggestions (low-cost/balanced/high-performance strategies)
+- Connection testing for provider validation and troubleshooting

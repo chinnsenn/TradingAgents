@@ -137,6 +137,7 @@ backend/
 
 3. **分析任务接口**
    - [ ] `/api/v1/analysis/start` - 启动分析任务
+   - [ ] `/api/v1/analysis/stop/{task_id}` - 暂停分析任务
    - [ ] `/api/v1/analysis/status/{task_id}` - 查询分析状态
    - [ ] `/api/v1/analysis/result/{task_id}` - 获取分析结果
    - [ ] `/api/v1/analysis/history` - 分析历史记录
@@ -149,6 +150,18 @@ backend/
    - [ ] `/api/v1/system/logs` - 查看日志
 
 **验证**：所有系统接口可正常访问
+
+5. **LLM 管理接口**
+   - [ ] `/api/v1/llm/providers` - 获取 LLM 提供商列表
+   - [ ] `/api/v1/system/config/llm` - 更新 LLM 配置
+   - [ ] `/api/v1/system/config/api-keys` - 配置 API 密钥
+   - [ ] `/api/v1/system/config/llm/test` - 测试 LLM 连接
+   - [ ] `/api/v1/llm/usage` - 获取使用量统计
+   - [ ] `/api/v1/llm/cost-estimate` - 获取成本估算
+   - [ ] `/api/v1/system/config/budget` - 设置预算限制
+   - [ ] `/api/v1/llm/optimization-suggestions` - 获取成本优化建议
+
+**验证**：所有 LLM 管理接口可正常访问
 
 #### 3.2 业务逻辑层
 
