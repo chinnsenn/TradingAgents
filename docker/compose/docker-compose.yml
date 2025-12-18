@@ -118,120 +118,161 @@ services:
     networks:
       - tradingagents-network
 
-  # Celery Worker - 异步任务处理 (Phase 2 暂时禁用，Phase 3 实现)
-  # celery-worker:
-  #   build:
-  #     context: ../../
-  #     dockerfile: docker/backend/Dockerfile
-  #   container_name: tradingagents-celery-worker
-  #   restart: unless-stopped
-  #   command: celery -m app.celery_app worker --loglevel=info --concurrency=2 --queues=analysis
-  #   environment:
-  #     # Database配置
-  #     - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/tradingagents
+  # Celery Worker - 异步任务处理
+  celery-worker:
+    build:
+      context: ../../
+      dockerfile: docker/backend/Dockerfile
+    container_name: tradingagents-celery-worker
+    restart: unless-stopped
+    command: celery -A worker:celery_app worker --loglevel=info --concurrency=2 -Q celery
+    environment:
+      # Database配置
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/tradingagents
 
-  #     # Redis配置
-  #     - REDIS_URL=redis://redis:6379/0
-  #     - CELERY_BROKER_URL=redis://redis:6379/0
-  #     - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      # Redis配置
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
 
-  #     # LLM配置
-  #     - ALPHA_VANTAGE_API_KEY=${ALPHA_VANTAGE_API_KEY}
-  #     - OPENAI_API_KEY=${OPENAI_API_KEY}
-  #     - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
-  #     - GOOGLE_API_KEY=${GOOGLE_API_KEY}
-  #     - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
-  #     - LLM_PROVIDER=${LLM_PROVIDER:-openai}
-  #     - QUICK_THINK_MODEL=${QUICK_THINK_MODEL:-gpt-4o-mini}
-  #     - DEEP_THINK_MODEL=${DEEP_THINK_MODEL:-o4-mini}
-  #     - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.openai.com/v1}
-  #     - ANTHROPIC_BASE_URL=${ANTHROPIC_BASE_URL:-https://api.anthropic.com/}
-  #     - GOOGLE_BASE_URL=${GOOGLE_BASE_URL:-https://generativelanguage.googleapis.com/v1}
-  #     - OPENROUTER_BASE_URL=${OPENROUTER_BASE_URL:-https://openrouter.ai/api/v1}
-  #     - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://localhost:11434/v1}
-  #     - DATA_SOURCE=${DATA_SOURCE:-yfinance}
-  #     - DEFAULT_RESEARCH_DEPTH=${DEFAULT_RESEARCH_DEPTH:-3}
-  #     - MAX_DEBATE_ROUNDS=${MAX_DEBATE_ROUNDS:-3}
+      # LLM配置
+      - ALPHA_VANTAGE_API_KEY=${ALPHA_VANTAGE_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - LLM_PROVIDER=${LLM_PROVIDER:-openai}
+      - QUICK_THINK_MODEL=${QUICK_THINK_MODEL:-gpt-4o-mini}
+      - DEEP_THINK_MODEL=${DEEP_THINK_MODEL:-o4-mini}
+      - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      - ANTHROPIC_BASE_URL=${ANTHROPIC_BASE_URL:-https://api.anthropic.com/}
+      - GOOGLE_BASE_URL=${GOOGLE_BASE_URL:-https://generativelanguage.googleapis.com/v1}
+      - OPENROUTER_BASE_URL=${OPENROUTER_BASE_URL:-https://openrouter.ai/api/v1}
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://localhost:11434/v1}
+      - DATA_SOURCE=${DATA_SOURCE:-yfinance}
+      - DEFAULT_RESEARCH_DEPTH=${DEFAULT_RESEARCH_DEPTH:-3}
+      - MAX_DEBATE_ROUNDS=${MAX_DEBATE_ROUNDS:-3}
 
-  #   volumes:
-  #     - ../results:/app/results
-  #     - ../cache:/app/cache
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
-  #     redis:
-  #       condition: service_healthy
-  #   networks:
-  #     - tradingagents-network
+    volumes:
+      - ../results:/app/results
+      - ../cache:/app/cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - tradingagents-network
 
-  # Celery Beat - 定时任务调度 (Phase 2 暂时禁用，Phase 3 实现)
-  # celery-beat:
-  #   build:
-  #     context: ../../
-  #     dockerfile: docker/backend/Dockerfile
-  #   container_name: tradingagents-celery-beat
-  #   restart: unless-stopped
-  #   command: celery -m app.celery_app beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler
-  #   environment:
-  #     # Database配置
-  #     - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/tradingagents
+  # TradingAgents - 独立分析服务
+  tradingagents:
+    build:
+      context: ../../
+      dockerfile: docker/tradingagents/Dockerfile
+    container_name: tradingagents-service
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+    environment:
+      # LLM配置
+      - LLM_PROVIDER=${LLM_PROVIDER:-openai}
+      - DEEP_THINK_LLM=${DEEP_THINK_MODEL:-o4-mini}
+      - QUICK_THINK_LLM=${QUICK_THINK_MODEL:-gpt-4o-mini}
+      - LLM_BACKEND_URL=${OPENAI_BASE_URL:-https://api.openai.com/v1}
 
-  #     # Redis配置
-  #     - REDIS_URL=redis://redis:6379/0
-  #     - CELERY_BROKER_URL=redis://redis:6379/0
-  #     - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      # API密钥
+      - ALPHA_VANTAGE_API_KEY=${ALPHA_VANTAGE_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
 
-  #     # LLM配置
-  #     - ALPHA_VANTAGE_API_KEY=${ALPHA_VANTAGE_API_KEY}
-  #     - OPENAI_API_KEY=${OPENAI_API_KEY}
-  #     - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
-  #     - GOOGLE_API_KEY=${GOOGLE_API_KEY}
-  #     - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
-  #     - LLM_PROVIDER=${LLM_PROVIDER:-openai}
-  #     - QUICK_THINK_MODEL=${QUICK_THINK_MODEL:-gpt-4o-mini}
-  #     - DEEP_THINK_MODEL=${DEEP_THINK_MODEL:-o4-mini}
-  #     - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.openai.com/v1}
-  #     - ANTHROPIC_BASE_URL=${ANTHROPIC_BASE_URL:-https://api.anthropic.com/}
-  #     - GOOGLE_BASE_URL=${GOOGLE_BASE_URL:-https://api.anthropic.com/}
-  #     - GOOGLE_BASE_URL=${GOOGLE_BASE_URL:-https://generativelanguage.googleapis.com/v1}
-  #     - OPENROUTER_BASE_URL=${OPENROUTER_BASE_URL:-https://openrouter.ai/api/v1}
-  #     - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://localhost:11434/v1}
-  #     - DATA_SOURCE=${DATA_SOURCE:-yfinance}
-  #     - DEFAULT_RESEARCH_DEPTH=${DEFAULT_RESEARCH_DEPTH:-3}
-  #     - MAX_DEBATE_ROUNDS=${MAX_DEBATE_ROUNDS:-3}
+      # 数据源配置
+      - DATA_SOURCE=${DATA_SOURCE:-yfinance}
 
-  #   volumes:
-  #     - ../results:/app/results
-  #     - ../cache:/app/cache
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
-  #     redis:
-  #       condition: service_healthy
-  #   networks:
-  #     - tradingagents-network
+      # 分析配置
+      - DEFAULT_RESEARCH_DEPTH=${DEFAULT_RESEARCH_DEPTH:-3}
+      - MAX_DEBATE_ROUNDS=${MAX_DEBATE_ROUNDS:-3}
 
-  # Celery Flower - 任务监控界面 (Phase 2 暂时禁用，Phase 3 实现)
-  # celery-flower:
-  #   build:
-  #     context: ../../
-  #     dockerfile: docker/backend/Dockerfile
-  #   container_name: tradingagents-celery-flower
-  #   restart: unless-stopped
-  #   ports:
-  #     - "5555:5555"
-  #   command: celery -m app.celery_app flower --port=5555
-  #   environment:
-  #     - REDIS_URL=redis://redis:6379/0
-  #     - CELERY_BROKER_URL=redis://redis:6379/0
-  #     - CELERY_RESULT_BACKEND=redis://redis:6379/0
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
-  #     redis:
-  #       condition: service_healthy
-  #   networks:
-  #     - tradingagents-network
+    volumes:
+      - ../results:/app/eval_results
+      - ../cache:/app/tradingagents/dataflows/data_cache
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+    networks:
+      - tradingagents-network
+
+  # Celery Beat - 定时任务调度
+  celery-beat:
+    build:
+      context: ../../
+      dockerfile: docker/backend/Dockerfile
+    container_name: tradingagents-celery-beat
+    restart: unless-stopped
+    command: celery -A worker:celery_app beat --loglevel=info
+    environment:
+      # Database配置
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/tradingagents
+
+      # Redis配置
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+
+      # LLM配置
+      - ALPHA_VANTAGE_API_KEY=${ALPHA_VANTAGE_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - LLM_PROVIDER=${LLM_PROVIDER:-openai}
+      - QUICK_THINK_MODEL=${QUICK_THINK_MODEL:-gpt-4o-mini}
+      - DEEP_THINK_MODEL=${DEEP_THINK_MODEL:-o4-mini}
+      - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      - ANTHROPIC_BASE_URL=${ANTHROPIC_BASE_URL:-https://api.anthropic.com/}
+      - GOOGLE_BASE_URL=${GOOGLE_BASE_URL:-https://generativelanguage.googleapis.com/v1}
+      - OPENROUTER_BASE_URL=${OPENROUTER_BASE_URL:-https://openrouter.ai/api/v1}
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://localhost:11434/v1}
+      - DATA_SOURCE=${DATA_SOURCE:-yfinance}
+      - DEFAULT_RESEARCH_DEPTH=${DEFAULT_RESEARCH_DEPTH:-3}
+      - MAX_DEBATE_ROUNDS=${MAX_DEBATE_ROUNDS:-3}
+
+    volumes:
+      - ../results:/app/results
+      - ../cache:/app/cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - tradingagents-network
+
+  # Celery Flower - 任务监控界面
+  celery-flower:
+    build:
+      context: ../../
+      dockerfile: docker/backend/Dockerfile
+    container_name: tradingagents-celery-flower
+    restart: unless-stopped
+    ports:
+      - "5555:5555"
+    command: celery -A worker:celery_app flower --port=5555
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - tradingagents-network
 
   # 前端服务 - Nginx静态文件服务
   frontend:

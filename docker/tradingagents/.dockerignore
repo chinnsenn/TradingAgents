@@ -1,0 +1,64 @@
+# ==================== Docker 构建忽略文件 ====================
+# 忽略不必要的文件以减小镜像大小
+
+# Python 缓存和编译文件
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# 虚拟环境
+.venv/
+venv/
+ENV/
+env/
+
+# IDE 和编辑器
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Git
+.git/
+.gitignore
+
+# 文档
+*.md
+docs/
+
+# 测试
+.pytest_cache/
+.coverage
+htmlcov/
+
+# 日志
+*.log
+logs/
+
+# 临时文件
+.tmp/
+tmp/
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# Docker 相关
+Dockerfile
+.dockerignore
+docker-compose*.yml
+
+# 后端和其他服务
+backend/
+docker/
+
+# 环境配置
+.env
+.env.local
+.env.*.local

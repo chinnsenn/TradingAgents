@@ -8,9 +8,38 @@ from app.services.analysis_service import analysis_service
 from app.core.database import SessionLocal
 from app.models.analysis import AnalysisTask, AnalysisResult, AnalysisStatus, AnalysisType
 import traceback
+import requests
+import os
 
 
-@celery_app.task(bind=True)
+# 定义可重试的异常类型
+class RetryableError(Exception):
+    """可重试的错误"""
+    pass
+
+
+class NonRetryableError(Exception):
+    """不可重试的错误（如参数错误）"""
+    pass
+
+
+@celery_app.task(
+    bind=True,
+    autoretry_for=(
+        RetryableError,
+        ConnectionError,
+        TimeoutError,
+        requests.exceptions.ConnectionError,
+        requests.exceptions.Timeout,
+        requests.exceptions.RequestException
+    ),
+    retry_kwargs={'max_retries': 3, 'countdown': 60},
+    retry_backoff=True,
+    retry_backoff_max=600,
+    retry_jitter=True,
+    soft_time_limit=1500,  # 25分钟软限制
+    time_limit=1800,       # 30分钟硬限制
+)
 def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
     """
     Celery任务：运行交易智能体分析
@@ -31,28 +60,55 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
             meta={"current": 10, "total": 100, "status": "初始化分析任务"}
         )
 
-        # 导入交易智能体
-        from tradingagents.graph import TradingAgentsGraph
-
-        # 创建交易智能体图实例
+        # 通过 HTTP 调用 TradingAgents 服务
         current_task.update_state(
             state="PROGRESS",
-            meta={"current": 20, "total": 100, "status": "创建交易智能体图"}
+            meta={"current": 20, "total": 100, "status": "连接 TradingAgents 服务"}
         )
 
-        trading_graph = TradingAgentsGraph()
+        # 获取当前日期
+        analysis_date = datetime.now().strftime('%Y-%m-%d')
+
+        # 构建请求
+        tradingagents_url = os.getenv("TRADINGAGENTS_URL", "http://tradingagents:8001")
+        request_url = f"{tradingagents_url}/analyze"
 
         # 更新任务进度
         current_task.update_state(
             state="PROGRESS",
-            meta={"current": 30, "total": 100, "status": "运行交易智能体分析"}
+            meta={"current": 30, "total": 100, "status": "发送分析请求到 TradingAgents"}
         )
 
-        # 使用智能体运行分析，propagate方法需要股票代码和日期
-        final_state, processed_signal = trading_graph.propagate(
-            symbol,
-            datetime.now().strftime('%Y-%m-%d')
+        # 发送 HTTP 请求
+        response = requests.post(
+            request_url,
+            json={
+                "symbol": symbol,
+                "date": analysis_date,
+                "analysts": ["market", "social", "news", "fundamentals"],
+                "debug": False
+            },
+            timeout=1200  # 20分钟超时
         )
+
+        # 检查响应
+        if response.status_code != 200:
+            error_msg = f"TradingAgents 服务调用失败: HTTP {response.status_code}"
+            raise RetryableError(error_msg)
+
+        result_data = response.json()
+
+        # 检查业务逻辑是否成功
+        if not result_data.get("success", False):
+            error_msg = result_data.get("error", "TradingAgents 分析失败")
+            raise RetryableError(error_msg)
+
+        # 提取结果
+        final_state = result_data.get("final_state")
+        processed_signal = result_data.get("processed_signal")
+
+        if not final_state or not processed_signal:
+            raise RetryableError("TradingAgents 返回的数据格式错误")
 
         # 更新任务进度
         current_task.update_state(
@@ -111,13 +167,16 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
         # 返回成功结果
         return {"status": "completed", "result": result}
 
+    except (requests.exceptions.ConnectionError,
+            requests.exceptions.Timeout,
+            requests.exceptions.RequestException) as e:
+        # 网络相关错误，可重试
+        error_message = f"TradingAgents 服务连接失败: {str(e)}"
+        raise RetryableError(error_message)
+
     except Exception as e:
-        # 记录错误
+        # 其他错误
         error_message = f"分析任务失败: {str(e)}"
-        current_task.update_state(
-            state="FAILURE",
-            meta={"error": error_message, "traceback": traceback.format_exc()}
-        )
 
         # 更新数据库中的任务状态
         with db:

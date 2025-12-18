@@ -38,16 +38,16 @@ COPY backend/ .
 # 复制初始化脚本
 COPY backend/init_db.py /app/init_db.py
 
+# 创建非 root 用户 (提高安全性)
+RUN useradd -m -u 1000 appuser
+
 # 创建必要的目录
 RUN mkdir -p /app/results \
     /app/cache \
     /app/logs \
-    && chown -R nobody:nogroup /app
+    && chown -R appuser:appuser /app
 
-# 创建非 root 用户 (可选，提高安全性)
-# RUN useradd -m -u 1000 appuser && \
-#     chown -R appuser:appuser /app
-# USER appuser
+USER appuser
 
 # 暴露端口
 EXPOSE 8000

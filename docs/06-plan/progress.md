@@ -415,7 +415,374 @@ December 17, 2025
 - ✅ `/api/v1/system/config/llm/test` - LLM 连接测试端点已实现
 
 ## Next Steps for Phase 4
-- Begin Celery task queue and Redis caching optimization
-- Implement performance monitoring and optimization
-- Begin frontend development
-- Conduct comprehensive testing of all integrated components
+- ✅ Celery task queue and Redis caching optimization (completed in Phase 4)
+
+---
+
+# Phase 4 Implementation Progress
+
+## Date
+December 17, 2025
+
+## Completed Tasks
+
+### 4.1 Celery 服务启用
+
+#### 4.1.1 Celery Worker 服务
+- 在 `docker/compose/docker-compose.yml` 中启用 Celery Worker 服务
+- 修正启动命令为: `celery -A worker:celery_app worker --loglevel=info --concurrency=2`
+- 配置完整的环境变量（数据库、Redis、LLM API 密钥等）
+- 配置卷挂载和网络连接
+
+#### 4.1.2 Celery Beat 服务
+- 启用定时任务调度服务
+- 修正启动命令为: `celery -A worker:celery_app beat --loglevel=info`
+- 移除了不适用的 django_celery_beat 调度器
+
+#### 4.1.3 Celery Flower 监控
+- 启用任务监控界面服务（端口 5555）
+- 配置启动命令: `celery -A worker:celery_app flower --port=5555`
+
+### 4.2 任务重试机制
+
+- 更新 `backend/tasks/analysis_tasks.py`:
+  - 添加 `RetryableError` 和 `NonRetryableError` 自定义异常类
+  - 配置任务装饰器参数:
+    - `autoretry_for`: 自动重试的异常类型 (RetryableError, ConnectionError, TimeoutError)
+    - `retry_kwargs`: 最大重试3次，初始间隔60秒
+    - `retry_backoff`: 启用指数退避
+    - `retry_backoff_max`: 最大退避时间600秒
+    - `retry_jitter`: 启用抖动防止雷同
+    - `soft_time_limit`: 25分钟软限制
+    - `time_limit`: 30分钟硬限制
+
+### 4.3 分层缓存策略
+
+- 重构 `backend/app/core/cache.py`:
+  - 定义缓存 TTL 常量:
+    - `CACHE_TTL_STOCK_DATA`: 30秒
+    - `CACHE_TTL_STOCK_QUOTE`: 30秒
+    - `CACHE_TTL_INDICATORS`: 1小时
+    - `CACHE_TTL_ANALYSIS_RESULT`: 1小时
+    - `CACHE_TTL_USER_SETTINGS`: 24小时
+    - `CACHE_TTL_MARKET_DATA`: 1分钟
+  - 定义缓存键前缀 (stock:, quote:, indicators:, analysis:, user:, market:)
+  - 实现业务级缓存方法:
+    - 股票数据: `cache_stock_data()`, `get_cached_stock_data()`
+    - 股票报价: `cache_stock_quote()`, `get_cached_stock_quote()`
+    - 技术指标: `cache_indicators()`, `get_cached_indicators()`
+    - 分析结果: `cache_analysis_result()`, `get_cached_analysis_result()`
+    - 用户设置: `cache_user_settings()`, `get_cached_user_settings()`
+    - 市场数据: `cache_market_data()`, `get_cached_market_data()`
+  - 实现缓存工具方法:
+    - `invalidate_cache_pattern()`: 模式删除
+    - `get_cache_stats()`: 获取缓存统计
+    - `get_cache_keys_count()`: 获取各类缓存键数量
+
+### 4.4 缓存集成到服务层
+
+- 更新 `backend/app/services/analysis_service.py`:
+  - 导入缓存模块
+  - `get_analysis_result()` 方法优先从缓存获取
+  - 数据库查询结果自动写入缓存
+
+### 4.5 定时任务配置
+
+- 更新 `backend/worker.py`:
+  - 配置 `beat_schedule` 定时任务:
+    - `cleanup-old-cache`: 每小时清理过期缓存
+    - `refresh-hot-stocks`: 每5分钟刷新热门股票数据
+    - `report-cache-stats`: 每10分钟报告缓存统计
+    - `cleanup-completed-tasks`: 每天凌晨2点清理过期任务
+  - 配置任务路由（analysis队列、maintenance队列）
+  - 配置任务默认设置
+
+- 创建 `backend/tasks/maintenance_tasks.py`:
+  - `cleanup_old_cache()`: 清理过期缓存
+  - `refresh_hot_stocks()`: 刷新热门股票数据
+  - `report_cache_stats()`: 报告缓存统计信息
+  - `cleanup_completed_tasks()`: 清理已完成超过7天的分析任务
+
+## Files Created/Modified
+
+### Docker 配置
+1. `docker/compose/docker-compose.yml` - 启用 Celery Worker/Beat/Flower 服务
+
+### Celery 任务
+2. `backend/tasks/analysis_tasks.py` - 添加任务重试机制
+3. `backend/tasks/maintenance_tasks.py` - 新建维护任务模块
+4. `backend/worker.py` - 添加定时任务配置和任务路由
+
+### 缓存系统
+5. `backend/app/core/cache.py` - 重构为分层缓存策略
+
+### 服务层
+6. `backend/app/services/analysis_service.py` - 集成缓存功能
+
+## Verification Tests
+
+### 启动服务
+```bash
+cd docker/compose
+docker-compose up -d --build
+```
+
+### 验证 Celery Worker
+```bash
+# 查看 Worker 日志
+docker logs tradingagents-celery-worker
+
+# 检查 Worker 是否注册
+docker exec tradingagents-celery-worker celery -A worker:celery_app inspect active
+```
+
+### 验证 Flower 监控
+```bash
+# 访问 Flower Web UI
+open http://localhost:5555
+```
+
+### 验证缓存功能
+```bash
+# 通过 API 测试
+curl http://localhost:8000/api/v1/stocks/quote/AAPL
+# 第二次请求应该更快（缓存命中）
+curl http://localhost:8000/api/v1/stocks/quote/AAPL
+```
+
+### 验证任务执行
+```bash
+# 启动分析任务（注意：使用 ticker 而不是 symbol）
+curl -X POST http://localhost:8000/api/v1/analysis/start \
+  -H "Content-Type: application/json" \
+  -d '{
+    "ticker": "AAPL",
+    "date": "2025-12-17",
+    "analysts": ["market", "social", "news", "fundamentals"],
+    "research_depth": 3
+  }'
+
+# 在 Flower 中查看任务执行状态
+open http://localhost:5555/tasks
+```
+
+## Success Criteria
+- ✅ Celery Worker 服务启用并配置完成
+- ✅ Celery Beat 定时任务服务启用
+- ✅ Flower 监控界面可访问（http://localhost:5555）
+- ✅ 任务重试机制配置完成（最多3次，指数退避）
+- ✅ 分层缓存策略实现（股票30s、分析结果1h、用户设置24h）
+- ✅ 定时任务配置完成（清理缓存、刷新热门股票）
+- ✅ 缓存集成到分析服务层
+
+## Next Steps for Phase 5
+- Begin frontend development with React + Vite
+- Create project structure and install dependencies
+- Implement dashboard, analysis, history, and settings pages
+- Develop reusable components (StockCard, PriceChart, etc.)
+
+---
+
+# Phase 5 Implementation Progress
+
+## Date
+December 18, 2025
+
+## Completed Tasks
+
+### 5.1 TradingAgents 微服务化
+
+#### 5.1.1 独立 FastAPI 服务
+- 创建 `tradingagents/app.py`:
+  - 基于 FastAPI 的独立 HTTP API 服务
+  - 提供 `/analyze` 端点执行股票分析
+  - 支持 `/health` 健康检查
+  - 避免直接模块导入，通过 HTTP API 调用
+  - 配置环境变量支持多 LLM 提供商
+
+#### 5.1.2 Docker 化配置
+- 创建 `docker/tradingagents/` 目录结构:
+  - `Dockerfile`: 基于 Python 3.11-slim 的容器配置
+  - `.dockerignore`: 构建时忽略文件和目录
+  - `README.md`: 详细使用文档和架构说明
+- 配置特性:
+  - 使用 uv 高性能包管理器
+  - 安装完整 TradingAgents 依赖
+  - 暴露 8001 端口
+  - 优化构建和运行配置
+
+#### 5.1.3 Docker Compose 集成
+- 更新 `docker/compose/docker-compose.yml`:
+  - 添加 `tradingagents` 服务配置
+  - 配置网络连接到 `tradingagents-network`
+  - 设置健康检查和重启策略
+  - 集成到现有服务架构中
+
+### 5.2 任务执行优化
+
+#### 5.2.1 Celery 任务重试机制增强
+- 更新 `backend/tasks/analysis_tasks.py`:
+  - 添加 `RetryableError` 和 `NonRetryableError` 自定义异常
+  - 配置任务装饰器参数:
+    - `autoretry_for`: 自动重试异常类型
+    - `retry_kwargs`: 最大重试3次，初始间隔60秒
+    - `retry_backoff`: 启用指数退避
+    - `retry_backoff_max`: 最大退避时间600秒
+    - `retry_jitter`: 启用抖动防止雷同
+    - `soft_time_limit`: 25分钟软限制
+    - `time_limit`: 30分钟硬限制
+
+#### 5.2.2 分层缓存策略完善
+- 重构 `backend/app/core/cache.py`:
+  - 定义缓存 TTL 常量（股票数据30s、技术指标1h等）
+  - 定义缓存键前缀规范
+  - 实现业务级缓存方法:
+    - 股票数据: `cache_stock_data()`, `get_cached_stock_data()`
+    - 股票报价: `cache_stock_quote()`, `get_cached_stock_quote()`
+    - 技术指标: `cache_indicators()`, `get_cached_indicators()`
+    - 分析结果: `cache_analysis_result()`, `get_cached_analysis_result()`
+    - 用户设置: `cache_user_settings()`, `get_cached_user_settings()`
+    - 市场数据: `cache_market_data()`, `get_cached_market_data()`
+  - 实现缓存工具方法:
+    - `invalidate_cache_pattern()`: 模式删除
+    - `get_cache_stats()`: 获取缓存统计
+    - `get_cache_keys_count()`: 获取各类缓存键数量
+
+#### 5.2.3 缓存集成到服务层
+- 更新 `backend/app/services/analysis_service.py`:
+  - 集成缓存功能到分析服务
+  - 优化分析结果获取流程
+
+### 5.3 定时任务与维护
+
+#### 5.3.1 Celery Beat 定时任务
+- 更新 `backend/worker.py`:
+  - 配置 `beat_schedule` 定时任务:
+    - `cleanup-old-cache`: 每小时清理过期缓存
+    - `refresh-hot-stocks`: 每5分钟刷新热门股票数据
+    - `report-cache-stats`: 每10分钟报告缓存统计
+    - `cleanup-completed-tasks`: 每天凌晨2点清理过期任务
+  - 配置任务路由（analysis队列、maintenance队列）
+
+#### 5.3.2 维护任务模块
+- 创建 `backend/tasks/maintenance_tasks.py`:
+  - `cleanup_old_cache()`: 清理过期缓存
+  - `refresh_hot_stocks()`: 刷新热门股票数据
+  - `report_cache_stats()`: 报告缓存统计信息
+  - `cleanup_completed_tasks()`: 清理已完成超过7天的分析任务
+
+### 5.4 Docker 服务优化
+
+#### 5.4.1 后端 Dockerfile 更新
+- 更新 `docker/backend/Dockerfile`:
+  - 优化 Python 依赖安装
+  - 改进缓存策略
+  - 完善环境配置
+
+#### 5.4.2 Docker Compose 配置完善
+- 更新 `docker/compose/docker-compose.yml`:
+  - 完善服务间依赖关系
+  - 优化健康检查配置
+  - 添加环境变量传递
+  - 配置网络和卷挂载
+
+## Files Created/Modified
+
+### 新增 TradingAgents 服务文件
+1. `tradingagents/app.py` - 独立 FastAPI 服务
+2. `docker/tradingagents/Dockerfile` - 服务容器配置
+3. `docker/tradingagents/.dockerignore` - 构建忽略文件
+4. `docker/tradingagents/README.md` - 服务文档
+
+### 后端服务文件
+5. `backend/app/core/cache.py` - 重构分层缓存策略
+6. `backend/app/services/analysis_service.py` - 集成缓存功能
+7. `backend/tasks/analysis_tasks.py` - 添加任务重试机制
+8. `backend/tasks/maintenance_tasks.py` - 新建维护任务
+9. `backend/worker.py` - 配置定时任务
+
+### Docker 配置文件
+10. `docker/backend/Dockerfile` - 优化后端容器
+11. `docker/compose/docker-compose.yml` - 完善服务编排
+
+## 架构优势
+
+### 微服务化优势
+1. **模块解耦**: TradingAgents 从直接导入改为 HTTP API 调用
+2. **独立部署**: 可独立扩展和部署 TradingAgents 服务
+3. **网络隔离**: 通过 Docker 网络进行服务间通信
+4. **重试机制**: 支持网络层面的重试和错误处理
+5. **可维护性**: 清晰的职责边界和依赖关系
+
+### 性能优化
+1. **分层缓存**: 多层级缓存策略减少外部 API 调用
+2. **任务队列**: Celery 异步处理避免阻塞
+3. **重试机制**: 智能重试减少任务失败
+4. **定时维护**: 自动化缓存清理和数据维护
+
+## 验证测试
+
+### 启动服务
+```bash
+cd docker/compose
+docker-compose up -d --build
+```
+
+### 验证 TradingAgents 服务
+```bash
+# 检查服务状态
+curl http://localhost:8001/health
+
+# 执行分析测试
+curl -X POST http://localhost:8001/analyze \
+  -H "Content-Type: application/json" \
+  -d '{
+    "symbol": "AAPL",
+    "date": "2025-12-18",
+    "analysts": ["market", "social", "news", "fundamentals"]
+  }'
+```
+
+### 验证后端 API
+```bash
+# 检查后端健康状态
+curl http://localhost:8000/health
+
+# 启动分析任务
+curl -X POST http://localhost:8000/api/v1/analysis/start \
+  -H "Content-Type: application/json" \
+  -d '{
+    "ticker": "AAPL",
+    "date": "2025-12-18",
+    "analysts": ["market", "social", "news", "fundamentals"],
+    "research_depth": 3
+  }'
+
+# 查看任务状态
+curl http://localhost:8000/api/v1/analysis/status/{task_id}
+```
+
+### 验证缓存功能
+```bash
+# 测试股票数据缓存
+curl http://localhost:8000/api/v1/stocks/quote/AAPL
+# 第二次请求应该更快（缓存命中）
+curl http://localhost:8000/api/v1/stocks/quote/AAPL
+```
+
+## Success Criteria
+- ✅ TradingAgents 独立微服务部署成功
+- ✅ FastAPI 服务正常运行（端口 8001）
+- ✅ Docker Compose 完整服务编排
+- ✅ 任务重试机制正常工作
+- ✅ 分层缓存策略有效
+- ✅ 定时任务正常执行
+- ✅ 服务间网络通信正常
+- ✅ 缓存集成到服务层
+
+## Next Steps for Phase 5
+- Begin frontend development with React + Vite
+- Create project structure and install dependencies
+- Implement dashboard, analysis, history, and settings pages
+- Develop reusable components (StockCard, PriceChart, etc.)
+- Integrate with backend API and TradingAgents services

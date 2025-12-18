@@ -15,7 +15,8 @@ The TradingAgents-MiniMax project is a multi-agent stock analysis system built o
 
 ### Technology Stack
 - **Backend**: FastAPI, Celery, Redis, PostgreSQL, SQLAlchemy, yfinance
-- **Frontend**: React, TypeScript, TailwindCSS (Phase 4+)
+- **TradingAgents Service**: FastAPI, HTTP API, Multi-LLM support
+- **Frontend**: React, TypeScript, TailwindCSS (Phase 5+)
 - **Deployment**: Docker Compose, Nginx
 - **LLM Providers**: OpenAI, Anthropic, Google, OpenRouter, Ollama
 
@@ -28,14 +29,19 @@ The TradingAgents-MiniMax project is a multi-agent stock analysis system built o
 - `uv.lock`: Lock file for dependency versions
 
 ### Docker Infrastructure (`docker/`)
-- `compose/docker-compose.yml`: Main orchestration with 7 services
+- `compose/docker-compose.yml`: Main orchestration with 8 services
   - PostgreSQL 15 (port 5432)
   - Redis 7 (port 6379)
   - FastAPI Backend (port 8000)
   - Celery Worker, Beat, and Flower
+  - TradingAgents Service (port 8001)
   - Nginx Frontend
 - `backend/Dockerfile`: Python 3.10-slim based FastAPI container
 - `frontend/Dockerfile`: Nginx static file server
+- `tradingagents/`: TradingAgents standalone service
+  - `Dockerfile`: Python 3.11-slim based container
+  - `.dockerignore`: Build ignore configuration
+  - `README.md`: Service documentation
 - `nginx/`: Reverse proxy configuration
 - `compose/init.sql/`: Database initialization scripts
   - `001_create_tables.sql`: PostgreSQL table structures
@@ -46,6 +52,11 @@ The TradingAgents-MiniMax project is a multi-agent stock analysis system built o
 - `agents/`: Individual trading agent implementations
 - `graph/`: LangGraph-based agent coordination system
 - `dataflows/`: Data processing utilities
+- `app.py`: Standalone FastAPI service (Phase 4)
+  - Provides HTTP API for stock analysis
+  - Avoids direct module imports
+  - Supports multi-LLM provider configuration
+  - Runs on port 8001
 
 ### Backend API (`backend/`)
 
@@ -142,11 +153,21 @@ The TradingAgents-MiniMax project is a multi-agent stock analysis system built o
 
 - `tests/test_main.py`: Unit tests for all API endpoints
 
+#### Maintenance Tasks (Phase 4)
+- `tasks/maintenance_tasks.py`: Scheduled maintenance tasks
+  - `cleanup_old_cache()`: Hourly cache cleanup
+  - `refresh_hot_stocks()`: 5-minute hot stocks refresh
+  - `report_cache_stats()`: 10-minute cache statistics reporting
+  - `cleanup_completed_tasks()`: Daily cleanup of old completed tasks
+
 ## Service Dependencies
-- Backend depends on PostgreSQL and Redis
-- Celery workers depend on Redis and PostgreSQL
-- Frontend depends on Backend (Phase 4+)
-- All services use the shared network for communication
+- Backend depends on PostgreSQL, Redis, and TradingAgents service
+- Celery workers depend on Redis, PostgreSQL, and TradingAgents service
+- Celery Beat depends on Redis for scheduling
+- Flower depends on Redis for monitoring
+- TradingAgents service runs independently (port 8001)
+- Frontend depends on Backend (Phase 5+)
+- All services use the shared `tradingagents-network` for communication
 
 ## Data Flow
 
@@ -162,10 +183,13 @@ The TradingAgents-MiniMax project is a multi-agent stock analysis system built o
 1. Client starts analysis task via `/api/v1/analysis/start`
 2. AnalysisService creates database record
 3. Celery task is submitted to Redis broker
-4. TradingAgentsGraph executes analysis
-5. Results are formatted and stored in PostgreSQL
-6. Client polls status via `/api/v1/analysis/status/{task_id}`
-7. Client retrieves results via `/api/v1/analysis/result/{task_id}`
+4. Celery worker calls TradingAgents service via HTTP API (`http://tradingagents:8001/analyze`)
+5. TradingAgents service executes TradingAgentsGraph analysis
+6. Results are returned to Celery worker via HTTP response
+7. Results are formatted and stored in PostgreSQL
+8. Results are cached in Redis (TTL: 1 hour)
+9. Client polls status via `/api/v1/analysis/status/{task_id}`
+10. Client retrieves results via `/api/v1/analysis/result/{task_id}` (cache-first)
 
 ## Implementation Details
 
@@ -174,22 +198,81 @@ The TradingAgents-MiniMax project is a multi-agent stock analysis system built o
 - Proper error handling with try/except blocks and db.rollback()
 - Database sessions are always closed in finally blocks
 
-### Redis Caching
-- Stock quotes are cached for 30 seconds
-- Technical indicators are cached for 1 hour
-- All cache operations use Redis setex with appropriate TTL values
+### Redis Caching (Phase 4 Enhanced)
+**Cache TTL Strategy:**
+| Cache Type | TTL | Prefix | Purpose |
+|------------|-----|--------|---------|
+| Stock Data | 30s | `stock:` | Real-time stock information |
+| Stock Quote | 30s | `quote:` | Current price quotes |
+| Indicators | 1h | `indicators:` | Technical analysis data |
+| Analysis Result | 1h | `analysis:` | Completed analysis results |
+| User Settings | 24h | `user:` | User preferences |
+| Market Data | 1m | `market:` | Market overview data |
 
-### Celery Task Processing
-- Analysis tasks are submitted using run_analysis.apply_async()
-- Task progress is tracked and updated via current_task.update_state()
-- Both database and Celery task states are queried for accurate status
-- Error handling includes updating database task status to FAILED
+**Cache Utility Functions:**
+- `cache_set()` / `cache_get()`: Basic operations
+- `invalidate_cache_pattern()`: Pattern-based deletion
+- `get_cache_stats()`: Redis statistics (memory, hit rate)
+- `get_cache_keys_count()`: Count of keys per category
 
-### Trading Agents Integration
-- TradingAgentsGraph is imported and instantiated in the Celery task
-- The propagate method is called with symbol and current date
-- Results are formatted to match the AnalysisResult model structure
-- Full state from trading agents is stored in agents_results field
+### Celery Task Processing (Phase 4 Enhanced)
+**Task Retry Mechanism:**
+- `autoretry_for`: RetryableError, ConnectionError, TimeoutError
+- `max_retries`: 3 attempts
+- `countdown`: 60 seconds initial delay
+- `retry_backoff`: Exponential backoff enabled
+- `retry_backoff_max`: 600 seconds (10 minutes)
+- `retry_jitter`: Random jitter to prevent thundering herd
+
+**Time Limits:**
+- `soft_time_limit`: 25 minutes (warning)
+- `time_limit`: 30 minutes (hard kill)
+
+**Task Routing:**
+- `tasks.analysis_tasks.*` → `analysis` queue
+- `tasks.maintenance_tasks.*` → `maintenance` queue
+
+**Scheduled Tasks (Celery Beat):**
+| Task | Schedule | Queue | Purpose |
+|------|----------|-------|---------|
+| cleanup_old_cache | Every hour | maintenance | Clear expired cache |
+| refresh_hot_stocks | Every 5 min | maintenance | Pre-cache popular stocks |
+| report_cache_stats | Every 10 min | maintenance | Log cache metrics |
+| cleanup_completed_tasks | Daily 2 AM | maintenance | Remove old task records |
+
+### Trading Agents Integration (Phase 4 Enhanced)
+**Microservice Architecture:**
+- TradingAgents runs as a standalone FastAPI service (port 8001)
+- Avoids direct module imports, uses HTTP API instead
+- Provides `/analyze` endpoint for stock analysis
+- Supports `/health` endpoint for service monitoring
+- Configurable LLM providers via environment variables
+
+**API Interface:**
+```python
+# Celery task calls TradingAgents service
+response = requests.post(
+    "http://tradingagents:8001/analyze",
+    json={
+        "symbol": symbol,
+        "date": date,
+        "analysts": ["market", "social", "news", "fundamentals"]
+    }
+)
+```
+
+**Benefits:**
+1. **Modular**: Clear separation of concerns
+2. **Scalable**: Can be scaled independently
+3. **Reliable**: Network-level retry mechanisms
+4. **Maintainable**: Independent deployment and updates
+5. **Testable**: Can be tested in isolation
+
+### Legacy Direct Integration (Deprecated)
+- ~~TradingAgentsGraph is imported and instantiated in the Celery task~~
+- ~~The propagate method is called with symbol and current date~~
+- ~~Results are formatted to match the AnalysisResult model structure~~
+- ~~Full state from trading agents is stored in agents_results field~~
 
 ## Security Considerations
 - API keys are stored in environment variables
@@ -201,9 +284,12 @@ The TradingAgents-MiniMax project is a multi-agent stock analysis system built o
 
 ## Performance Optimizations
 - Redis caching reduces API calls to external data sources
+- Cache-first strategy for analysis results (1 hour TTL)
 - Database indexes optimize query performance
 - Async task processing with Celery for long-running analyses
 - Proper resource cleanup with finally blocks
+- Task acknowledgment after completion (`task_acks_late`)
+- Single prefetch multiplier for fair task distribution
 
 ## LLM Cost Management
 - Usage tracking per provider/model with token counts and costs
@@ -211,3 +297,15 @@ The TradingAgents-MiniMax project is a multi-agent stock analysis system built o
 - Cost estimation before task execution
 - Optimization suggestions (low-cost/balanced/high-performance strategies)
 - Connection testing for provider validation and troubleshooting
+
+## Docker Services (Phase 4)
+| Service | Port | Purpose |
+|---------|------|---------|
+| PostgreSQL | 5432 | Data persistence |
+| Redis | 6379 | Cache & Celery broker |
+| Backend | 8000 | FastAPI application |
+| Celery Worker | - | Async task execution |
+| Celery Beat | - | Task scheduling |
+| Flower | 5555 | Task monitoring UI |
+| TradingAgents | 8001 | Standalone TradingAgents service |
+| Frontend | 80/443 | Nginx web server (Phase 5+) |

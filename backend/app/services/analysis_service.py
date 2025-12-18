@@ -11,6 +11,12 @@ from celery import Celery
 from app.models.analysis import AnalysisTask, AnalysisResult, AnalysisStatus, AnalysisType
 from app.core.database import SessionLocal
 from app.core.config import settings
+# 导入缓存模块
+from app.core.cache import (
+    cache_analysis_result,
+    get_cached_analysis_result,
+    invalidate_analysis_cache
+)
 
 
 class AnalysisService:
@@ -20,12 +26,9 @@ class AnalysisService:
     """
 
     def __init__(self):
-        # 初始化Celery应用
-        self.celery_app = Celery(
-            "tradingagents",
-            broker=settings.celery_broker_url,
-            backend=settings.celery_result_backend,
-        )
+        # 复用已配置的Celery应用实例
+        from worker import celery_app as app
+        self.celery_app = app
 
     def create_analysis_task(
         self,
@@ -163,7 +166,7 @@ class AnalysisService:
 
     def get_analysis_result(self, task_id: str) -> Optional[Dict[str, Any]]:
         """
-        获取分析结果
+        获取分析结果（优先从缓存获取）
 
         Args:
             task_id: 任务ID
@@ -171,6 +174,11 @@ class AnalysisService:
         Returns:
             分析结果
         """
+        # 先尝试从缓存获取
+        cached_result = get_cached_analysis_result(task_id)
+        if cached_result:
+            return cached_result
+
         # 创建数据库会话
         db = SessionLocal()
 
@@ -180,7 +188,7 @@ class AnalysisService:
             if not result:
                 return None
 
-            return {
+            result_data = {
                 "task_id": task_id,
                 "summary": result.summary,
                 "recommendation": result.recommendation,
@@ -194,6 +202,11 @@ class AnalysisService:
                 "agents_results": result.agents_results,
                 "created_at": result.created_at.isoformat()
             }
+
+            # 将结果写入缓存（TTL 1小时）
+            cache_analysis_result(task_id, result_data)
+
+            return result_data
 
         except Exception as e:
             raise Exception(f"获取分析结果失败: {str(e)}")
