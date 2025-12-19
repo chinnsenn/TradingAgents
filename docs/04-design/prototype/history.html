@@ -1,230 +1,414 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>History - TradingAgents</title>
-  <link rel="stylesheet" href="assets/css/main.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-</head>
-<body>
-  <!-- Navigation -->
-  <nav class="navbar">
-    <a href="#" class="navbar-brand">
-      <span style="font-size: 1.5rem; margin-right: 0.5rem;">🤖</span>
-      TradingAgents
-    </a>
-    <ul class="navbar-nav">
-      <li><a href="index.html" class="nav-link">Dashboard</a></li>
-      <li><a href="history.html" class="nav-link active">History</a></li>
-      <li><a href="settings.html" class="nav-link">Settings</a></li>
-      <li>
-        <button
-          id="theme-toggle"
-          class="btn btn-secondary"
-          style="padding: var(--spacing-sm); margin-left: var(--spacing-md);"
-          onclick="toggleTheme()"
-          aria-label="切换主题"
-        >
-          <span id="theme-icon">🌙</span>
-        </button>
-      </li>
-    </ul>
-  </nav>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>History - TradingAgents</title>
+        <link rel="stylesheet" href="assets/css/main.css" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+            rel="stylesheet"
+        />
+    </head>
+    <body>
+        <!-- Navigation -->
+        <nav class="navbar">
+            <a href="#" class="navbar-brand">
+                <span style="font-size: 1.5rem; margin-right: 0.5rem">🤖</span>
+                TradingAgents
+            </a>
+            <ul class="navbar-nav">
+                <li><a href="index.html" class="nav-link">Dashboard</a></li>
+                <li><a href="live.html" class="nav-link">Live</a></li>
+                <li>
+                    <a href="history.html" class="nav-link active">History</a>
+                </li>
+                <li><a href="settings.html" class="nav-link">Settings</a></li>
+                <li>
+                    <button
+                        id="theme-toggle"
+                        class="btn btn-secondary"
+                        style="
+                            padding: var(--spacing-sm);
+                            margin-left: var(--spacing-md);
+                        "
+                        onclick="toggleTheme()"
+                        aria-label="切换主题"
+                    >
+                        <span id="theme-icon">🌙</span>
+                    </button>
+                </li>
+            </ul>
+        </nav>
 
-  <!-- Main Content -->
-  <main class="main-content">
-    <div class="container">
-      <!-- Page Header -->
-      <div class="page-header">
-        <h1 class="page-title">分析历史</h1>
-        <p class="page-subtitle">查看所有历史分析任务和报告</p>
-      </div>
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="container">
+                <!-- Page Header -->
+                <div class="page-header">
+                    <h1 class="page-title">分析历史</h1>
+                    <p class="page-subtitle">查看所有历史分析任务和报告</p>
+                </div>
 
-      <!-- Filters -->
-      <div class="glass-card" style="padding: var(--spacing-xl); margin-bottom: var(--spacing-lg);">
-        <h2 style="font-size: 1.125rem; font-weight: 600; margin-bottom: var(--spacing-lg);">筛选条件</h2>
-        <form id="filter-form">
-          <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--spacing-lg);">
-            <!-- Ticker Filter -->
-            <div class="form-group">
-              <label class="form-label" for="filter-ticker">股票代码</label>
-              <input
-                type="text"
-                id="filter-ticker"
-                name="ticker"
-                class="form-input"
-                placeholder="例如: AAPL"
-                style="text-transform: uppercase; font-family: var(--font-mono);"
-              >
+                <!-- Filters -->
+                <div
+                    class="glass-card"
+                    style="
+                        padding: var(--spacing-xl);
+                        margin-bottom: var(--spacing-lg);
+                    "
+                >
+                    <h2
+                        style="
+                            font-size: 1.125rem;
+                            font-weight: 600;
+                            margin-bottom: var(--spacing-lg);
+                        "
+                    >
+                        筛选条件
+                    </h2>
+                    <form id="filter-form">
+                        <div
+                            class="grid"
+                            style="
+                                grid-template-columns: repeat(
+                                    auto-fit,
+                                    minmax(200px, 1fr)
+                                );
+                                gap: var(--spacing-lg);
+                            "
+                        >
+                            <!-- Ticker Filter -->
+                            <div class="form-group">
+                                <label class="form-label" for="filter-ticker"
+                                    >股票代码</label
+                                >
+                                <input
+                                    type="text"
+                                    id="filter-ticker"
+                                    name="ticker"
+                                    class="form-input"
+                                    placeholder="例如: AAPL"
+                                    style="
+                                        text-transform: uppercase;
+                                        font-family: var(--font-mono);
+                                    "
+                                />
+                            </div>
+
+                            <!-- Date Range -->
+                            <div class="form-group">
+                                <label
+                                    class="form-label"
+                                    for="filter-start-date"
+                                    >开始日期</label
+                                >
+                                <input
+                                    type="date"
+                                    id="filter-start-date"
+                                    name="startDate"
+                                    class="form-input"
+                                />
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="filter-end-date"
+                                    >结束日期</label
+                                >
+                                <input
+                                    type="date"
+                                    id="filter-end-date"
+                                    name="endDate"
+                                    class="form-input"
+                                />
+                            </div>
+
+                            <!-- Status Filter -->
+                            <div class="form-group">
+                                <label class="form-label" for="filter-status"
+                                    >状态</label
+                                >
+                                <select
+                                    id="filter-status"
+                                    name="status"
+                                    class="form-select"
+                                >
+                                    <option value="">所有状态</option>
+                                    <option value="pending">等待中</option>
+                                    <option value="running">运行中</option>
+                                    <option value="success">成功</option>
+                                    <option value="failed">失败</option>
+                                    <option value="cancelled">已取消</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div
+                            style="
+                                display: flex;
+                                gap: var(--spacing-md);
+                                margin-top: var(--spacing-lg);
+                                justify-content: flex-end;
+                            "
+                        >
+                            <button
+                                type="button"
+                                class="btn btn-secondary"
+                                onclick="resetFilters()"
+                            >
+                                重置筛选
+                            </button>
+                            <button type="submit" class="btn btn-primary">
+                                应用筛选
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Results Summary -->
+                <div
+                    style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        margin-bottom: var(--spacing-md);
+                    "
+                >
+                    <div
+                        style="
+                            color: var(--text-secondary);
+                            font-size: 0.875rem;
+                        "
+                    >
+                        共找到
+                        <span
+                            id="result-count"
+                            style="color: var(--text-primary); font-weight: 600"
+                            >0</span
+                        >
+                        个分析任务
+                    </div>
+                    <div style="display: flex; gap: var(--spacing-md)">
+                        <button
+                            class="btn btn-sm btn-secondary"
+                            onclick="exportHistory()"
+                        >
+                            <span>📥</span> 导出 CSV
+                        </button>
+                        <button
+                            class="btn btn-sm btn-secondary"
+                            onclick="refreshHistory()"
+                        >
+                            <span>🔄</span> 刷新
+                        </button>
+                    </div>
+                </div>
+
+                <!-- History Table -->
+                <div class="glass-card" style="padding: 0; overflow: hidden">
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>股票代码</th>
+                                    <th>日期</th>
+                                    <th>状态</th>
+                                    <th>分析师</th>
+                                    <th>研究深度</th>
+                                    <th>LLM 提供商</th>
+                                    <th>创建时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-table-body">
+                                <!-- Loading state -->
+                                <tr>
+                                    <td
+                                        colspan="8"
+                                        style="
+                                            text-align: center;
+                                            padding: var(--spacing-2xl);
+                                        "
+                                    >
+                                        <div
+                                            class="spinner"
+                                            style="
+                                                margin: 0 auto var(--spacing-md);
+                                            "
+                                        ></div>
+                                        <p style="color: var(--text-secondary)">
+                                            加载中...
+                                        </p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div
+                        id="pagination"
+                        style="
+                            display: none;
+                            padding: var(--spacing-lg);
+                            border-top: 1px solid var(--border-color);
+                        "
+                    >
+                        <div
+                            style="
+                                display: flex;
+                                align-items: center;
+                                justify-content: space-between;
+                            "
+                        >
+                            <div
+                                style="
+                                    color: var(--text-secondary);
+                                    font-size: 0.875rem;
+                                "
+                                id="pagination-info"
+                            >
+                                显示 1-20 条，共 0 条
+                            </div>
+                            <div style="display: flex; gap: var(--spacing-sm)">
+                                <button
+                                    class="btn btn-sm btn-secondary"
+                                    id="prev-page"
+                                    onclick="previousPage()"
+                                >
+                                    ← 上一页
+                                </button>
+                                <button
+                                    class="btn btn-sm btn-secondary"
+                                    id="next-page"
+                                    onclick="nextPage()"
+                                >
+                                    下一页 →
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
+        </main>
 
-            <!-- Date Range -->
-            <div class="form-group">
-              <label class="form-label" for="filter-start-date">开始日期</label>
-              <input type="date" id="filter-start-date" name="startDate" class="form-input">
+        <!-- Report Modal -->
+        <div id="report-modal" class="modal hidden">
+            <div class="modal-content" style="max-width: 900px">
+                <div class="modal-header">
+                    <h3 class="modal-title" id="modal-title">分析报告</h3>
+                    <button
+                        class="modal-close"
+                        onclick="closeModal('report-modal')"
+                    >
+                        &times;
+                    </button>
+                </div>
+                <div
+                    class="modal-body"
+                    style="max-height: 70vh; overflow-y: auto"
+                >
+                    <!-- Report tabs -->
+                    <div class="tabs" id="report-modal-tabs">
+                        <button class="tab active" data-tab="market-report">
+                            市场分析
+                        </button>
+                        <button class="tab" data-tab="sentiment-report">
+                            情绪分析
+                        </button>
+                        <button class="tab" data-tab="news-report">
+                            新闻分析
+                        </button>
+                        <button class="tab" data-tab="fundamentals-report">
+                            基本面
+                        </button>
+                        <button class="tab" data-tab="investment-plan">
+                            投资计划
+                        </button>
+                        <button class="tab" data-tab="final-trade-decision">
+                            最终决策
+                        </button>
+                    </div>
+
+                    <div
+                        id="modal-tab-content"
+                        style="margin-top: var(--spacing-lg)"
+                    >
+                        <!-- Tab content will be populated dynamically -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button
+                        class="btn btn-secondary"
+                        onclick="closeModal('report-modal')"
+                    >
+                        关闭
+                    </button>
+                    <button class="btn btn-primary" onclick="downloadReport()">
+                        <span>📥</span> 下载报告
+                    </button>
+                </div>
             </div>
+        </div>
 
-            <div class="form-group">
-              <label class="form-label" for="filter-end-date">结束日期</label>
-              <input type="date" id="filter-end-date" name="endDate" class="form-input">
+        <!-- Details Modal -->
+        <div id="details-modal" class="modal hidden">
+            <div class="modal-content" style="max-width: 800px">
+                <div class="modal-header">
+                    <h3 class="modal-title">任务详情</h3>
+                    <button
+                        class="modal-close"
+                        onclick="closeModal('details-modal')"
+                    >
+                        &times;
+                    </button>
+                </div>
+                <div
+                    class="modal-body"
+                    style="max-height: 70vh; overflow-y: auto"
+                    id="details-modal-body"
+                >
+                    <!-- Loading state -->
+                    <div
+                        style="text-align: center; padding: var(--spacing-2xl)"
+                    >
+                        <div
+                            class="spinner"
+                            style="margin: 0 auto var(--spacing-md)"
+                        ></div>
+                        <p style="color: var(--text-secondary)">
+                            加载详情中...
+                        </p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button
+                        class="btn btn-secondary"
+                        onclick="closeModal('details-modal')"
+                    >
+                        关闭
+                    </button>
+                </div>
             </div>
-
-            <!-- Status Filter -->
-            <div class="form-group">
-              <label class="form-label" for="filter-status">状态</label>
-              <select id="filter-status" name="status" class="form-select">
-                <option value="">所有状态</option>
-                <option value="pending">等待中</option>
-                <option value="running">运行中</option>
-                <option value="success">成功</option>
-                <option value="failed">失败</option>
-                <option value="cancelled">已取消</option>
-              </select>
-            </div>
-          </div>
-
-          <div style="display: flex; gap: var(--spacing-md); margin-top: var(--spacing-lg); justify-content: flex-end;">
-            <button type="button" class="btn btn-secondary" onclick="resetFilters()">
-              重置筛选
-            </button>
-            <button type="submit" class="btn btn-primary">
-              应用筛选
-            </button>
-          </div>
-        </form>
-      </div>
-
-      <!-- Results Summary -->
-      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--spacing-md);">
-        <div style="color: var(--text-secondary); font-size: 0.875rem;">
-          共找到 <span id="result-count" style="color: var(--text-primary); font-weight: 600;">0</span> 个分析任务
-        </div>
-        <div style="display: flex; gap: var(--spacing-md);">
-          <button class="btn btn-sm btn-secondary" onclick="exportHistory()">
-            <span>📥</span> 导出 CSV
-          </button>
-          <button class="btn btn-sm btn-secondary" onclick="refreshHistory()">
-            <span>🔄</span> 刷新
-          </button>
-        </div>
-      </div>
-
-      <!-- History Table -->
-      <div class="glass-card" style="padding: 0; overflow: hidden;">
-        <div class="table-container">
-          <table class="table">
-            <thead>
-              <tr>
-                <th>股票代码</th>
-                <th>日期</th>
-                <th>状态</th>
-                <th>分析师</th>
-                <th>研究深度</th>
-                <th>LLM 提供商</th>
-                <th>创建时间</th>
-                <th>操作</th>
-              </tr>
-            </thead>
-            <tbody id="history-table-body">
-              <!-- Loading state -->
-              <tr>
-                <td colspan="8" style="text-align: center; padding: var(--spacing-2xl);">
-                  <div class="spinner" style="margin: 0 auto var(--spacing-md);"></div>
-                  <p style="color: var(--text-secondary);">加载中...</p>
-                </td>
-              </tr>
-            </tbody>
-          </table>
         </div>
 
-        <!-- Pagination -->
-        <div id="pagination" style="display: none; padding: var(--spacing-lg); border-top: 1px solid var(--border-color);">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <div style="color: var(--text-secondary); font-size: 0.875rem;" id="pagination-info">
-              显示 1-20 条，共 0 条
-            </div>
-            <div style="display: flex; gap: var(--spacing-sm);">
-              <button class="btn btn-sm btn-secondary" id="prev-page" onclick="previousPage()">
-                ← 上一页
-              </button>
-              <button class="btn btn-sm btn-secondary" id="next-page" onclick="nextPage()">
-                下一页 →
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </main>
+        <!-- Scripts -->
+        <script src="assets/data/mock-api.js"></script>
+        <script src="assets/data/mock-websocket.js"></script>
+        <script src="assets/js/main.js"></script>
+        <script src="assets/js/history.js"></script>
 
-  <!-- Report Modal -->
-  <div id="report-modal" class="modal hidden">
-    <div class="modal-content" style="max-width: 900px;">
-      <div class="modal-header">
-        <h3 class="modal-title" id="modal-title">分析报告</h3>
-        <button class="modal-close" onclick="closeModal('report-modal')">&times;</button>
-      </div>
-      <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
-        <!-- Report tabs -->
-        <div class="tabs" id="report-modal-tabs">
-          <button class="tab active" data-tab="market-report">市场分析</button>
-          <button class="tab" data-tab="sentiment-report">情绪分析</button>
-          <button class="tab" data-tab="news-report">新闻分析</button>
-          <button class="tab" data-tab="fundamentals-report">基本面</button>
-          <button class="tab" data-tab="investment-plan">投资计划</button>
-          <button class="tab" data-tab="final-trade-decision">最终决策</button>
-        </div>
+        <script>
+            // Initialize date inputs
+            const today = new Date();
+            const thirtyDaysAgo = new Date();
+            thirtyDaysAgo.setDate(today.getDate() - 30);
 
-        <div id="modal-tab-content" style="margin-top: var(--spacing-lg);">
-          <!-- Tab content will be populated dynamically -->
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" onclick="closeModal('report-modal')">关闭</button>
-        <button class="btn btn-primary" onclick="downloadReport()">
-          <span>📥</span> 下载报告
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Details Modal -->
-  <div id="details-modal" class="modal hidden">
-    <div class="modal-content" style="max-width: 800px;">
-      <div class="modal-header">
-        <h3 class="modal-title">任务详情</h3>
-        <button class="modal-close" onclick="closeModal('details-modal')">&times;</button>
-      </div>
-      <div class="modal-body" style="max-height: 70vh; overflow-y: auto;" id="details-modal-body">
-        <!-- Loading state -->
-        <div style="text-align: center; padding: var(--spacing-2xl);">
-          <div class="spinner" style="margin: 0 auto var(--spacing-md);"></div>
-          <p style="color: var(--text-secondary);">加载详情中...</p>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" onclick="closeModal('details-modal')">关闭</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Scripts -->
-  <script src="assets/data/mock-api.js"></script>
-  <script src="assets/data/mock-websocket.js"></script>
-  <script src="assets/js/main.js"></script>
-  <script src="assets/js/history.js"></script>
-
-  <script>
-    // Initialize date inputs
-    const today = new Date();
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(today.getDate() - 30);
-
-    document.getElementById('filter-end-date').valueAsDate = today;
-    document.getElementById('filter-start-date').valueAsDate = thirtyDaysAgo;
-  </script>
-</body>
+            document.getElementById("filter-end-date").valueAsDate = today;
+            document.getElementById("filter-start-date").valueAsDate =
+                thirtyDaysAgo;
+        </script>
+    </body>
 </html>
