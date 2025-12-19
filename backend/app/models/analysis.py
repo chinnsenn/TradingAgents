@@ -34,8 +34,8 @@ class AnalysisTask(Base):
     id = Column(Integer, primary_key=True, index=True)
     task_id = Column(String(100), unique=True, index=True, nullable=False, comment="Celery任务ID")
     symbol = Column(String(20), nullable=False, comment="股票代码")
-    analysis_type = Column(Enum(AnalysisType), nullable=False, comment="分析类型")
-    status = Column(Enum(AnalysisStatus), default=AnalysisStatus.PENDING, comment="任务状态")
+    analysis_type = Column(Enum('basic', 'comprehensive', 'deep', name='analysis_type', create_type=False), nullable=False, comment="分析类型")
+    status = Column(Enum('pending', 'processing', 'completed', 'failed', 'cancelled', name='analysis_status', create_type=False), default='pending', comment="任务状态")
 
     # 请求参数
     request_params = Column(JSON, nullable=True, comment="请求参数（JSON格式）")
@@ -102,8 +102,8 @@ class AnalysisHistory(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     symbol = Column(String(20), nullable=False, comment="股票代码")
-    analysis_type = Column(Enum(AnalysisType), nullable=False, comment="分析类型")
-    status = Column(Enum(AnalysisStatus), nullable=False, comment="分析状态")
+    analysis_type = Column(Enum('basic', 'comprehensive', 'deep', name='analysis_type', create_type=False), nullable=False, comment="分析类型")
+    status = Column(Enum('pending', 'processing', 'completed', 'failed', 'cancelled', name='analysis_status', create_type=False), nullable=False, comment="分析状态")
 
     # 摘要信息
     summary = Column(Text, nullable=True, comment="分析摘要")

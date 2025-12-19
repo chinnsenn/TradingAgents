@@ -8,7 +8,7 @@ from app.services.analysis_service import analysis_service
 from app.schemas.response import (
     SuccessResponse, ErrorResponse, ErrorDetail,
     AnalysisConfig, AnalysisTask, AnalysisReports,
-    HistoryItem, PaginatedResponse
+    HistoryItem, PaginatedResponse, TaskProgress
 )
 
 router = APIRouter()
@@ -363,6 +363,131 @@ async def stop_analysis_task(task_id: str):
             error=ErrorDetail(
                 code="INTERNAL_ERROR",
                 message=f"取消分析任务失败: {str(e)}"
+            ),
+            timestamp=datetime.now().isoformat()
+        )
+
+
+@router.get("/tasks")
+async def get_analysis_tasks(
+    page: int = Query(1, description="页码，从 1 开始（默认: 1）"),
+    limit: int = Query(20, description="每页数量（默认: 20，最大: 100）"),
+    ticker: Optional[str] = Query(None, description="按股票代码筛选（可选）"),
+    status: Optional[str] = Query(None, description="按状态筛选，可选值：pending, running, success, failed, cancelled（可选）"),
+    date_from: Optional[str] = Query(None, description="开始日期，格式 YYYY-MM-DD（可选）"),
+    date_to: Optional[str] = Query(None, description="结束日期，格式 YYYY-MM-DD（可选）")
+):
+    """
+    获取所有分析任务列表，支持筛选和分页（包括待处理、运行中、已完成等所有状态的任务）
+
+    - **page**: 页码，从 1 开始（默认: 1）
+    - **limit**: 每页数量（默认: 20，最大: 100）
+    - **ticker**: 按股票代码筛选（可选）
+    - **status**: 按状态筛选，可选值：pending, running, success, failed, cancelled（可选）
+    - **date_from**: 开始日期，格式 YYYY-MM-DD（可选）
+    - **date_to**: 结束日期，格式 YYYY-MM-DD（可选）
+    """
+    try:
+        # 验证参数
+        if page < 1:
+            return ErrorResponse(
+                error=ErrorDetail(
+                    code="INVALID_REQUEST",
+                    message="页码必须大于等于1"
+                ),
+                timestamp=datetime.now().isoformat()
+            )
+
+        if limit < 1 or limit > 100:
+            return ErrorResponse(
+                error=ErrorDetail(
+                    code="INVALID_REQUEST",
+                    message="每页数量必须在1-100之间"
+                ),
+                timestamp=datetime.now().isoformat()
+            )
+
+        # 验证日期格式
+        if date_from:
+            try:
+                datetime.strptime(date_from, "%Y-%m-%d")
+            except ValueError:
+                return ErrorResponse(
+                    error=ErrorDetail(
+                        code="INVALID_REQUEST",
+                        message="开始日期格式错误，应为 YYYY-MM-DD"
+                    ),
+                    timestamp=datetime.now().isoformat()
+                )
+
+        if date_to:
+            try:
+                datetime.strptime(date_to, "%Y-%m-%d")
+            except ValueError:
+                return ErrorResponse(
+                    error=ErrorDetail(
+                        code="INVALID_REQUEST",
+                        message="结束日期格式错误，应为 YYYY-MM-DD"
+                    ),
+                    timestamp=datetime.now().isoformat()
+                )
+
+        # 验证状态值
+        if status:
+            valid_statuses = ["pending", "running", "success", "failed", "cancelled"]
+            if status not in valid_statuses:
+                return ErrorResponse(
+                    error=ErrorDetail(
+                        code="INVALID_REQUEST",
+                        message=f"无效的状态值: {status}，有效值为: {', '.join(valid_statuses)}"
+                    ),
+                    timestamp=datetime.now().isoformat()
+                )
+
+        # 计算偏移量
+        offset = (page - 1) * limit
+
+        # 获取任务列表
+        tasks_data = analysis_service.get_all_tasks(
+            symbol=ticker,
+            status=status,
+            date_from=date_from,
+            date_to=date_to,
+            limit=limit,
+            offset=offset
+        )
+
+        # 构造分页信息
+        total_pages = (tasks_data["total"] + limit - 1) // limit
+        pagination = {
+            "page": page,
+            "limit": limit,
+            "total": tasks_data["total"],
+            "total_pages": total_pages
+        }
+
+        paginated_response = PaginatedResponse[AnalysisTask](
+            items=tasks_data["items"],
+            pagination=pagination
+        )
+
+        return SuccessResponse(
+            data=paginated_response,
+            message="任务列表获取成功"
+        )
+    except ValueError as e:
+        return ErrorResponse(
+            error=ErrorDetail(
+                code="INVALID_REQUEST",
+                message=str(e)
+            ),
+            timestamp=datetime.now().isoformat()
+        )
+    except Exception as e:
+        return ErrorResponse(
+            error=ErrorDetail(
+                code="INTERNAL_ERROR",
+                message=f"获取分析任务列表失败: {str(e)}"
             ),
             timestamp=datetime.now().isoformat()
         )

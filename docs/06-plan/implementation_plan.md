@@ -140,6 +140,7 @@ backend/
    - [ ] `/api/v1/analysis/stop/{task_id}` - 暂停分析任务
    - [ ] `/api/v1/analysis/status/{task_id}` - 查询分析状态
    - [ ] `/api/v1/analysis/result/{task_id}` - 获取分析结果
+   - [ ] `/api/v1/analysis/tasks` - 获取所有任务列表
    - [ ] `/api/v1/analysis/history` - 分析历史记录
 
 **验证**：提交分析任务并获取结果

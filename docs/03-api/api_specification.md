@@ -360,6 +360,69 @@ interface PaginatedResponse<T> {
 }
 ```
 
+#### 3.1.5 获取任务列表
+
+**接口**: `GET /analysis/tasks`
+
+**描述**: 获取所有分析任务列表，支持筛选和分页（包括待处理、运行中、已完成等所有状态的任务）
+
+**查询参数**:
+- `page`: 页码，从 1 开始（默认: 1）
+- `limit`: 每页数量（默认: 20，最大: 100）
+- `ticker`: 按股票代码筛选（可选）
+- `status`: 按状态筛选，可选值：pending, running, success, failed, cancelled（可选）
+- `date_from`: 开始日期，格式 YYYY-MM-DD（可选）
+- `date_to`: 结束日期，格式 YYYY-MM-DD（可选）
+
+**响应** (200 OK):
+```typescript
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "task_id": "task_123456789",
+        "config": {
+          "ticker": "AAPL",
+          "date": "2025-12-15",
+          "analysts": ["market", "social", "news", "fundamentals"],
+          "research_depth": 3
+        },
+        "status": "running",
+        "created_at": "2025-12-15T10:00:00Z",
+        "updated_at": "2025-12-15T10:05:00Z",
+        "started_at": "2025-12-15T10:00:05Z",
+        "progress": {
+          "stage": "research_team",
+          "progress": 0.45,
+          "current_agent": "Bull Researcher",
+          "agent_status": {
+            "Market Analyst": "completed",
+            "Social Analyst": "completed",
+            "News Analyst": "completed",
+            "Fundamentals Analyst": "completed",
+            "Bull Researcher": "in_progress",
+            "Bear Researcher": "pending",
+            "Research Manager": "pending",
+            "Trader": "pending",
+            "Risky Analyst": "pending",
+            "Neutral Analyst": "pending",
+            "Safe Analyst": "pending",
+            "Portfolio Manager": "pending"
+          }
+        }
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 20,
+      "total": 100,
+      "total_pages": 5
+    }
+  }
+}
+```
+
 ### 3.2 历史记录
 
 #### 3.2.1 获取历史记录列表

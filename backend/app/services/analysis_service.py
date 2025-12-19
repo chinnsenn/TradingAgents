@@ -284,6 +284,157 @@ class AnalysisService:
             # 关闭数据库会话
             db.close()
 
+    def get_all_tasks(
+        self,
+        symbol: Optional[str] = None,
+        status: Optional[str] = None,
+        date_from: Optional[str] = None,
+        date_to: Optional[str] = None,
+        limit: int = 20,
+        offset: int = 0
+    ) -> Dict[str, Any]:
+        """
+        获取所有分析任务列表，支持筛选和分页
+
+        Args:
+            symbol: 股票代码筛选（可选）
+            status: 状态筛选（可选）- API规范值: pending, running, success, failed, cancelled
+            date_from: 开始日期筛选，格式 YYYY-MM-DD（可选）
+            date_to: 结束日期筛选，格式 YYYY-MM-DD（可选）
+            limit: 每页数量限制
+            offset: 偏移量
+
+        Returns:
+            包含任务列表和总数的字典
+        """
+        from datetime import datetime, date
+        from sqlalchemy import and_
+
+        # 创建数据库会话
+        db = SessionLocal()
+
+        try:
+            # 从数据库查询所有分析任务
+            query = db.query(AnalysisTask).order_by(AnalysisTask.created_at.desc())
+
+            # 应用股票代码筛选
+            if symbol:
+                query = query.filter(AnalysisTask.symbol == symbol)
+
+            # 应用状态筛选（需要映射API规范值到内部枚举值）
+            if status:
+                # 映射API规范状态到内部枚举值
+                status_mapping = {
+                    "pending": AnalysisStatus.PENDING,
+                    "running": AnalysisStatus.PROCESSING,
+                    "success": AnalysisStatus.COMPLETED,
+                    "failed": AnalysisStatus.FAILED,
+                    "cancelled": AnalysisStatus.CANCELLED
+                }
+                if status in status_mapping:
+                    internal_status = status_mapping[status]
+                    query = query.filter(AnalysisTask.status == internal_status)
+                else:
+                    raise ValueError(f"无效的状态值: {status}")
+
+            # 应用日期范围筛选
+            if date_from:
+                from datetime import datetime
+                date_from_obj = datetime.strptime(date_from, "%Y-%m-%d")
+                query = query.filter(AnalysisTask.created_at >= date_from_obj)
+
+            if date_to:
+                from datetime import datetime
+                from datetime import datetime as dt_module
+                date_to_obj = dt_module.strptime(date_to, "%Y-%m-%d")
+                # 包含整个日期，直到当天的23:59:59
+                from datetime import time
+                date_to_obj = datetime.combine(date_to_obj.date(), time.max)
+                query = query.filter(AnalysisTask.created_at <= date_to_obj)
+
+            # 获取总数量（应用相同的筛选条件）
+            total_query = db.query(AnalysisTask)
+            if symbol:
+                total_query = total_query.filter(AnalysisTask.symbol == symbol)
+            if status:
+                if status in status_mapping:
+                    internal_status = status_mapping[status]
+                    total_query = total_query.filter(AnalysisTask.status == internal_status)
+            if date_from:
+                total_query = total_query.filter(AnalysisTask.created_at >= date_from_obj)
+            if date_to:
+                total_query = total_query.filter(AnalysisTask.created_at <= date_to_obj)
+            total = total_query.count()
+
+            # 应用分页
+            tasks = query.offset(offset).limit(limit).all()
+
+            # 转换任务为API规范格式
+            from app.schemas.response import AnalysisTask as AnalysisTaskSchema, AnalysisConfig, TaskProgress
+            task_list = []
+            for task in tasks:
+                # 提取请求参数中的配置信息
+                request_params = task.request_params or {}
+
+                # 为符合API规范，使用默认的分析师列表和研究深度
+                # 在实际应用中，这些应该从request_params中获取
+                analysts = request_params.get('analysts', ['market', 'social', 'news', 'fundamentals'])
+                research_depth = request_params.get('research_depth', 3)
+
+                # 映射内部状态到API规范状态
+                reverse_status_mapping = {
+                    AnalysisStatus.PENDING: "pending",
+                    AnalysisStatus.PROCESSING: "running",
+                    AnalysisStatus.COMPLETED: "success",
+                    AnalysisStatus.FAILED: "failed",
+                    AnalysisStatus.CANCELLED: "cancelled"
+                }
+                api_status = reverse_status_mapping.get(task.status, task.status.value if hasattr(task.status, 'value') else task.status)
+
+                # 构造配置对象
+                config = AnalysisConfig(
+                    ticker=task.symbol,
+                    date=task.created_at.strftime("%Y-%m-%d") if task.created_at else "",
+                    analysts=analysts,
+                    research_depth=research_depth
+                )
+
+                # 构造进度对象（如果存在进度信息）
+                progress_obj = None
+                if task.progress or task.current_step:
+                    # 这里可以根据需要添加更详细的进度信息
+                    progress_obj = TaskProgress(
+                        stage=task.current_step or "",
+                        progress=task.progress / 100.0 if task.progress else 0.0,
+                        current_agent="",
+                        agent_status={}
+                    )
+
+                # 构造任务对象
+                task_schema = AnalysisTaskSchema(
+                    task_id=task.task_id,
+                    config=config,
+                    status=api_status,
+                    created_at=task.created_at.isoformat() if task.created_at else "",
+                    updated_at=task.updated_at.isoformat() if task.updated_at else "",
+                    started_at=task.started_at.isoformat() if task.started_at else "",
+                    completed_at=task.completed_at.isoformat() if task.completed_at else "",
+                    progress=progress_obj
+                )
+
+                task_list.append(task_schema)
+
+            return {
+                "total": total,
+                "items": task_list
+            }
+
+        except Exception as e:
+            raise Exception(f"获取分析任务列表失败: {str(e)}")
+        finally:
+            # 关闭数据库会话
+            db.close()
+
     def cancel_analysis_task(self, task_id: str) -> bool:
         """
         取消分析任务
