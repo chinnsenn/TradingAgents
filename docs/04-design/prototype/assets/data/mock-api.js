@@ -789,7 +789,31 @@ After comprehensive analysis by all teams, the decision is to **MAINTAIN HOLD** 
 `
 };
 
-/* ========== Mock Analysis Tasks ========== */
+/* ========== Mock Task Queue ========== */
+function generateMockQueue(count = 3) {
+  const queue = [];
+  const statuses = ['running', 'pending', 'pending'];
+  const tickers = ['AAPL', 'MSFT', 'GOOGL', 'TSLA', 'NVDA', 'AMZN'];
+
+  for (let i = 0; i < count; i++) {
+    const ticker = tickers[Math.floor(Math.random() * tickers.length)];
+    const status = statuses[i] || 'pending';
+    const createdAt = new Date(Date.now() - i * 60000); // i minutes ago
+
+    queue.push({
+      task_id: `task_${Date.now()}_${i}_${Math.random().toString(36).substr(2, 5)}`,
+      ticker: ticker,
+      status: status,
+      progress: status === 'running' ? Math.floor(Math.random() * 80) + 10 : 0,
+      created_at: createdAt.toISOString(),
+      estimated_wait: status === 'pending' ? i * 5 : 0, // minutes
+      date: createdAt.toISOString().split('T')[0]
+    });
+  }
+
+  return queue;
+}
+
 function generateMockTask(id, overrides = {}) {
   const baseDate = new Date();
   const daysAgo = Math.floor(Math.random() * 7);
@@ -1162,6 +1186,68 @@ const mockAPI = {
   getRecentAnalyses: async (limit = 6) => {
     await new Promise(resolve => setTimeout(resolve, 200));
     return generateMockHistory(limit);
+  },
+
+  /**
+   * Get task queue
+   */
+  getTaskQueue: async () => {
+    await new Promise(resolve => setTimeout(resolve, 300));
+    return generateMockQueue(3);
+  },
+
+  /**
+   * Add task to queue
+   */
+  addTaskToQueue: async (taskConfig) => {
+    await new Promise(resolve => setTimeout(resolve, 500));
+
+    const newTask = {
+      task_id: `task_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      ticker: taskConfig.ticker,
+      status: 'pending',
+      progress: 0,
+      created_at: new Date().toISOString(),
+      estimated_wait: 5, // default 5 minutes
+      date: new Date().toISOString().split('T')[0]
+    };
+
+    return {
+      success: true,
+      task: newTask,
+      message: 'Task added to queue successfully'
+    };
+  },
+
+  /**
+   * Update task status in queue
+   */
+  updateTaskInQueue: async (taskId, updates) => {
+    await new Promise(resolve => setTimeout(resolve, 200));
+    return {
+      success: true,
+      task_id: taskId,
+      updates,
+      message: 'Task updated successfully'
+    };
+  },
+
+  /**
+   * Get queue statistics
+   */
+  getQueueStats: async () => {
+    await new Promise(resolve => setTimeout(resolve, 200));
+
+    const queue = generateMockQueue(5);
+    const stats = {
+      total: queue.length,
+      running: queue.filter(t => t.status === 'running').length,
+      pending: queue.filter(t => t.status === 'pending').length,
+      completed: queue.filter(t => t.status === 'completed').length,
+      failed: queue.filter(t => t.status === 'failed').length
+    };
+
+    return stats;
   }
 };
 
@@ -1211,6 +1297,7 @@ if (typeof window !== 'undefined') {
   window.generateMockTask = generateMockTask;
   window.generateMockHistory = generateMockHistory;
   window.generateMockRunningTask = generateMockRunningTask;
+  window.generateMockQueue = generateMockQueue;
   window.formatCurrency = formatCurrency;
   window.formatShares = formatShares;
   window.getStatusColor = getStatusColor;

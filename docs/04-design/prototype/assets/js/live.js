@@ -14,6 +14,10 @@ let currentProgress = {
   agent_status: {}
 };
 
+// Task Queue Management
+let taskQueue = [];
+let currentQueueIndex = 0;
+
 const stages = [
   { name: 'analyst_team', displayName: '数据收集', agents: 4 },
   { name: 'research_team', displayName: '投资辩论', agents: 3 },
@@ -403,11 +407,291 @@ function stopAnalysis() {
   }
 }
 
+/* ========== Task Queue Management ========== */
+
+/**
+ * Initialize task queue
+ */
+function initializeTaskQueue() {
+  // Load initial queue from MockAPI
+  loadTaskQueue();
+
+  // Set up periodic queue updates
+  setInterval(updateTaskQueue, 5000);
+
+  // Set up queue toggle for mobile
+  setupQueueToggle();
+}
+
+/**
+ * Load task queue from MockAPI
+ */
+function loadTaskQueue() {
+  if (typeof MockAPI !== 'undefined' && MockAPI.getTaskQueue) {
+    MockAPI.getTaskQueue().then(queue => {
+      taskQueue = queue;
+      currentQueueIndex = 0;
+      renderTaskQueue();
+      updateQueueCount();
+    });
+  } else {
+    // Fallback to generate mock queue
+    generateMockQueue();
+  }
+}
+
+/**
+ * Generate mock task queue
+ */
+function generateMockQueue() {
+  const statuses = ['running', 'pending', 'pending'];
+  const tickers = ['AAPL', 'MSFT', 'GOOGL'];
+
+  taskQueue = tickers.map((ticker, index) => ({
+    task_id: `task_${Date.now()}_${index}`,
+    ticker: ticker,
+    status: index === 0 ? 'running' : 'pending',
+    progress: index === 0 ? Math.floor(Math.random() * 100) : 0,
+    created_at: new Date(Date.now() - index * 60000).toISOString(),
+    estimated_wait: index === 0 ? 0 : (index * 5) // minutes
+  }));
+
+  currentQueueIndex = 0;
+  renderTaskQueue();
+  updateQueueCount();
+}
+
+/**
+ * Render task queue in the UI
+ */
+function renderTaskQueue() {
+  const queueList = document.getElementById('task-queue-list');
+  if (!queueList) return;
+
+  if (taskQueue.length === 0) {
+    queueList.innerHTML = `
+      <div class="empty-queue-message" style="text-align: center; padding: var(--spacing-xl); color: var(--text-tertiary); width: 100%;">
+        <div style="font-size: 2rem; margin-bottom: var(--spacing-sm);">📋</div>
+        <p style="color: var(--text-tertiary);">暂无队列任务</p>
+      </div>
+    `;
+    return;
+  }
+
+  queueList.innerHTML = taskQueue.map((task, index) => {
+    const isActive = index === currentQueueIndex;
+    const statusClass = `status-${task.status}`;
+    const statusLabel = getStatusLabel(task.status);
+
+    return `
+      <div class="task-queue-item ${statusClass} ${isActive ? 'active' : ''}"
+           data-task-id="${task.task_id}"
+           data-index="${index}"
+           onclick="switchToTask('${task.task_id}', ${index})">
+        <div class="task-queue-item-header">
+          <span class="task-queue-item-ticker">${task.ticker}</span>
+          <div class="task-queue-item-status">
+            <span class="status-badge ${statusClass}">${statusLabel}</span>
+          </div>
+        </div>
+        <div class="task-queue-item-meta">
+          <div class="task-queue-item-time">创建于 ${formatTaskTime(task.created_at)}</div>
+          ${task.status === 'pending' && task.estimated_wait > 0
+            ? `<div class="task-queue-item-wait">预计等待: ${task.estimated_wait} 分钟</div>`
+            : ''}
+        </div>
+        ${task.status === 'running' && task.progress > 0
+          ? `<div class="task-queue-progress">
+               <div class="task-queue-progress-bar" style="width: ${task.progress}%"></div>
+             </div>`
+          : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+/**
+ * Switch to a different task in the queue
+ */
+function switchToTask(taskId, index) {
+  if (index === currentQueueIndex) return;
+
+  // Update current index
+  currentQueueIndex = index;
+  currentTaskId = taskId;
+
+  // Re-render queue with new active state
+  renderTaskQueue();
+
+  // Update task info
+  updateTaskInfo();
+
+  // Close WebSocket connection if exists
+  if (wsConnection) {
+    wsConnection.close();
+  }
+
+  // Reconnect to the new task
+  connectToAnalysis();
+
+  // Add log entry
+  addLog('system', 'system', `切换到任务: ${taskId}`);
+
+  // Close mobile queue if open
+  closeMobileQueue();
+}
+
+/**
+ * Update queue count badge
+ */
+function updateQueueCount() {
+  const countEl = document.getElementById('queue-count');
+  if (!countEl) return;
+
+  const runningCount = taskQueue.filter(t => t.status === 'running').length;
+  const pendingCount = taskQueue.filter(t => t.status === 'pending').length;
+  const totalCount = runningCount + pendingCount;
+
+  const oldCount = parseInt(countEl.textContent) || 0;
+  countEl.textContent = totalCount;
+
+  // Animate count change
+  if (totalCount !== oldCount) {
+    countEl.classList.add('updated');
+    setTimeout(() => countEl.classList.remove('updated'), 600);
+  }
+}
+
+/**
+ * Update task in queue
+ */
+function updateTaskInQueue(taskId, updates) {
+  const taskIndex = taskQueue.findIndex(t => t.task_id === taskId);
+  if (taskIndex !== -1) {
+    taskQueue[taskIndex] = { ...taskQueue[taskIndex], ...updates };
+
+    // If current task completed, switch to next running task
+    if (taskId === currentTaskId && updates.status === 'completed') {
+      const nextRunningIndex = taskQueue.findIndex((t, i) =>
+        i > taskIndex && t.status === 'running'
+      );
+
+      if (nextRunningIndex !== -1) {
+        setTimeout(() => {
+          switchToTask(taskQueue[nextRunningIndex].task_id, nextRunningIndex);
+        }, 2000);
+      }
+    }
+
+    renderTaskQueue();
+    updateQueueCount();
+  }
+}
+
+/**
+ * Add new task to queue
+ */
+function addTaskToQueue(task) {
+  taskQueue.unshift(task);
+  renderTaskQueue();
+  updateQueueCount();
+
+  // If this is the first task, switch to it
+  if (taskQueue.length === 1) {
+    switchToTask(task.task_id, 0);
+  }
+}
+
+/**
+ * Format task creation time
+ */
+function formatTaskTime(isoString) {
+  const date = new Date(isoString);
+  const now = new Date();
+  const diffMs = now - date;
+  const diffMins = Math.floor(diffMs / 60000);
+
+  if (diffMins < 1) return '刚刚';
+  if (diffMins < 60) return `${diffMins} 分钟前`;
+
+  const diffHours = Math.floor(diffMins / 60);
+  if (diffHours < 24) return `${diffHours} 小时前`;
+
+  return date.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
+}
+
+/**
+ * Set up mobile queue toggle
+ */
+function setupQueueToggle() {
+  // Add queue toggle button to navbar for mobile
+  const navbar = document.querySelector('.navbar-nav');
+  if (navbar && window.innerWidth <= 1024) {
+    const toggleBtn = document.createElement('button');
+    toggleBtn.className = 'btn btn-sm btn-secondary';
+    toggleBtn.style.cssText = 'margin-left: var(--spacing-md);';
+    toggleBtn.innerHTML = '📋 队列';
+    toggleBtn.onclick = toggleMobileQueue;
+
+    const li = document.createElement('li');
+    li.appendChild(toggleBtn);
+    navbar.appendChild(li);
+  }
+}
+
+/**
+ * Toggle mobile queue panel
+ */
+function toggleMobileQueue() {
+  const queueContainer = document.querySelector('.queue-container');
+  const overlay = document.querySelector('.queue-overlay');
+
+  if (queueContainer.classList.contains('open')) {
+    closeMobileQueue();
+  } else {
+    queueContainer.classList.add('open');
+    if (overlay) overlay.classList.add('active');
+  }
+}
+
+/**
+ * Close mobile queue panel
+ */
+function closeMobileQueue() {
+  const queueContainer = document.querySelector('.queue-container');
+  const overlay = document.querySelector('.queue-overlay');
+
+  if (queueContainer) queueContainer.classList.remove('open');
+  if (overlay) overlay.classList.remove('active');
+}
+
+/**
+ * Update task queue periodically
+ */
+function updateTaskQueue() {
+  // Simulate queue updates
+  if (Math.random() < 0.3) { // 30% chance of update
+    const randomTask = taskQueue[Math.floor(Math.random() * taskQueue.length)];
+    if (randomTask && randomTask.status === 'pending') {
+      randomTask.progress = Math.min(100, randomTask.progress + Math.random() * 10);
+      if (randomTask.progress >= 100) {
+        randomTask.status = 'completed';
+      }
+      renderTaskQueue();
+      updateQueueCount();
+    }
+  }
+}
+
 /* ========== Initialize when page loads ========== */
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initializeLiveView);
+  document.addEventListener('DOMContentLoaded', () => {
+    initializeLiveView();
+    initializeTaskQueue();
+  });
 } else {
   initializeLiveView();
+  initializeTaskQueue();
 }
 
 /* ========== Cleanup on page unload ========== */

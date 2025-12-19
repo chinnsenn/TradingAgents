@@ -37,15 +37,42 @@
   <!-- Main Content -->
   <main class="main-content">
     <div class="container">
-      <!-- Page Header with Task Info -->
-      <div class="glass-card" style="padding: var(--spacing-xl); margin-bottom: var(--spacing-lg);">
-        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--spacing-lg);">
-          <div style="flex: 1; min-width: 250px;">
-            <div style="display: flex; align-items: center; gap: var(--spacing-md); margin-bottom: var(--spacing-md);">
-              <h1 style="font-size: 1.75rem; font-weight: 700; font-family: var(--font-mono);" id="task-ticker">SPY</h1>
-              <span class="status-badge status-running" id="task-status">Running</span>
+      <!-- Task Queue - 横向滚动 -->
+      <div class="glass-card queue-container" style="padding: var(--spacing-lg); margin-bottom: var(--spacing-lg);">
+        <div style="display: flex; align-items: center; gap: var(--spacing-md); margin-bottom: var(--spacing-md);">
+          <h2 style="font-size: 1rem; font-weight: 600; white-space: nowrap;">任务队列</h2>
+          <span class="queue-count" id="queue-count" style="background: var(--glass-light); padding: var(--spacing-xs) var(--spacing-sm); border-radius: 9999px; font-size: 0.75rem; font-weight: 600; color: var(--text-secondary);">0</span>
+        </div>
+        <div id="task-queue-list" class="task-queue-list task-queue-horizontal">
+          <!-- Queue items will be populated by JavaScript -->
+          <div class="empty-queue-message" style="text-align: center; padding: var(--spacing-xl); color: var(--text-tertiary); width: 100%;">
+            <div style="font-size: 2rem; margin-bottom: var(--spacing-sm);">📋</div>
+            <p style="color: var(--text-tertiary);">暂无队列任务</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Content Grid - Two Column Layout -->
+      <div style="display: grid; grid-template-columns: 0.8fr 1.7fr; gap: var(--spacing-lg); margin-bottom: var(--spacing-lg);" class="main-grid">
+        <!-- Left Column: Task Info + Stepper -->
+        <div class="glass-card" style="padding: var(--spacing-xl);">
+          <!-- Task Info Section -->
+          <div style="margin-bottom: var(--spacing-xl); padding-bottom: var(--spacing-xl); border-bottom: 1px solid var(--glass-border);">
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--spacing-md); margin-bottom: var(--spacing-md);">
+              <div style="display: flex; align-items: center; gap: var(--spacing-md);">
+                <h1 style="font-size: 1.5rem; font-weight: 700; font-family: var(--font-mono);" id="task-ticker">SPY</h1>
+                <span class="status-badge status-running" id="task-status">Running</span>
+              </div>
+              <div style="display: flex; gap: var(--spacing-sm);">
+                <button class="btn btn-sm btn-secondary" onclick="pauseAnalysis()" title="暂停">
+                  <span>⏸️</span>
+                </button>
+                <button class="btn btn-sm btn-danger" onclick="stopAnalysis()" title="停止">
+                  <span>⏹️</span>
+                </button>
+              </div>
             </div>
-            <div style="display: flex; gap: var(--spacing-lg); flex-wrap: wrap;">
+            <div style="display: flex; gap: var(--spacing-lg); flex-wrap: wrap; margin-bottom: var(--spacing-md);">
               <div>
                 <div style="color: var(--text-tertiary); font-size: 0.75rem; margin-bottom: var(--spacing-xs);">日期</div>
                 <div style="color: var(--text-secondary); font-size: 0.875rem;" id="task-date">2025-12-15</div>
@@ -55,41 +82,24 @@
                 <div style="color: var(--text-secondary); font-size: 0.875rem; font-family: var(--font-mono);" id="task-id">task_12345</div>
               </div>
               <div>
-                <div style="color: var(--text-tertiary); font-size: 0.75rem; margin-bottom: var(--spacing-xs);">LLM 提供商</div>
+                <div style="color: var(--text-tertiary); font-size: 0.75rem; margin-bottom: var(--spacing-xs);">LLM</div>
                 <div style="color: var(--text-secondary); font-size: 0.875rem;" id="task-llm">OpenAI</div>
+              </div>
+            </div>
+            <!-- Progress Bar -->
+            <div>
+              <div style="display: flex; justify-content: space-between; margin-bottom: var(--spacing-xs);">
+                <span style="color: var(--text-tertiary); font-size: 0.75rem;">进度</span>
+                <span style="color: var(--brand-primary); font-weight: 600; font-size: 0.75rem;" id="progress-percent">0%</span>
+              </div>
+              <div style="height: 6px; background: var(--glass-light); border-radius: 3px; overflow: hidden;">
+                <div id="progress-bar" style="height: 100%; background: linear-gradient(90deg, var(--brand-primary), var(--brand-secondary)); width: 0%; transition: width 0.5s ease; border-radius: 3px;"></div>
               </div>
             </div>
           </div>
 
-          <div style="display: flex; gap: var(--spacing-md);">
-            <button class="btn btn-secondary" onclick="pauseAnalysis()">
-              <span>⏸️</span>
-              暂停
-            </button>
-            <button class="btn btn-danger" onclick="stopAnalysis()">
-              <span>⏹️</span>
-              停止
-            </button>
-          </div>
-        </div>
-
-        <!-- Overall Progress Bar -->
-        <div style="margin-top: var(--spacing-xl);">
-          <div style="display: flex; justify-content: space-between; margin-bottom: var(--spacing-sm);">
-            <span style="color: var(--text-secondary); font-size: 0.875rem;">整体进度</span>
-            <span style="color: var(--brand-primary); font-weight: 600; font-size: 0.875rem;" id="progress-percent">0%</span>
-          </div>
-          <div style="height: 8px; background: var(--glass-light); border-radius: 4px; overflow: hidden;">
-            <div id="progress-bar" style="height: 100%; background: linear-gradient(90deg, var(--brand-primary), var(--brand-secondary)); width: 0%; transition: width 0.5s ease; border-radius: 4px;"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Main Content Grid -->
-      <div style="display: grid; grid-template-columns: 1fr 2fr; gap: var(--spacing-lg); margin-bottom: var(--spacing-lg);">
-        <!-- Left Column: Stepper -->
-        <div class="glass-card" style="padding: var(--spacing-xl);">
-          <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: var(--spacing-lg);">分析流程</h2>
+          <!-- Stepper Section -->
+          <h2 style="font-size: 1.125rem; font-weight: 600; margin-bottom: var(--spacing-lg);">分析流程</h2>
           <div class="stepper" id="stepper">
             <!-- Steps will be populated by JavaScript -->
           </div>
