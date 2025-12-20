@@ -36,6 +36,7 @@ docs/04-design/prototype/
 ├── live.html                       # 实时执行视图
 ├── history.html                    # 历史记录
 ├── settings.html                   # 系统设置
+├── test_components.html            # 组件测试页面
 ├── assets/
 │   ├── css/
 │   │   └── main.css               # 全局样式 + Glassmorphism 组件
@@ -77,6 +78,7 @@ docs/04-design/prototype/
 - **Live View** (`live.html`): 实时监控分析进度
 - **History** (`history.html`): 查看历史分析记录
 - **Settings** (`settings.html`): 系统配置和 LLM 设置
+- **Test Components** (`test_components.html`): 组件样式测试页面
 
 ## 🎯 功能特性
 
@@ -101,12 +103,15 @@ docs/04-design/prototype/
 - 实时日志控制台
 - 6 个报告标签页（市场、情绪、新闻、基本面、投资计划、最终决策）
 - 整体进度条显示
+- 任务队列管理（多任务横向滚动展示）
+- 任务切换与状态跟踪
 
 **特色**:
 - 模拟 WebSocket 实时更新
 - 脉冲动画表示活跃状态
 - 颜色编码的日志级别
 - 自动滚动日志控制台
+- 暂停/停止分析控制按钮
 
 ### 3. 历史记录 (History)
 
@@ -115,12 +120,15 @@ docs/04-design/prototype/
 - 历史任务表格展示
 - 分页导航
 - 报告详情模态框
+- 任务详情模态框（配置信息、执行时间、错误信息等）
 - 报告内容查看与复制
+- 导出 CSV 功能
 
 **交互**:
 - 点击行查看详情
 - 标签页切换查看不同报告
 - 筛选条件实时应用
+- 下载完整报告
 
 ### 4. 系统设置 (Settings)
 
@@ -136,6 +144,25 @@ docs/04-design/prototype/
 - 研究深度默认值
 - 主题和语言
 - 预算限制和超时设置
+
+### 5. 组件测试 (Test Components)
+
+**功能**:
+- 排版系统测试（H1-H3、段落、链接）
+- 按钮变体展示（Primary/Secondary/Success/Danger/尺寸变体）
+- 表单元素测试（输入框/选择器/文本域/复选框/单选按钮）
+- 范围滑块测试（带数值实时显示）
+- 状态徽章展示（Pending/Running/Completed/Error）
+- 表格数据展示测试
+- 步骤器状态演示
+- 日志控制台模拟
+- 标签页切换交互
+- 加载动画效果
+
+**用途**:
+- 开发时验证组件样式一致性
+- 测试 Glassmorphism 效果在不同元素上的表现
+- 快速检查响应式布局
 
 ## 🔧 技术实现
 
@@ -187,14 +214,27 @@ class MockWebSocket {
   // 模拟 5 个分析阶段
   // 每阶段 3-8 秒
   // 实时发送进度、日志、报告更新
+  // 支持事件类型: PROGRESS, LOG, REPORT, COMPLETE, ERROR, HEARTBEAT
 }
 ```
 
+### JavaScript 模块说明
+
+| 文件 | 功能 | 核心类/函数 |
+|------|------|-------------|
+| `main.js` | 全局逻辑 | `AppState`(状态管理)、`Router`(路由)、`ThemeManager`(主题)、Toast/Modal 工具函数 |
+| `dashboard.js` | 仪表盘 | 表单提交处理、最近分析加载、卡片渲染 |
+| `live.js` | 实时视图 | WebSocket 连接、进度更新、日志管理、任务队列 |
+| `history.js` | 历史记录 | 过滤/分页/排序、报告模态框、CSV 导出 |
+| `settings.js` | 系统设置 | 配置加载/保存、API 密钥管理、连接测试 |
+
 ### 响应式设计
 
-- **移动端** (< 768px): 单列布局
+- **移动端** (< 480px): 紧凑布局，标题字号缩小
+- **小屏** (480px - 768px): 单列布局
 - **平板** (768px - 1024px): 双列布局
-- **桌面** (> 1024px): 三列布局
+- **桌面** (1024px - 1200px): 三列布局，队列侧边抽屉
+- **大屏** (> 1200px): 完整布局，队列容器宽度限制
 
 ### 模拟数据
 
