@@ -607,9 +607,9 @@ results/                  # 分析结果目录
 └─────────────────────────────────────────────────────────────┘
 ```
 
-### 5.3 核心组件
+### 4.3 核心组件
 
-#### 5.3.1 配置适配器 (LLMConfigAdapter)
+#### 4.3.1 配置适配器 (LLMConfigAdapter)
 
 **职责**：将 Web 界面配置转换为 tradingagents 兼容格式
 
@@ -629,7 +629,7 @@ results/                  # 分析结果目录
 | OpenRouter | https://openrouter.ai/api/v1 | OPENROUTER_API_KEY | llama-4-scout:free | deepseek-v3:free |
 | Ollama | http://localhost:11434/v1 | 无需密钥 | llama3.1 | qwen3 |
 
-#### 5.3.2 Web 配置管理器
+#### 4.3.2 Web 配置管理器
 
 **职责**：用户配置的安全存储和管理
 
@@ -638,7 +638,7 @@ results/                  # 分析结果目录
 - **热更新**：支持配置实时更新，无需重启服务
 - **预算控制**：分析前检查预算余额，发送预警
 
-#### 5.3.3 与 tradingagents 集成
+#### 4.3.3 与 tradingagents 集成
 
 **集成方式**：通过 `config` 参数传递配置
 
@@ -665,7 +665,7 @@ async def start_analysis(request: AnalysisRequest):
     return {"task_id": task_id}
 ```
 
-### 5.4 成本追踪机制
+### 4.4 成本追踪机制
 
 **数据采集**：通过拦截 LLM API 调用记录使用量
 
@@ -686,7 +686,7 @@ async def start_analysis(request: AnalysisRequest):
 - 超出软限制发送预警
 - 超出硬限制阻止新分析
 
-### 5.5 关键优势
+### 4.5 关键优势
 
 1. **零侵入性**：完全遵循"不修改源代码"约束
 2. **可扩展性**：新增提供商只需在适配器中注册
