@@ -1,0 +1,147 @@
+import { useState } from 'react'
+import Link from 'next/link'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { HistoryRecord } from '@/types/analysis'
+import { formatDateTime } from '@/lib/utils'
+import {
+  CheckCircle,
+  XCircle,
+  TrendingUp,
+  ChevronDown,
+  ChevronUp,
+  FileText,
+  Eye,
+} from 'lucide-react'
+import { cn } from '@/lib/utils'
+
+interface HistoryCardProps {
+  record: HistoryRecord
+}
+
+export function HistoryCard({ record }: HistoryCardProps) {
+  const [expanded, setExpanded] = useState(false)
+
+  const getStatusIcon = () => {
+    return record.status === 'success' ? (
+      <CheckCircle className="h-4 w-4 text-green-400" />
+    ) : (
+      <XCircle className="h-4 w-4 text-red-400" />
+    )
+  }
+
+  const getStatusText = () => {
+    return record.status === 'success' ? '成功' : '失败'
+  }
+
+  const getStatusColor = () => {
+    return record.status === 'success' ? 'success' : 'error'
+  }
+
+  const getAnalystsText = (analysts: string[]) => {
+    const analystMap: Record<string, string> = {
+      market: '市场',
+      social: '社交',
+      news: '新闻',
+      fundamentals: '基本面',
+    }
+    return analysts.map(a => analystMap[a] || a).join(', ')
+  }
+
+  const hasReports = record.reports && Object.keys(record.reports).length > 0
+
+  return (
+    <Card className="glass-card hover-card transition-all duration-200">
+      <CardHeader className="pb-3">
+        <div className="flex items-start justify-between">
+          <div className="flex items-center space-x-3">
+            <div className="p-2 rounded-lg bg-blue-500/10">
+              <TrendingUp className="h-5 w-5 text-blue-400" />
+            </div>
+            <div>
+              <CardTitle className="text-xl font-bold">{record.ticker}</CardTitle>
+              <p className="text-sm text-white/60 mt-1">
+                {formatDateTime(new Date(record.created_at))}
+              </p>
+            </div>
+          </div>
+          <Badge variant={getStatusColor() as any} className="flex items-center space-x-1">
+            {getStatusIcon()}
+            <span>{getStatusText()}</span>
+          </Badge>
+        </div>
+      </CardHeader>
+
+      <CardContent className="space-y-4">
+        {/* 任务ID */}
+        <div className="text-xs text-white/50 font-mono">
+          任务ID: {record.task_id}
+        </div>
+
+        {/* 摘要 */}
+        <div className="space-y-2">
+          <h4 className="text-sm font-medium text-white/80">分析摘要</h4>
+          <p className={cn(
+            'text-sm text-white/70',
+            !expanded && 'line-clamp-2'
+          )}>
+            {record.summary}
+          </p>
+          {record.summary.length > 100 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setExpanded(!expanded)}
+              className="h-auto p-0 text-blue-400 hover:text-blue-300"
+            >
+              {expanded ? (
+                <>
+                  收起 <ChevronUp className="h-3 w-3 ml-1" />
+                </>
+              ) : (
+                <>
+                  展开 <ChevronDown className="h-3 w-3 ml-1" />
+                </>
+              )}
+            </Button>
+          )}
+        </div>
+
+        {/* 分析师信息 */}
+        <div className="flex items-center space-x-2 text-sm">
+          <span className="text-white/60">分析师:</span>
+          <span className="text-white">{getAnalystsText(record.analysts)}</span>
+        </div>
+
+        {/* 研究深度 */}
+        <div className="flex items-center space-x-2 text-sm">
+          <span className="text-white/60">研究深度:</span>
+          <span className="text-white">{record.research_depth} 级</span>
+        </div>
+
+        {/* 分析日期 */}
+        <div className="flex items-center space-x-2 text-sm">
+          <span className="text-white/60">分析日期:</span>
+          <span className="text-white">{formatDateTime(new Date(record.date))}</span>
+        </div>
+
+        {/* 报告链接 */}
+        {hasReports && (
+          <div className="pt-2 border-t border-white/10">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-2 text-sm text-white/70">
+                <FileText className="h-4 w-4" />
+                <span>已生成分析报告</span>
+              </div>
+              <Button variant="outline" size="sm" className="h-8">
+                <Eye className="h-3 w-3 mr-1" />
+                查看
+              </Button>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
