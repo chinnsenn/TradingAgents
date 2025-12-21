@@ -291,57 +291,26 @@ for chunk in ta.graph.stream(state, **args):
 - `broadcast(task_id, message)` - 广播消息
 - `send_to_user(user_id, message)` - 发送消息给特定用户
 
-**WebSocket 消息格式**：
+**WebSocket 消息契约**：
 
-```typescript
-// 统一消息包装
-interface WSMessage {
-  type: "progress" | "log" | "report" | "complete" | "error";
-  timestamp: string;      // ISO 8601
-  task_id: string;
-  payload: ProgressPayload | LogPayload | ReportPayload | CompletePayload | ErrorPayload;
-}
+| 消息类型 | 触发时机 | 关键字段 | 前端响应 |
+|---------|---------|---------|---------|
+| progress | 阶段切换 | stage, progress, current_agent, agent_status | 更新进度条和步骤器 |
+| log | Agent 思考/调用 | level, agent, content, tool_call | 追加日志控制台 |
+| report | 报告生成 | section, content, is_partial | 更新报告标签页 |
+| complete | 分析完成 | final_decision, summary | 显示完成状态 |
+| error | 异常发生 | code, message, recoverable | 显示错误提示 |
 
-// 进度更新
-interface ProgressPayload {
-  stage: "analyst_team" | "research_team" | "trading_team" | "risk_management" | "portfolio_management";
-  progress: number;       // 0.0 - 1.0
-  current_agent: string;  // 当前执行的 agent 名称（完整名称，如"Market Analyst"）
-  agent_status: Record<string, "pending" | "in_progress" | "completed" | "failed">;  // 12个agent的完整列表
-}
+**消息结构**：
+- 所有消息必须包含：timestamp (ISO 8601), task_id
+- 消息类型：progress, log, report, complete, error
+- 进度范围：0.0 - 1.0
+- 阶段状态：analyst_team, research_team, trading_team, risk_management, portfolio_management
 
-// 日志流
-interface LogPayload {
-  level: "reasoning" | "tool_call" | "system";
-  agent: string;
-  content: string;
-  tool_call?: {           // 仅 level="tool_call" 时存在
-    name: string;
-    args: Record<string, any>;
-  };
-}
-
-// 报告预览
-interface ReportPayload {
-  section: "market_report" | "sentiment_report" | "news_report" | "fundamentals_report"
-         | "investment_plan" | "trader_investment_plan" | "final_trade_decision";
-  content: string;        // Markdown 格式
-  is_partial: boolean;    // 是否为增量更新
-}
-
-// 完成
-interface CompletePayload {
-  final_decision: string;
-  summary: string;
-}
-
-// 错误
-interface ErrorPayload {
-  code: string;
-  message: string;
-  recoverable: boolean;
-}
-```
+**实现要求**：
+- 前端应实现消息幂等处理
+- 断线重连后应请求增量同步
+- 日志流应支持颜色编码和自动滚动
 
 #### 3.1.5 分析管理器 (`backend/analysis_manager.py`)
 
@@ -353,120 +322,71 @@ interface ErrorPayload {
 
 ### 3.2 前端组件
 
-#### 3.2.1 页面组件 (Next.js App Router)
+#### 3.2.1 页面组件架构 (Next.js App Router)
 
-```
-frontend/src/app/
-├── (main)/                       # 路由组：共享布局，不影响 URL
-│   ├── dashboard/
-│   │   ├── page.tsx              # /dashboard 仪表盘 (SSG)
-│   │   └── loading.tsx
-│   ├── live/
-│   │   └── [taskId]/             # 动态路由：匹配任意 taskId
-│   │       ├── page.tsx          # /live/{taskId} 实时执行视图 (SSR+CSR)
-│   │       └── loading.tsx
-│   ├── history/
-│   │   ├── page.tsx              # /history 历史记录 (SSR)
-│   │   └── loading.tsx
-│   ├── settings/
-│   │   ├── page.tsx              # /settings 系统设置 (CSR)
-│   │   └── loading.tsx
-│   └── layout.tsx                # 共享布局（侧边栏、导航）
-├── api/                          # Next.js API 路由 (可选)
-│   ├── analysis/
-│   │   ├── route.ts
-│   │   └── [taskId]/
-│   │       └── route.ts
-│   └── config/
-│       └── route.ts
-├── globals.css                   # 全局样式
-├── layout.tsx                    # 根布局
-├── loading.tsx                   # 全局加载页
-└── error.tsx                     # 全局错误页
-```
+**目录结构分层**：
 
-**路由约定说明**：
-- `(main)` 路由组：用于组织代码和共享布局，不会出现在 URL 路径中
-- `[taskId]` 动态路由：方括号内的名称作为参数名，匹配任意值
+| 层级 | 目录 | 职责 | 渲染模式 |
+|-----|------|------|---------|
+| 路由层 | app/ | Next.js App Router 页面路由 | SSG/SSR/CSR |
+| 页面组 | (main)/ | 共享布局路由组 | - |
+| 页面组件 | {page}/page.tsx | 页面入口组件 | 根据业务需求 |
+| API 路由 | app/api/ | 可选的 API 路由 | Serverless |
+| 样式层 | globals.css | 全局样式 | - |
+| 布局层 | layout.tsx | 页面布局 | - |
 
-#### 3.2.2 通用组件
+**核心页面**：
+- `/dashboard` - 仪表盘（SSG）
+- `/live/{taskId}` - 实时执行视图（SSR+CSR）
+- `/history` - 历史记录（SSR）
+- `/settings` - 系统设置（CSR）
 
-```
-frontend/src/components/
-├── ui/                       # shadcn/ui 基础组件
-│   ├── button.tsx
-│   ├── card.tsx
-│   ├── input.tsx
-│   ├── select.tsx
-│   ├── tabs.tsx
-│   └── toast.tsx
-├── layout/                   # 布局组件
-│   ├── Navbar.tsx
-│   ├── Sidebar.tsx
-│   ├── Footer.tsx
-│   └── ThemeToggle.tsx
-├── dashboard/
-│   ├── ConfigForm.tsx
-│   ├── StartButton.tsx
-│   ├── RecentAnalyses.tsx
-│   ├── AnalysisCard.tsx
-│   └── QueuePanel.tsx
-├── live/
-│   ├── ProgressStepper.tsx
-│   ├── AgentStatus.tsx
-│   ├── LogConsole.tsx
-│   ├── ReportPreview.tsx
-│   ├── ReportTabs.tsx
-│   ├── ProgressBar.tsx
-│   └── WebSocketClient.tsx
-├── history/
-│   ├── HistoryList.tsx
-│   ├── HistoryDetail.tsx
-│   ├── TaskTable.tsx
-│   ├── TaskFilters.tsx
-│   └── ReportModal.tsx
-└── settings/
-    ├── ApiKeyForm.tsx
-    ├── ConfigForm.tsx
-    ├── LLMConfig.tsx
-    ├── APIKeys.tsx
-    └── ConnectionTest.tsx
-```
+**路由设计约束**：
+- 路由组 `(main)` 用于组织代码和共享布局，不影响 URL 路径
+- 动态路由 `[taskId]` 用于匹配任意任务 ID
+- 页面级别代码分割，按需加载
+- 支持嵌套布局和并行路由
 
-#### 3.2.3 服务层与状态管理
+#### 3.2.2 组件分层架构
 
-```
-frontend/src/
-├── lib/                      # 核心库
-│   ├── api/
-│   │   ├── client.ts             # TanStack Query 客户端 (使用 native fetch)
-│   │   ├── queries.ts            # React Query 配置和查询键
-│   │   ├── mutations.ts          # 突变操作定义
-│   │   └── types.ts              # API 类型定义
-│   ├── websocket/                # WebSocket 管理
-│   │   ├── manager.ts            # 连接管理器
-│   │   ├── handlers.ts           # 消息处理器
-│   │   └── types.ts              # WebSocket 类型定义
-│   ├── utils/
-│   │   ├── cn.ts                 # className 合并工具
-│   │   ├── formatters.ts         # 数据格式化
-│   │   ├── validators.ts         # Zod 验证器
-│   │   └── constants.ts          # 常量定义
-│   └── config/
-│       ├── llm.ts                # LLM 提供商配置
-│       └── theme.ts              # 主题配置
-├── hooks/                    # 自定义 React Hooks
-│   ├── useWebSocket.ts           # WebSocket 连接管理
-│   ├── useAnalysis.ts            # 分析任务逻辑 (基于 React Query)
-│   ├── useLocalStorage.ts        # 本地存储
-│   ├── useDebounce.ts            # 防抖
-│   └── useTheme.ts               # 主题切换
-└── types/                    # TypeScript 类型定义
-    ├── analysis.ts
-    ├── agent.ts
-    ├── report.ts
-    └── api.ts
-```
+**组件层次结构**：
+
+| 层级 | 目录 | 职责 | 组件数量 |
+|-----|------|------|---------|
+| 基础层 | components/ui/ | shadcn/ui 原子组件 | 10-15 |
+| 布局层 | components/layout/ | 页面框架与导航 | 4-6 |
+| 业务层 | components/dashboard/ | 仪表盘业务组件 | 5-6 |
+| 业务层 | components/live/ | 实时视图业务组件 | 7-8 |
+| 业务层 | components/history/ | 历史记录业务组件 | 5-6 |
+| 业务层 | components/settings/ | 设置页面业务组件 | 5-6 |
+
+**设计约束**：
+- 组件遵循单一职责原则
+- 基础层禁止包含业务逻辑
+- 业务层组件通过 props 接收数据
+- 跨层通信使用明确的数据流
+
+#### 3.2.3 服务层架构
+
+**服务分层设计**：
+
+| 层级 | 目录 | 职责 | 关键技术 |
+|-----|------|------|---------|
+| API 层 | lib/api/ | HTTP 客户端、数据获取 | TanStack Query |
+| 实时层 | lib/websocket/ | WebSocket 连接管理 | 原生 WebSocket |
+| 工具层 | lib/utils/ | 通用工具函数 | 纯函数 |
+| 配置层 | lib/config/ | 系统配置管理 | 环境变量 |
+| Hooks 层 | hooks/ | 自定义 React Hooks | React Hooks |
+| 类型层 | types/ | TypeScript 类型定义 | TypeScript |
+
+**状态管理设计**：
+
+| 状态类型 | 管理方案 | 更新机制 |
+|---------|---------|---------|
+| 服务端状态 | TanStack Query | 缓存 + 失效 + 重新获取 |
+| 表单状态 | React Hook Form | 受控表单 + 验证 |
+| 组件状态 | useState/useReducer | 本地状态提升 |
+| 实时状态 | WebSocket Hook | 事件驱动更新 |
 
 #### 3.2.4 状态管理架构设计
 
@@ -482,62 +402,40 @@ frontend/src/
 - **HTTP 客户端**：使用 TanStack Query 内置的 fetch
 
 **查询键设计**：
-```typescript
-// lib/api/queries.ts
-export const queryKeys = {
-  analyses: {
-    all: ['analyses'] as const,
-    lists: () => [...queryKeys.analyses.all, 'list'] as const,
-    list: (filters: AnalysisFilters) =>
-      [...queryKeys.analyses.lists(), filters] as const,
-    detail: (taskId: string) =>
-      [...queryKeys.analyses.all, 'detail', taskId] as const,
-    recent: () => [...queryKeys.analyses.all, 'recent'] as const,
-  },
-  settings: {
-    all: ['settings'] as const,
-    llm: () => [...queryKeys.settings.all, 'llm'] as const,
-    system: () => [...queryKeys.settings.all, 'system'] as const,
-  },
-} as const;
-```
 
-**WebSocket + React Query 集成**：
-```typescript
-// hooks/useWebSocket.ts
-export function useWebSocket(taskId?: string) {
-  const queryClient = useQueryClient();
+| 类别 | 键名 | 结构 | 用途 |
+|-----|------|------|------|
+| analyses | all | ['analyses'] | 根键 |
+| analyses | lists | [...all, 'list'] | 列表查询 |
+| analyses | list | [...lists(), filters] | 带筛选的列表 |
+| analyses | detail | [...all, 'detail', taskId] | 任务详情 |
+| analyses | recent | [...all, 'recent'] | 最近分析 |
+| settings | all | ['settings'] | 根键 |
+| settings | llm | [...all, 'llm'] | LLM 配置 |
+| settings | system | [...all, 'system'] | 系统配置 |
 
-  useEffect(() => {
-    if (!taskId) return;
+**WebSocket 与 Query 集成**：
 
-    const ws = connect(taskId);
-
-    // 进度更新
-    ws.on('progress', (data) => {
-      queryClient.setQueryData(
-        queryKeys.analyses.detail(taskId),
-        (old) => old ? { ...old, progress: data.progress } : old
-      );
-    });
-
-    // 分析完成，刷新相关查询
-    ws.on('complete', () => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.analyses.recent()
-      });
-    });
-
-    return () => disconnect(taskId);
-  }, [taskId, queryClient]);
-}
-```
+| 事件类型 | 处理逻辑 | 查询更新 |
+|---------|---------|---------|
+| progress | 增量更新进度 | setQueryData 更新详情 |
+| complete | 任务完成 | invalidateQueries 刷新列表 |
+| error | 异常发生 | 设置错误状态 |
+| log | 日志流 | 追加到本地状态 |
 
 **状态管理分层**：
-- **服务端状态** → TanStack Query (queries + mutations)
-- **表单状态** → React Hook Form (useForm)
-- **组件本地状态** → React useState/useReducer
-- **WebSocket 状态** → useWebSocket Hook
+
+| 状态类型 | 管理方案 | 更新机制 |
+|---------|---------|---------|
+| 服务端状态 | TanStack Query | 缓存 + 失效 + 重新获取 |
+| 表单状态 | React Hook Form | 受控表单 + 验证 |
+| 组件本地状态 | useState/useReducer | 本地状态提升 |
+| 实时状态 | WebSocket Hook | 事件驱动更新 |
+
+**集成约束**：
+- WebSocket 消息应触发相关查询的失效
+- 乐观更新配合 WebSocket 确认
+- 断线重连后请求增量同步
 
 ### 3.3 Next.js 特有功能
 
@@ -552,125 +450,60 @@ export function useWebSocket(taskId?: string) {
 | History | SSR | SEO 友好，列表页可缓存 |
 | Settings | CSR | 私有页面，动态交互频繁 |
 
-**实现示例**：
-```typescript
-// frontend/src/app/(main)/dashboard/page.tsx
-export const revalidate = 300; // 5分钟重新生成
-
-export default async function DashboardPage() {
-  // 服务端获取数据
-  const recentAnalyses = await getRecentAnalyses();
-
-  return (
-    <div>
-      <h1>启动新分析</h1>
-      <RecentAnalyses analyses={recentAnalyses} />
-    </div>
-  );
-}
-
-// frontend/src/app/(main)/live/[taskId]/page.tsx
-export default function LiveViewPage({ params }: { params: { taskId: string } }) {
-  // 客户端渲染，WebSocket 连接
-  return <LiveView taskId={params.taskId} />;
-}
-```
+**实现约束**：
+- SSG 页面需设置 revalidate 时间（如 300 秒）
+- SSR 页面在服务端获取数据，客户端 hydration
+- CSR 页面完全在客户端渲染，适合交互频繁的场景
 
 #### 3.3.2 性能优化特性
 
-**1. 图片优化**：
-```typescript
-// 自动 WebP 转换、懒加载、响应式
-import Image from 'next/image';
+**优化策略清单**：
 
-<Image
-  src="/logo.png"
-  alt="TradingAgents"
-  width={200}
-  height={60}
-  priority={true}
-  placeholder="blur"
-/>
-```
+| 优化类型 | 技术方案 | 效果 |
+|---------|---------|-----|
+| 图片优化 | Next.js Image 组件 | WebP 转换、懒加载、响应式 |
+| 字体优化 | next/font/google | 本地化字体、减少请求 |
+| 代码分割 | dynamic import | 按需加载、减少初始 bundle |
+| 缓存策略 | revalidate + SWR | 数据新鲜度与性能平衡 |
+| Bundle 分析 | webpack-bundle-analyzer | 可视化包大小分析 |
 
-**2. 字体优化**：
-```typescript
-// 自动字体优化，无需外部请求
-import { Inter } from 'next/font/google';
-
-const inter = Inter({ subsets: ['latin'] });
-
-export default function RootLayout({ children }) {
-  return (
-    <html lang="zh-CN">
-      <body className={inter.className}>{children}</body>
-    </html>
-  );
-}
-```
-
-**3. 代码分割与懒加载**：
-```typescript
-// 自动代码分割
-import dynamic from 'next/dynamic';
-
-const LiveView = dynamic(
-  () => import('@/components/live/LiveView'),
-  {
-    loading: () => <LoadingSkeleton />,
-    ssr: false,
-  }
-);
-```
+**实现约束**：
+- 图片必须指定 width/height 或 fill 模式
+- 字体使用 next/font 进行优化，避免外部请求
+- 大型组件使用 dynamic 导入，实现代码分割
+- 设置合理的 revalidate 时间，平衡性能和数据新鲜度
 
 #### 3.3.3 API 路由 (可选)
 
 如果需要前后端一体化，可以使用 Next.js API 路由：
 
-```typescript
-// frontend/src/app/api/analysis/route.ts
-import { NextRequest, NextResponse } from 'next/server';
-import { startAnalysis } from '@/lib/api/endpoints';
+**适用场景**：
+- 简单的 CRUD 操作
+- 表单提交处理
+- 与第三方服务集成
+- Serverless 函数部署
 
-export async function POST(request: NextRequest) {
-  try {
-    const body = await request.json();
-    const result = await startAnalysis(body);
-    return NextResponse.json(result);
-  } catch (error) {
-    return NextResponse.json(
-      { error: 'Failed to start analysis' },
-      { status: 500 }
-    );
-  }
-}
-```
+**实现约束**：
+- 使用 NextRequest/NextResponse 处理请求
+- 错误处理返回标准 HTTP 状态码
+- 避免在 API 路由中包含业务逻辑
+- 生产环境考虑独立后端服务
 
 #### 3.3.4 中间件 (Middleware)
 
-**认证中间件示例**：
-```typescript
-// frontend/src/middleware.ts
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
+**认证中间件设计**：
 
-export function middleware(request: NextRequest) {
-  // 检查特定路径的认证
-  if (request.nextUrl.pathname.startsWith('/settings')) {
-    const token = request.cookies.get('auth_token');
+| 路径 | 认证策略 | 重定向 |
+|-----|---------|--------|
+| /settings/* | 检查 auth_token | /login |
+| /api/admin/* | 检查管理员权限 | /403 |
+| /live/* | 检查任务访问权限 | /dashboard |
 
-    if (!token) {
-      return NextResponse.redirect(new URL('/login', request.url));
-    }
-  }
-
-  return NextResponse.next();
-}
-
-export const config = {
-  matcher: ['/settings/:path*'],
-};
-```
+**实现约束**：
+- 中间件仅做权限检查，不包含业务逻辑
+- 使用 config.matcher 精确匹配路径
+- 重定向使用绝对路径
+- 敏感操作需要双重验证
 
 ### 3.4 数据存储
 
@@ -722,7 +555,7 @@ system_config -> {
 }
 ```
 
-#### 3.3.2 文件系统
+#### 3.4.2 文件系统
 
 ```
 results/                  # 分析结果目录
@@ -751,7 +584,7 @@ results/                  # 分析结果目录
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                        前端 (React + Vite)                      │
+│                   前端 (Next.js + TypeScript)                   │
 │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐    │
 │  │ 仪表盘配置  │  │ 实时执行视图 │  │  历史记录   │  │  系统设置   │    │
 │  └──────────┘  └──────────┘  └──────────┘  └──────────┘    │
@@ -774,9 +607,9 @@ results/                  # 分析结果目录
 └─────────────────────────────────────────────────────────────┘
 ```
 
-### 4.3 核心组件
+### 5.3 核心组件
 
-#### 4.3.1 配置适配器 (LLMConfigAdapter)
+#### 5.3.1 配置适配器 (LLMConfigAdapter)
 
 **职责**：将 Web 界面配置转换为 tradingagents 兼容格式
 
@@ -796,7 +629,7 @@ results/                  # 分析结果目录
 | OpenRouter | https://openrouter.ai/api/v1 | OPENROUTER_API_KEY | llama-4-scout:free | deepseek-v3:free |
 | Ollama | http://localhost:11434/v1 | 无需密钥 | llama3.1 | qwen3 |
 
-#### 4.3.2 Web 配置管理器
+#### 5.3.2 Web 配置管理器
 
 **职责**：用户配置的安全存储和管理
 
@@ -805,7 +638,7 @@ results/                  # 分析结果目录
 - **热更新**：支持配置实时更新，无需重启服务
 - **预算控制**：分析前检查预算余额，发送预警
 
-#### 4.3.3 与 tradingagents 集成
+#### 5.3.3 与 tradingagents 集成
 
 **集成方式**：通过 `config` 参数传递配置
 
@@ -832,7 +665,7 @@ async def start_analysis(request: AnalysisRequest):
     return {"task_id": task_id}
 ```
 
-### 4.4 成本追踪机制
+### 5.4 成本追踪机制
 
 **数据采集**：通过拦截 LLM API 调用记录使用量
 
@@ -853,7 +686,7 @@ async def start_analysis(request: AnalysisRequest):
 - 超出软限制发送预警
 - 超出硬限制阻止新分析
 
-### 4.5 关键优势
+### 5.5 关键优势
 
 1. **零侵入性**：完全遵循"不修改源代码"约束
 2. **可扩展性**：新增提供商只需在适配器中注册
@@ -862,7 +695,7 @@ async def start_analysis(request: AnalysisRequest):
 
 ## 5. 关键设计决策
 
-### 4.1 为什么不使用 TradingAgentsGraph.propagate()？
+### 5.1 为什么不使用 TradingAgentsGraph.propagate()？
 
 **问题**：该方法是同步阻塞调用，无法实现实时日志流。
 
@@ -881,7 +714,7 @@ for chunk in ta.graph.stream(state, **args):
     process_chunk(chunk)
 ```
 
-### 4.2 为什么选择 Celery 而不是直接使用 asyncio？
+### 5.2 为什么选择 Celery 而不是直接使用 asyncio？
 
 **原因**：
 - **分布式**：支持多进程/多机器部署
@@ -890,7 +723,7 @@ for chunk in ta.graph.stream(state, **args):
 - **持久化**：任务状态自动持久化到 Redis
 - **扩展性**：易于水平扩展 worker 数量
 
-### 4.3 WebSocket 消息广播策略
+### 5.3 WebSocket 消息广播策略
 
 **问题**：Celery Worker 和 FastAPI 不在同一进程，如何通信？
 
@@ -909,7 +742,7 @@ for message in pubsub.listen():
         websocket_manager.broadcast(task_id, event)
 ```
 
-### 4.4 任务状态管理
+### 5.4 任务状态管理
 
 **状态机**：
 
@@ -926,9 +759,9 @@ PENDING -> STARTED -> PROGRESS -> SUCCESS
             REVOKED (手动停止)
 ```
 
-## 5. 数据流设计
+## 6. 数据流设计
 
-### 5.1 分析任务数据流
+### 6.1 分析任务数据流
 
 ```
 1. 用户在 Dashboard 配置参数
@@ -954,7 +787,7 @@ PENDING -> STARTED -> PROGRESS -> SUCCESS
 11. 任务完成，保存结果到文件系统
 ```
 
-### 5.2 实时通信数据流
+### 6.2 实时通信数据流
 
 ```
 ┌─────────────┐         ┌──────────────┐         ┌─────────────┐
@@ -967,9 +800,9 @@ PENDING -> STARTED -> PROGRESS -> SUCCESS
 └─────────────┘         └──────────────┘         └─────────────┘
 ```
 
-## 6. 安全设计
+## 7. 安全设计
 
-### 6.1 API 密钥管理
+### 7.1 API 密钥管理
 
 - **多提供商支持**：支持 5 个 LLM 提供商的 API 密钥管理
   - OpenAI: OPENAI_API_KEY
@@ -983,28 +816,28 @@ PENDING -> STARTED -> PROGRESS -> SUCCESS
 - **验证**：后端实时验证密钥有效性，支持连接测试
 - **轮换**：支持密钥定期轮换和更新
 
-### 6.2 输入验证
+### 7.2 输入验证
 
 - **前端**：使用 TypeScript 进行初步验证
 - **后端**：使用 Pydantic 进行严格验证
 - **防 XSS**：对用户输入进行转义
 - **防注入**：参数化查询（无直接 SQL）
 
-### 6.3 WebSocket 安全
+### 7.3 WebSocket 安全
 
 - **认证**：可选的 Token 认证
 - **超时**：连接超时自动断开
 
-## 7. 性能优化
+## 8. 性能优化
 
-### 7.1 后端优化
+### 8.1 后端优化
 
 - **异步**：FastAPI + Uvicorn 全异步处理
 - **连接池**：Redis 连接池复用
 - **缓存**：热点数据缓存到 Redis
 - **压缩**：响应体 Gzip 压缩
 
-### 7.2 前端优化 (Next.js)
+### 8.2 前端优化 (Next.js)
 
 - **服务端渲染 (SSR/SSG/ISR)**：
   - Dashboard 页面 SSG，预渲染静态内容
@@ -1035,7 +868,7 @@ PENDING -> STARTED -> PROGRESS -> SUCCESS
   - React DevTools Profiler
   - Lighthouse CI 自动化检测
 
-### 7.3 实时通信优化
+### 8.3 实时通信优化
 
 - **增量更新**：只发送变更部分
 - **批量发送**：合并多条日志后批量发送
@@ -1043,9 +876,9 @@ PENDING -> STARTED -> PROGRESS -> SUCCESS
 - **重连机制**：WebSocket 断线自动重连
 - **消息队列**：避免 UI 渲染阻塞
 
-## 8. 监控和日志
+## 9. 监控和日志
 
-### 8.1 应用监控
+### 9.1 应用监控
 
 - **Prometheus**：指标收集
 - **Grafana**：可视化监控面板
@@ -1054,30 +887,30 @@ PENDING -> STARTED -> PROGRESS -> SUCCESS
   - `/ready` - 就绪状态检查
   - `/metrics` - Prometheus 指标
 
-### 8.2 日志管理
+### 9.2 日志管理
 
 - **结构化日志**：JSON 格式日志
 - **日志级别**：DEBUG, INFO, WARNING, ERROR
 - **日志轮转**：按大小和日期轮转
 - **集中化**：ELK Stack (可选)
 
-## 9. 扩展性考虑
+## 10. 扩展性考虑
 
-### 9.1 水平扩展
+### 10.1 水平扩展
 
 - **前端**：CDN 静态资源分发
 - **后端**：多实例部署 + 负载均衡
 - **Celery Worker**：动态调整 Worker 数量
 - **Redis**：Redis Cluster (未来)
 
-### 9.2 功能扩展
+### 10.2 功能扩展
 
 - **数据库支持**：PostgreSQL 存储历史数据
 - **微服务拆分**：按功能拆分为独立服务
 
-## 10. 部署架构
+## 11. 部署架构
 
-### 10.1 开发环境
+### 11.1 开发环境
 
 ```
 本地开发
@@ -1092,9 +925,9 @@ PENDING -> STARTED -> PROGRESS -> SUCCESS
 └── 调试：React DevTools
 ```
 
-### 10.2 生产环境
+### 11.2 生产环境
 
-#### 10.2.1 Vercel 部署 (推荐)
+#### 11.2.1 Vercel 部署 (推荐)
 
 **优势**：
 - ✅ Next.js 原生支持，零配置
@@ -1112,7 +945,7 @@ PENDING -> STARTED -> PROGRESS -> SUCCESS
 4. 获得 .vercel.app 域名
 ```
 
-#### 10.2.2 Docker 部署
+#### 11.2.2 Docker 部署
 
 ```
 Docker Compose 编排
@@ -1146,7 +979,7 @@ EXPOSE 3000
 CMD ["node", "server.js"]
 ```
 
-#### 10.2.3 传统服务器部署
+#### 11.2.3 传统服务器部署
 
 ```
 Nginx 反向代理
@@ -1161,7 +994,7 @@ Nginx 反向代理
 └── SSL 证书自动续期 (Let's Encrypt)
 ```
 
-### 10.3 CI/CD 流水线
+### 11.3 CI/CD 流水线
 
 ```yaml
 # .github/workflows/deploy.yml
