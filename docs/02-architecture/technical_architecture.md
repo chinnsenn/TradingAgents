@@ -16,14 +16,16 @@ TradingAgents Web Interface 采用前后端分离的微服务架构，通过 Web
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                        前端 (React + Vite)                      │
+│                    前端 (Next.js + TypeScript)                │
 │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐    │
 │  │ Dashboard │  │  Live View │  │  History │  │  Settings │    │
+│  │  (SSG)   │  │ (SSR+CSR)│  │ (SSR)    │  │  (CSR)   │    │
 │  └──────────┘  └──────────┘  └──────────┘  └──────────┘    │
 │           │           │           │           │             │
 │           └───────────┼───────────┼───────────┘             │
 │                       │           │                         │
 │                   WebSocket (实时双向通信)                       │
+│                   (native WebSocket)              │
 └───────────────────────┼───────────┼─────────────────────────┘
                         │           │
             ┌───────────┘           └────────────┐
@@ -80,15 +82,22 @@ TradingAgents Web Interface 采用前后端分离的微服务架构，通过 Web
 
 | 组件 | 技术选择 | 版本要求 | 用途 |
 |------|----------|----------|------|
-| 构建工具 | Vite | >= 7.0.0 | 前端构建和开发服务器 |
-| 前端框架 | React | >= 19.0.0 | UI 框架 |
-| 语言 | TypeScript | >= 5.0 | 类型安全 |
-| UI 框架 | Tailwind CSS v4 | 最新版 | 原子化 CSS |
-| UI 组件库 | shadcn/ui | 最新版 | 高质量组件 |
-| 路由 | React Router | 最新版 | 前端路由 |
-| HTTP 客户端 | Fetch API / axios | 最新版 | API 调用 |
+| 核心框架 | Next.js | >= 16.1.0 | 全栈 React 框架 (SSR/SSG/ISR) |
+| 前端框架 | React | >= 19.2.0 | UI 框架 |
+| 语言 | TypeScript | >= 5.9.2 | 类型安全 |
+| 样式框架 | Tailwind CSS | >= 4.0.0 | 原子化 CSS |
+| UI 组件库 | shadcn/ui + Radix UI | 最新版 | 无样式组件库 + 原子化样式 |
+| 状态管理 | TanStack Query | >= 5.17.0 | 服务端状态 + 本地缓存 |
+| 表单处理 | React Hook Form | >= 7.49.0 | 高性能表单库 |
+| 表单验证 | Zod | >= 3.22.0 | TypeScript 优先的验证库 |
+| 路由 | Next.js App Router | 内置 | 文件系统路由 |
+| HTTP 客户端 | native fetch | 内置 | API 调用（使用 TanStack Query 内置） |
 | WebSocket | native WebSocket | 内置 | 实时通信 |
+| 图标库 | Lucide React | >= 0.312.0 | 现代化图标 |
 | Markdown 渲染 | react-markdown | 最新版 | 报告渲染 |
+| 工具函数 | clsx + tailwind-merge | 最新版 | className 合并 |
+| E2E 测试 | Playwright | >= 1.41.0 | 端到端测试 |
+| 代码规范 | ESLint + Prettier | 最新版 | 代码质量和格式化 |
 
 ### 2.3 部署技术栈
 
@@ -344,52 +353,328 @@ interface ErrorPayload {
 
 ### 3.2 前端组件
 
-#### 3.2.1 页面组件
+#### 3.2.1 页面组件 (Next.js App Router)
 
 ```
-src/pages/
-├── Dashboard.tsx          # 仪表盘
-├── LiveExecution.tsx      # 实时执行视图
-├── History.tsx           # 历史记录
-└── Settings.tsx          # 系统设置
+frontend/src/app/
+├── (main)/                       # 路由组：共享布局，不影响 URL
+│   ├── dashboard/
+│   │   ├── page.tsx              # /dashboard 仪表盘 (SSG)
+│   │   └── loading.tsx
+│   ├── live/
+│   │   └── [taskId]/             # 动态路由：匹配任意 taskId
+│   │       ├── page.tsx          # /live/{taskId} 实时执行视图 (SSR+CSR)
+│   │       └── loading.tsx
+│   ├── history/
+│   │   ├── page.tsx              # /history 历史记录 (SSR)
+│   │   └── loading.tsx
+│   ├── settings/
+│   │   ├── page.tsx              # /settings 系统设置 (CSR)
+│   │   └── loading.tsx
+│   └── layout.tsx                # 共享布局（侧边栏、导航）
+├── api/                          # Next.js API 路由 (可选)
+│   ├── analysis/
+│   │   ├── route.ts
+│   │   └── [taskId]/
+│   │       └── route.ts
+│   └── config/
+│       └── route.ts
+├── globals.css                   # 全局样式
+├── layout.tsx                    # 根布局
+├── loading.tsx                   # 全局加载页
+└── error.tsx                     # 全局错误页
 ```
+
+**路由约定说明**：
+- `(main)` 路由组：用于组织代码和共享布局，不会出现在 URL 路径中
+- `[taskId]` 动态路由：方括号内的名称作为参数名，匹配任意值
 
 #### 3.2.2 通用组件
 
 ```
-src/components/
-├── ui/                   # shadcn/ui 基础组件
-├── Layout/              # 布局组件
-│   ├── Header.tsx
+frontend/src/components/
+├── ui/                       # shadcn/ui 基础组件
+│   ├── button.tsx
+│   ├── card.tsx
+│   ├── input.tsx
+│   ├── select.tsx
+│   ├── tabs.tsx
+│   └── toast.tsx
+├── layout/                   # 布局组件
+│   ├── Navbar.tsx
 │   ├── Sidebar.tsx
-│   └── Footer.tsx
-├── Dashboard/
+│   ├── Footer.tsx
+│   └── ThemeToggle.tsx
+├── dashboard/
 │   ├── ConfigForm.tsx
-│   └── StartButton.tsx
-├── LiveExecution/
+│   ├── StartButton.tsx
+│   ├── RecentAnalyses.tsx
+│   ├── AnalysisCard.tsx
+│   └── QueuePanel.tsx
+├── live/
 │   ├── ProgressStepper.tsx
+│   ├── AgentStatus.tsx
 │   ├── LogConsole.tsx
-│   └── ReportPreview.tsx
-├── History/
+│   ├── ReportPreview.tsx
+│   ├── ReportTabs.tsx
+│   ├── ProgressBar.tsx
+│   └── WebSocketClient.tsx
+├── history/
 │   ├── HistoryList.tsx
-│   └── HistoryDetail.tsx
-└── Settings/
+│   ├── HistoryDetail.tsx
+│   ├── TaskTable.tsx
+│   ├── TaskFilters.tsx
+│   └── ReportModal.tsx
+└── settings/
     ├── ApiKeyForm.tsx
-    └── ConfigForm.tsx
+    ├── ConfigForm.tsx
+    ├── LLMConfig.tsx
+    ├── APIKeys.tsx
+    └── ConnectionTest.tsx
 ```
 
-#### 3.2.3 服务层
+#### 3.2.3 服务层与状态管理
 
 ```
-src/services/
-├── api.ts               # REST API 客户端
-├── websocket.ts         # WebSocket 客户端
-└── types.ts             # TypeScript 类型定义
+frontend/src/
+├── lib/                      # 核心库
+│   ├── api/
+│   │   ├── client.ts             # TanStack Query 客户端 (使用 native fetch)
+│   │   ├── queries.ts            # React Query 配置和查询键
+│   │   ├── mutations.ts          # 突变操作定义
+│   │   └── types.ts              # API 类型定义
+│   ├── websocket/                # WebSocket 管理
+│   │   ├── manager.ts            # 连接管理器
+│   │   ├── handlers.ts           # 消息处理器
+│   │   └── types.ts              # WebSocket 类型定义
+│   ├── utils/
+│   │   ├── cn.ts                 # className 合并工具
+│   │   ├── formatters.ts         # 数据格式化
+│   │   ├── validators.ts         # Zod 验证器
+│   │   └── constants.ts          # 常量定义
+│   └── config/
+│       ├── llm.ts                # LLM 提供商配置
+│       └── theme.ts              # 主题配置
+├── hooks/                    # 自定义 React Hooks
+│   ├── useWebSocket.ts           # WebSocket 连接管理
+│   ├── useAnalysis.ts            # 分析任务逻辑 (基于 React Query)
+│   ├── useLocalStorage.ts        # 本地存储
+│   ├── useDebounce.ts            # 防抖
+│   └── useTheme.ts               # 主题切换
+└── types/                    # TypeScript 类型定义
+    ├── analysis.ts
+    ├── agent.ts
+    ├── report.ts
+    └── api.ts
 ```
 
-### 3.3 数据存储
+#### 3.2.4 状态管理架构设计
 
-#### 3.3.1 Redis 数据结构
+**设计原则**：采用简化状态管理策略，仅使用 TanStack Query 作为统一状态管理方案，避免多状态管理库的冗余和复杂度。
+
+**核心决策**：
+- 使用 React Hook Form 处理表单状态，React 内置 useState 处理组件本地状态
+- **TanStack Query 职责**：
+  - 服务端状态（分析历史、设置、任务状态）
+  - 数据缓存和同步
+  - 乐观更新
+  - 错误处理和重试
+- **HTTP 客户端**：使用 TanStack Query 内置的 fetch
+
+**查询键设计**：
+```typescript
+// lib/api/queries.ts
+export const queryKeys = {
+  analyses: {
+    all: ['analyses'] as const,
+    lists: () => [...queryKeys.analyses.all, 'list'] as const,
+    list: (filters: AnalysisFilters) =>
+      [...queryKeys.analyses.lists(), filters] as const,
+    detail: (taskId: string) =>
+      [...queryKeys.analyses.all, 'detail', taskId] as const,
+    recent: () => [...queryKeys.analyses.all, 'recent'] as const,
+  },
+  settings: {
+    all: ['settings'] as const,
+    llm: () => [...queryKeys.settings.all, 'llm'] as const,
+    system: () => [...queryKeys.settings.all, 'system'] as const,
+  },
+} as const;
+```
+
+**WebSocket + React Query 集成**：
+```typescript
+// hooks/useWebSocket.ts
+export function useWebSocket(taskId?: string) {
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (!taskId) return;
+
+    const ws = connect(taskId);
+
+    // 进度更新
+    ws.on('progress', (data) => {
+      queryClient.setQueryData(
+        queryKeys.analyses.detail(taskId),
+        (old) => old ? { ...old, progress: data.progress } : old
+      );
+    });
+
+    // 分析完成，刷新相关查询
+    ws.on('complete', () => {
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.analyses.recent()
+      });
+    });
+
+    return () => disconnect(taskId);
+  }, [taskId, queryClient]);
+}
+```
+
+**状态管理分层**：
+- **服务端状态** → TanStack Query (queries + mutations)
+- **表单状态** → React Hook Form (useForm)
+- **组件本地状态** → React useState/useReducer
+- **WebSocket 状态** → useWebSocket Hook
+
+### 3.3 Next.js 特有功能
+
+#### 3.3.1 服务端渲染 (SSR) 策略
+
+**页面级渲染策略**：
+
+| 页面 | 渲染模式 | 原因 |
+|------|----------|------|
+| Dashboard | SSG (Static Site Generation) | 静态内容，预渲染提升性能 |
+| Live View | SSR + CSR (Hydration) | 实时数据，WebSocket 需要客户端 |
+| History | SSR | SEO 友好，列表页可缓存 |
+| Settings | CSR | 私有页面，动态交互频繁 |
+
+**实现示例**：
+```typescript
+// frontend/src/app/(main)/dashboard/page.tsx
+export const revalidate = 300; // 5分钟重新生成
+
+export default async function DashboardPage() {
+  // 服务端获取数据
+  const recentAnalyses = await getRecentAnalyses();
+
+  return (
+    <div>
+      <h1>启动新分析</h1>
+      <RecentAnalyses analyses={recentAnalyses} />
+    </div>
+  );
+}
+
+// frontend/src/app/(main)/live/[taskId]/page.tsx
+export default function LiveViewPage({ params }: { params: { taskId: string } }) {
+  // 客户端渲染，WebSocket 连接
+  return <LiveView taskId={params.taskId} />;
+}
+```
+
+#### 3.3.2 性能优化特性
+
+**1. 图片优化**：
+```typescript
+// 自动 WebP 转换、懒加载、响应式
+import Image from 'next/image';
+
+<Image
+  src="/logo.png"
+  alt="TradingAgents"
+  width={200}
+  height={60}
+  priority={true}
+  placeholder="blur"
+/>
+```
+
+**2. 字体优化**：
+```typescript
+// 自动字体优化，无需外部请求
+import { Inter } from 'next/font/google';
+
+const inter = Inter({ subsets: ['latin'] });
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="zh-CN">
+      <body className={inter.className}>{children}</body>
+    </html>
+  );
+}
+```
+
+**3. 代码分割与懒加载**：
+```typescript
+// 自动代码分割
+import dynamic from 'next/dynamic';
+
+const LiveView = dynamic(
+  () => import('@/components/live/LiveView'),
+  {
+    loading: () => <LoadingSkeleton />,
+    ssr: false,
+  }
+);
+```
+
+#### 3.3.3 API 路由 (可选)
+
+如果需要前后端一体化，可以使用 Next.js API 路由：
+
+```typescript
+// frontend/src/app/api/analysis/route.ts
+import { NextRequest, NextResponse } from 'next/server';
+import { startAnalysis } from '@/lib/api/endpoints';
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const result = await startAnalysis(body);
+    return NextResponse.json(result);
+  } catch (error) {
+    return NextResponse.json(
+      { error: 'Failed to start analysis' },
+      { status: 500 }
+    );
+  }
+}
+```
+
+#### 3.3.4 中间件 (Middleware)
+
+**认证中间件示例**：
+```typescript
+// frontend/src/middleware.ts
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+
+export function middleware(request: NextRequest) {
+  // 检查特定路径的认证
+  if (request.nextUrl.pathname.startsWith('/settings')) {
+    const token = request.cookies.get('auth_token');
+
+    if (!token) {
+      return NextResponse.redirect(new URL('/login', request.url));
+    }
+  }
+
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: ['/settings/:path*'],
+};
+```
+
+### 3.4 数据存储
+
+#### 3.4.1 Redis 数据结构
 
 ```
 # Celery 任务状态
@@ -719,18 +1004,44 @@ PENDING -> STARTED -> PROGRESS -> SUCCESS
 - **缓存**：热点数据缓存到 Redis
 - **压缩**：响应体 Gzip 压缩
 
-### 7.2 前端优化
+### 7.2 前端优化 (Next.js)
 
-- **代码分割**：React.lazy() 路由级别分割
-- **虚拟滚动**：长列表使用虚拟滚动
-- **防抖**：搜索输入防抖处理
-- **缓存**：React Query 缓存 API 响应
+- **服务端渲染 (SSR/SSG/ISR)**：
+  - Dashboard 页面 SSG，预渲染静态内容
+  - History 页面 SSR，SEO 友好
+  - Live View SSR + CSR 混合模式
+  - ISR (增量静态再生) 每 5 分钟更新数据
+
+- **Next.js 自动优化**：
+  - 图片优化：自动 WebP 转换、懒加载、响应式
+  - 字体优化：Google Fonts 本地化
+  - Bundle 分析：自动 Tree-shaking
+  - 代码分割：路由级自动分割
+
+- **React Query 缓存**：
+  - 查询缓存：5 分钟缓存期
+  - 后台重新获取：数据实时性
+  - 乐观更新：即时 UI 反馈
+  - 错误重试：指数退避算法
+
+- **代码分割与懒加载**：
+  - 动态导入：`dynamic(() => import(...))`
+  - 组件级分割：LiveView 等大型组件独立打包
+  - 条件加载：按需加载图表库、Markdown 渲染器
+
+- **性能监控**：
+  - Web Vitals 监控 (LCP, FID, CLS)
+  - 性能 API：`window.performance`
+  - React DevTools Profiler
+  - Lighthouse CI 自动化检测
 
 ### 7.3 实时通信优化
 
 - **增量更新**：只发送变更部分
 - **批量发送**：合并多条日志后批量发送
 - **心跳**：定期发送心跳包保持连接
+- **重连机制**：WebSocket 断线自动重连
+- **消息队列**：避免 UI 渲染阻塞
 
 ## 8. 监控和日志
 
@@ -770,24 +1081,124 @@ PENDING -> STARTED -> PROGRESS -> SUCCESS
 
 ```
 本地开发
-├── 前端：npm run dev (Vite dev server)
+├── 前端：npm run dev (Next.js dev server with HMR)
 ├── 后端：uv run uvicorn
 └── Redis：docker run redis
+
+开发特性
+├── 热更新：修改代码即时反映
+├── TypeScript：实时类型检查
+├── ESLint：代码规范检查
+└── 调试：React DevTools
 ```
 
 ### 10.2 生产环境
+
+#### 10.2.1 Vercel 部署 (推荐)
+
+**优势**：
+- ✅ Next.js 原生支持，零配置
+- ✅ 全球 CDN 加速
+- ✅ 自动 HTTPS
+- ✅ Serverless 函数支持
+- ✅ 预览部署 (Preview Deployment)
+
+**部署流程**：
+```bash
+# 连接 GitHub 仓库
+1. 推送代码到 GitHub
+2. Vercel 自动检测 Next.js 项目
+3. 自动构建和部署
+4. 获得 .vercel.app 域名
+```
+
+#### 10.2.2 Docker 部署
 
 ```
 Docker Compose 编排
 ├── redis (Redis 7)
 ├── backend (FastAPI + Celery Worker)
-└── frontend (Nginx 静态文件服务)
+└── frontend (Next.js Node.js 服务)
 ```
 
-## 11. 版本历史
+**Dockerfile**：
+```dockerfile
+# 前端构建阶段
+FROM node:18-alpine AS builder
+WORKDIR /app/frontend
+COPY frontend/package*.json ./
+RUN npm ci
+COPY frontend/ .
+RUN npm run build
 
-| 版本 | 日期 | 更新内容 |
-|------|------|---------|
-| 1.1.0 | 2025-12-15 | 支持多LLM提供商架构：新增/llm/providers接口、扩展系统配置、支持5个提供商密钥管理 |
-| 1.0.0 | 2025-12-15 | 初始版本：基于OpenAI的微服务架构设计 |
+# 生产运行阶段
+FROM node:18-alpine AS runner
+WORKDIR /app/frontend
+RUN addgroup --system --gid 1001 nodejs
+RUN adduser --system --uid 1001 nextjs
 
+COPY --from=builder /app/frontend/public ./public
+COPY --from=builder /app/frontend/.next/standalone ./
+COPY --from=builder /app/frontend/.next/static ./.next/static
+
+USER nextjs
+EXPOSE 3000
+CMD ["node", "server.js"]
+```
+
+#### 10.2.3 传统服务器部署
+
+```
+Nginx 反向代理
+├── 前端：Next.js (Node.js)
+├── 后端：FastAPI (Python)
+└── Nginx：负载均衡 + 静态资源
+
+配置示例
+├── Nginx 监听 80/443
+├── /api/* 转发到 FastAPI
+├── WebSocket 支持
+└── SSL 证书自动续期 (Let's Encrypt)
+```
+
+### 10.3 CI/CD 流水线
+
+```yaml
+# .github/workflows/deploy.yml
+name: Deploy
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-node@v3
+        with:
+          node-version: 18
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Run frontend tests
+        working-directory: frontend
+        run: npm test
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+
+      - name: Deploy to Vercel
+        working-directory: frontend
+        uses: amondnet/vercel-action@v20
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.ORG_ID }}
+          vercel-project-id: ${{ secrets.PROJECT_ID }}
+          working-directory: frontend
+```
