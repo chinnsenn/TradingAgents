@@ -96,16 +96,6 @@ export function Navbar() {
               <span className="sr-only">切换主题</span>
             </Button>
 
-            {/* 用户信息 */}
-            <div className="hidden md:flex items-center space-x-3">
-              <div className="text-right">
-                <p className="text-sm font-medium text-white">用户</p>
-                <p className="text-xs text-white/60">分析员</p>
-              </div>
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
-                <span className="text-sm font-medium text-white">U</span>
-              </div>
-            </div>
 
             {/* 移动端菜单按钮 */}
             <Button
@@ -147,16 +137,6 @@ export function Navbar() {
                 )
               })}
 
-              {/* 移动端用户信息 */}
-              <div className="flex items-center px-3 py-2 border-t border-white/10 mt-2 pt-4">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center mr-3">
-                  <span className="text-sm font-medium text-white">U</span>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-white">用户</p>
-                  <p className="text-xs text-white/60">分析员</p>
-                </div>
-              </div>
             </div>
           </div>
         )}

@@ -1,5 +1,6 @@
 'use client'
 
+import { MainLayout } from '@/components/layout/MainLayout'
 import { useState } from 'react'
 import { Metadata } from 'next'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -60,7 +61,8 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 space-y-8 max-w-4xl">
+    <MainLayout>
+      <div className="space-y-8 max-w-4xl">
       {/* 页面标题 */}
       <div className="space-y-2">
         <h1 className="text-3xl font-bold gradient-text">系统设置</h1>
@@ -355,6 +357,7 @@ export default function SettingsPage() {
           保存设置
         </Button>
       </div>
-    </div>
+      </div>
+    </MainLayout>
   )
 }

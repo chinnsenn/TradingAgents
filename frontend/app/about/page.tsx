@@ -1,3 +1,4 @@
+import { MainLayout } from '@/components/layout/MainLayout'
 import { Metadata } from 'next'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -65,7 +66,8 @@ const team = [
 
 export default function AboutPage() {
   return (
-    <div className="container mx-auto px-4 py-8 space-y-8 max-w-6xl">
+    <MainLayout>
+      <div className="space-y-8 max-w-6xl">
       {/* 页面标题 */}
       <div className="text-center space-y-4">
         <h1 className="text-4xl font-bold gradient-text">关于 TradingAgents</h1>
@@ -217,6 +219,7 @@ export default function AboutPage() {
           © 2025 TradingAgents. All rights reserved.
         </p>
       </div>
-    </div>
+      </div>
+    </MainLayout>
   )
 }
