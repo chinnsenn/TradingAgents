@@ -576,8 +576,8 @@ open http://localhost:5555/tasks
 - ✅ 缓存集成到分析服务层
 
 ## Next Steps for Phase 5
-- Begin frontend development with React + Vite
-- Create project structure and install dependencies
+- Begin frontend development with Next.js + React
+- Create project structure and install dependencies (shadcn/ui, TanStack Query, etc.)
 - Implement dashboard, analysis, history, and settings pages
 - Develop reusable components (StockCard, PriceChart, etc.)
 
@@ -781,8 +781,8 @@ curl http://localhost:8000/api/v1/stocks/quote/AAPL
 - ✅ 缓存集成到服务层
 
 ## Next Steps for Phase 5
-- Begin frontend development with React + Vite
-- Create project structure and install dependencies
+- Begin frontend development with Next.js + React
+- Create project structure and install dependencies (shadcn/ui, TanStack Query, etc.)
 - Implement dashboard, analysis, history, and settings pages
 - Develop reusable components (StockCard, PriceChart, etc.)
 - Integrate with backend API and TradingAgents services

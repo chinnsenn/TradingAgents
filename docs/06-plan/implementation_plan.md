@@ -17,7 +17,11 @@
 | 智能体框架 | LangGraph | 0.4.8+ | 多智能体系统（不可修改） |
 | CLI 框架 | Typer + Rich | Latest | 命令行界面（不可修改） |
 | 后端 API | FastAPI | 0.115+ | RESTful API 服务 |
-| 前端 | React + Vite | 19+ / 7+ | Web 用户界面 |
+| 前端框架 | Next.js + React | >= 16.1.0 / >= 19.2.0 | 全栈 React 框架 (SSR/SSG/ISR) |
+| 前端语言 | TypeScript | >= 5.9.2 | 类型安全 |
+| 样式框架 | Tailwind CSS | >= 4.0.0 | 原子化 CSS |
+| UI 组件库 | shadcn/ui + Radix UI | 最新版 | 无样式组件库 + 原子化样式 |
+| 状态管理 | TanStack Query | >= 5.17.0 | 服务端状态 + 本地缓存 |
 | 任务队列 | Celery + Redis | 5.3+ | 异步任务处理 |
 | 数据源 | yfinance, akshare | Latest | 金融数据获取 |
 | 容器化 | Docker + Compose | Latest | 应用部署 |
@@ -218,10 +222,11 @@ backend/
 **注意**：本阶段在 Docker 环境中进行开发
 
 #### 5.1 项目搭建
-- [ ] 使用 `npm create vite@latest` 创建 React 项目
+- [ ] 使用 `npx create-next-app@latest` 创建 Next.js 项目
 - [ ] 配置 TypeScript 严格模式
-- [ ] 安装依赖：React Router、Axios、Chart.js
-- [ ] 配置 ESLint 和 Prettier
+- [ ] 安装依赖：shadcn/ui、react-markdown、Lucide React、React Hook Form、Zod
+- [ ] 安装 TanStack Query（React Query）、Chart.js
+- [ ] 配置 Tailwind CSS、ESLint 和 Prettier
 - [ ] 配置前端 Dockerfile 支持开发和生产模式
 
 **验证**：项目可正常启动和构建
@@ -275,8 +280,9 @@ backend/
 **验证**：组件可通过 Storybook 或示例页面测试
 
 #### 5.4 状态管理
-- [ ] 使用 Zustand 管理全局状态
-- [ ] API 数据缓存
+- [ ] 使用 TanStack Query 管理服务端状态和缓存
+- [ ] 使用 React Hook Form 处理表单状态
+- [ ] API 数据缓存和失效管理
 - [ ] 用户设置持久化
 - [ ] 主题状态管理
 
@@ -284,7 +290,7 @@ backend/
 
 #### 5.5 测试
 - [ ] 使用 React Testing Library 编写组件测试
-- [ ] 使用 Cypress 编写 E2E 测试
+- [ ] 使用 Playwright 编写 E2E 测试
 - [ ] 执行可访问性检查
 - [ ] 进行跨浏览器测试
 
@@ -329,10 +335,10 @@ backend/
 - 每个函数包含 docstring
 - 异常处理使用自定义异常类
 
-### React 开发规范
+### React/Next.js 开发规范
 - 使用函数组件 + Hooks
 - 使用 TypeScript 严格模式
-- 使用 CSS Modules 或 Styled Components
+- 使用 Tailwind CSS 进行样式开发
 - 组件名使用 PascalCase
 - 文件名使用 camelCase
 - 遵循"单一职责"原则
