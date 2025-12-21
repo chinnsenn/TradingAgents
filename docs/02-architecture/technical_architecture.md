@@ -910,61 +910,103 @@ PENDING -> STARTED -> PROGRESS -> SUCCESS
 
 ## 11. 部署架构
 
-### 11.1 开发环境
+### 11.1 Docker 开发环境（推荐）
+
+**设计原则**：
+- ✅ **统一开发环境**：所有服务容器化，确保环境一致性
+- ✅ **热重载支持**：代码修改即时反映，无需重启容器
+- ✅ **简化调试**：日志集中查看，端口统一映射
+- ✅ **易于维护**：一键启动/停止，依赖自动管理
+
+**Docker Compose 编排**：
 
 ```
-本地开发
-├── 前端：npm run dev (Next.js dev server with HMR)
-├── 后端：uv run uvicorn
-└── Redis：docker run redis
-
-开发特性
-├── 热更新：修改代码即时反映
-├── TypeScript：实时类型检查
-├── ESLint：代码规范检查
-└── 调试：React DevTools
+docker-compose 开发环境
+├── redis (Redis 7)                    # 缓存、消息代理、任务队列
+│   ├── 端口：6379
+│   └── 数据卷：redis_data
+├── backend (FastAPI + Celery Worker)  # 后端 API + 任务处理器
+│   ├── 端口：8000
+│   ├── 卷挂载：./backend:/app/backend
+│   └── 依赖：redis
+├── frontend (Next.js)                 # 前端应用
+│   ├── 端口：3000
+│   ├── 卷挂载：./frontend:/app/frontend
+│   └── 依赖：backend
+├── celery-worker (Celery Worker)      # 独立 Worker 进程
+│   ├── 卷挂载：./backend:/app/backend
+│   └── 依赖：redis, backend
+├── celery-beat (Celery Beat)          # 定时任务调度器
+│   ├── 卷挂载：./backend:/app/backend
+│   └── 依赖：redis, backend
+└── flower (Celery 监控)               # 任务监控界面
+    ├── 端口：5555
+    ├── 卷挂载：./backend:/app/backend
+    └── 依赖：redis, backend
 ```
 
-### 11.2 生产环境
+**开发环境优势**：
+- 🔄 **热重载**：前后端代码修改即时生效
+- 📊 **监控界面**：Flower 监控任务执行状态
+- 🔍 **日志聚合**：所有服务日志集中查看
+- 🔌 **端口统一**：前端 3000，后端 8000，监控 5555
+- 💾 **数据持久化**：Redis 数据自动持久化
 
-#### 11.2.1 Vercel 部署 (推荐)
-
-**优势**：
-- ✅ Next.js 原生支持，零配置
-- ✅ 全球 CDN 加速
-- ✅ 自动 HTTPS
-- ✅ Serverless 函数支持
-- ✅ 预览部署 (Preview Deployment)
-
-**部署流程**：
+**启动命令**：
 ```bash
-# 连接 GitHub 仓库
-1. 推送代码到 GitHub
-2. Vercel 自动检测 Next.js 项目
-3. 自动构建和部署
-4. 获得 .vercel.app 域名
+# 启动所有服务
+docker-compose up -d
+
+# 查看服务状态
+docker-compose ps
+
+# 查看日志
+docker-compose logs -f [service_name]
+
+# 停止所有服务
+docker-compose down
+
+# 重建服务（代码修改后）
+docker-compose up -d --build
 ```
 
-#### 11.2.2 Docker 部署
+### 11.2 Docker 生产环境
 
+**生产环境配置**：
 ```
-Docker Compose 编排
-├── redis (Redis 7)
-├── backend (FastAPI + Celery Worker)
-└── frontend (Next.js Node.js 服务)
+Docker Compose 生产环境
+├── redis (Redis 7)                    # 优化配置，数据持久化
+│   ├── 端口：6379
+│   └── 数据卷：redis_data_prod
+├── backend (FastAPI + Gunicorn)       # 多进程部署
+│   ├── 端口：8000
+│   ├── 环境变量：production
+│   └── 副本数：3
+├── frontend (Next.js 静态构建)         # 静态资源服务
+│   ├── 端口：3000
+│   └── 构建优化：多阶段构建
+├── celery-worker (Celery Worker)      # 多个 Worker
+│   ├── 副本数：2
+│   └── 并发数：4
+├── celery-beat (Celery Beat)          # 定时任务
+└── nginx (反向代理)                   # 负载均衡
+    ├── 端口：80, 443
+    └── SSL 证书
 ```
 
-**Dockerfile**：
+**Dockerfile 优化**：
+
+**前端 Dockerfile**：
 ```dockerfile
-# 前端构建阶段
+# 构建阶段
 FROM node:18-alpine AS builder
 WORKDIR /app/frontend
 COPY frontend/package*.json ./
-RUN npm ci
+RUN npm ci --only=production
 COPY frontend/ .
 RUN npm run build
 
-# 生产运行阶段
+# 运行阶段
 FROM node:18-alpine AS runner
 WORKDIR /app/frontend
 RUN addgroup --system --gid 1001 nodejs
@@ -976,62 +1018,101 @@ COPY --from=builder /app/frontend/.next/static ./.next/static
 
 USER nextjs
 EXPOSE 3000
+ENV PORT 3000
 CMD ["node", "server.js"]
 ```
 
-#### 11.2.3 传统服务器部署
+**后端 Dockerfile**：
+```dockerfile
+# 构建阶段
+FROM python:3.11-slim AS builder
+WORKDIR /app/backend
 
+# 安装 uv
+RUN pip install uv
+
+# 安装依赖
+COPY backend/pyproject.toml backend/uv.lock ./
+RUN uv venv && \
+    uv pip install --system -r requirements.txt
+
+# 运行阶段
+FROM python:3.11-slim AS runner
+WORKDIR /app/backend
+
+# 创建非 root 用户
+RUN useradd --create-home --shell /bin/bash app
+USER app
+
+# 复制虚拟环境
+COPY --from=builder --chown=app:app /app/backend/.venv /home/app/.venv
+
+# 复制应用代码
+COPY --chown=app:app backend/ .
+
+USER app
+EXPOSE 8000
+ENV PATH="/home/app/.venv/bin:$PATH"
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
-Nginx 反向代理
-├── 前端：Next.js (Node.js)
-├── 后端：FastAPI (Python)
-└── Nginx：负载均衡 + 静态资源
 
-配置示例
-├── Nginx 监听 80/443
-├── /api/* 转发到 FastAPI
-├── WebSocket 支持
-└── SSL 证书自动续期 (Let's Encrypt)
+### 11.3 环境变量配置
+
+**开发环境 `.env`**：
+```bash
+# 应用配置
+ENVIRONMENT=development
+DEBUG=true
+
+# Redis 配置
+REDIS_HOST=redis
+REDIS_PORT=6379
+REDIS_DB=0
+
+# 后端配置
+BACKEND_HOST=0.0.0.0
+BACKEND_PORT=8000
+CORS_ORIGINS=http://localhost:3000
+
+# Celery 配置
+CELERY_BROKER_URL=redis://redis:6379/0
+CELERY_RESULT_BACKEND=redis://redis:6379/0
+
+# LLM 配置
+OPENAI_API_KEY=your_openai_key
+ANTHROPIC_API_KEY=your_anthropic_key
+# ... 其他 API 密钥
+
+# 前端配置
+NEXT_PUBLIC_API_URL=http://localhost:8000
+NEXT_PUBLIC_WS_URL=ws://localhost:8000
 ```
 
-### 11.3 CI/CD 流水线
+**生产环境 `.env.production`**：
+```bash
+# 应用配置
+ENVIRONMENT=production
+DEBUG=false
 
-```yaml
-# .github/workflows/deploy.yml
-name: Deploy
-on:
-  push:
-    branches: [main]
+# Redis 配置
+REDIS_HOST=redis
+REDIS_PORT=6379
+REDIS_DB=0
+REDIS_PASSWORD=secure_password
 
-jobs:
-  build-and-deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v3
-        with:
-          node-version: 18
-          cache: 'npm'
-          cache-dependency-path: frontend/package-lock.json
+# 后端配置
+BACKEND_HOST=0.0.0.0
+BACKEND_PORT=8000
+CORS_ORIGINS=https://yourdomain.com
 
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: npm ci
+# Celery 配置
+CELERY_BROKER_URL=redis://redis:6379/0
+CELERY_RESULT_BACKEND=redis://redis:6379/0
 
-      - name: Run frontend tests
-        working-directory: frontend
-        run: npm test
+# LLM 配置（加密存储）
+ENCRYPTED_API_KEYS=base64_encoded_keys
 
-      - name: Build frontend
-        working-directory: frontend
-        run: npm run build
-
-      - name: Deploy to Vercel
-        working-directory: frontend
-        uses: amondnet/vercel-action@v20
-        with:
-          vercel-token: ${{ secrets.VERCEL_TOKEN }}
-          vercel-org-id: ${{ secrets.ORG_ID }}
-          vercel-project-id: ${{ secrets.PROJECT_ID }}
-          working-directory: frontend
+# 前端配置
+NEXT_PUBLIC_API_URL=https://api.yourdomain.com
+NEXT_PUBLIC_WS_URL=wss://api.yourdomain.com
 ```

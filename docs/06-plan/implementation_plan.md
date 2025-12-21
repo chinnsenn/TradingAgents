@@ -225,7 +225,7 @@ backend/
 - [ ] 使用 `npx create-next-app@latest` 创建 Next.js 项目
 - [ ] 配置 TypeScript 严格模式
 - [ ] 安装依赖：shadcn/ui、react-markdown、Lucide React、React Hook Form、Zod
-- [ ] 安装 TanStack Query（React Query）、Chart.js
+- [ ] 安装 TanStack Query（React Query）
 - [ ] 配置 Tailwind CSS、ESLint 和 Prettier
 - [ ] 配置前端 Dockerfile 支持开发和生产模式
 
