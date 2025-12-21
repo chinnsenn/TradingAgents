@@ -1,62 +1,96 @@
 'use client'
 
 import { useState } from 'react'
-import { Calendar, DollarSign, ArrowRight, Check } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Calendar, DollarSign, ArrowRight, Check, Loader2 } from 'lucide-react'
 import { GlassCard } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Slider } from '@/components/ui/slider'
-import { Switch } from '@/components/ui/switch'
 import { formatDate } from '@/lib/utils'
+import { useStartAnalysisMutation } from '@/hooks/useAnalysis'
+import { startAnalysisSchema, type StartAnalysisFormData } from '@/lib/validations'
+import type { AnalystType } from '@/types/analysis'
 
-// 模拟分析师团队数据
-const analystTeams = [
+// 分析师团队数据
+const analystTeams: { id: AnalystType; name: string; description: string }[] = [
   { id: 'market', name: '市场分析师', description: '技术分析和市场趋势' },
   { id: 'social', name: '社交情绪分析师', description: '社交媒体情绪分析' },
   { id: 'news', name: '新闻分析师', description: '新闻事件影响分析' },
   { id: 'fundamentals', name: '基本面分析师', description: '财务数据分析' },
 ]
 
-// 模拟 LLM 提供商数据
+// LLM 提供商数据
 const llmProviders = [
   { id: 'openai', name: 'OpenAI', models: ['GPT-4o', 'GPT-4o-mini'] },
   { id: 'anthropic', name: 'Anthropic', models: ['Claude-3.5-Sonnet', 'Claude-3-Haiku'] },
   { id: 'google', name: 'Google', models: ['Gemini-2.0-Pro', 'Gemini-2.0-Flash'] },
-  { id: 'openrouter', name: 'OpenRouter', models: ['Llama-4-Scout', 'DeepSeek-V3'] },
+  { id: 'minimax', name: 'MiniMax', models: ['MiniMax-M1', 'abab6.5s'] },
   { id: 'ollama', name: 'Ollama (本地)', models: ['Llama-3.1', 'Qwen-3'] },
 ]
 
+// 成本估算（基于研究深度）
+const costEstimates: Record<number, number> = {
+  1: 0.58,
+  2: 1.23,
+  3: 2.34,
+  4: 4.12,
+  5: 7.89,
+}
+
 export function AnalysisConfig() {
-  const [ticker, setTicker] = useState('SPY')
-  const [date, setDate] = useState(formatDate(new Date()))
-  const [selectedAnalysts, setSelectedAnalysts] = useState<string[]>(['market', 'social', 'news', 'fundamentals'])
-  const [researchDepth, setResearchDepth] = useState([3])
+  const router = useRouter()
+  const startMutation = useStartAnalysisMutation()
+
+  // 表单状态
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    watch,
+    formState: { errors },
+  } = useForm<StartAnalysisFormData>({
+    resolver: zodResolver(startAnalysisSchema),
+    defaultValues: {
+      ticker: 'SPY',
+      date: formatDate(new Date()),
+      analysts: ['market', 'social', 'news', 'fundamentals'],
+      research_depth: 3,
+    },
+  })
+
+  const selectedAnalysts = watch('analysts')
+  const researchDepth = watch('research_depth')
   const [selectedProvider, setSelectedProvider] = useState('openai')
 
-  const toggleAnalyst = (analystId: string) => {
-    setSelectedAnalysts(prev =>
-      prev.includes(analystId)
-        ? prev.filter(id => id !== analystId)
-        : [...prev, analystId]
-    )
+  const toggleAnalyst = (analystId: AnalystType) => {
+    const current = selectedAnalysts || []
+    if (current.includes(analystId)) {
+      setValue('analysts', current.filter(id => id !== analystId))
+    } else {
+      setValue('analysts', [...current, analystId])
+    }
   }
 
-  const handleStartAnalysis = () => {
-    console.log('开始分析:', {
-      ticker,
-      date,
-      selectedAnalysts,
-      researchDepth: researchDepth[0],
-      selectedProvider
-    })
-    // TODO: 实现开始分析逻辑
+  const onSubmit = async (data: StartAnalysisFormData) => {
+    try {
+      const result = await startMutation.mutateAsync(data)
+      // 跳转到实时执行视图
+      router.push(`/live/${result.task_id}`)
+    } catch (error) {
+      console.error('启动分析失败:', error)
+    }
   }
+
+  const estimatedCost = costEstimates[researchDepth] || 2.34
 
   return (
     <GlassCard className="max-w-5xl mx-auto p-8">
-      <div className="space-y-8">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
         {/* 标题 */}
         <div className="text-center">
           <h2 className="text-2xl font-bold text-white mb-2">分析配置</h2>
@@ -72,15 +106,19 @@ export function AnalysisConfig() {
               <div className="relative">
                 <Input
                   id="ticker"
-                  value={ticker}
-                  onChange={(e) => setTicker(e.target.value.toUpperCase())}
+                  {...register('ticker')}
                   placeholder="如 AAPL"
                   variant="glass"
-                  className="text-center text-lg font-mono"
+                  className="text-center text-lg font-mono uppercase"
                   maxLength={5}
+                  onChange={(e) => setValue('ticker', e.target.value.toUpperCase())}
                 />
               </div>
-              <p className="text-xs text-white/50">输入股票代码（1-5个字符）</p>
+              {errors.ticker ? (
+                <p className="text-xs text-red-400">{errors.ticker.message}</p>
+              ) : (
+                <p className="text-xs text-white/50">输入股票代码（1-5个字符）</p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -91,23 +129,28 @@ export function AnalysisConfig() {
               <Input
                 id="date"
                 type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
+                {...register('date')}
                 variant="glass"
                 max={formatDate(new Date())}
               />
+              {errors.date && (
+                <p className="text-xs text-red-400">{errors.date.message}</p>
+              )}
             </div>
           </div>
 
           {/* 第二行：分析师团队配置 */}
           <div className="space-y-4">
             <Label className="text-white text-base">分析师团队</Label>
+            {errors.analysts && (
+              <p className="text-xs text-red-400">{errors.analysts.message}</p>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {analystTeams.map((analyst) => (
                 <div
                   key={analyst.id}
                   className={`relative p-4 rounded-lg border cursor-pointer transition-all duration-200 ${
-                    selectedAnalysts.includes(analyst.id)
+                    selectedAnalysts?.includes(analyst.id)
                       ? 'border-blue-500/50 bg-blue-500/10'
                       : 'border-white/20 bg-white/5 hover:bg-white/10'
                   }`}
@@ -115,11 +158,11 @@ export function AnalysisConfig() {
                 >
                   <div className="flex items-start space-x-3">
                     <div className={`mt-1 w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
-                      selectedAnalysts.includes(analyst.id)
+                      selectedAnalysts?.includes(analyst.id)
                         ? 'border-blue-500 bg-blue-500'
                         : 'border-white/30'
                     }`}>
-                      {selectedAnalysts.includes(analyst.id) && (
+                      {selectedAnalysts?.includes(analyst.id) && (
                         <Check className="h-3 w-3 text-white" />
                       )}
                     </div>
@@ -139,8 +182,8 @@ export function AnalysisConfig() {
               <Label className="text-white">研究深度</Label>
               <div className="space-y-3">
                 <Slider
-                  value={researchDepth}
-                  onValueChange={setResearchDepth}
+                  value={[researchDepth]}
+                  onValueChange={([val]) => setValue('research_depth', val)}
                   max={5}
                   min={1}
                   step={1}
@@ -149,8 +192,8 @@ export function AnalysisConfig() {
                 <div className="flex justify-between text-sm text-white/60">
                   <span>1级 (快速)</span>
                   <span className="text-blue-400 font-medium">
-                    当前深度：{researchDepth[0]}级
-                    {researchDepth[0] === 3 && ' (推荐)'}
+                    当前深度：{researchDepth}级
+                    {researchDepth === 3 && ' (推荐)'}
                   </span>
                   <span>5级 (深度)</span>
                 </div>
@@ -196,29 +239,48 @@ export function AnalysisConfig() {
             </div>
           </div>
           <div className="text-right">
-            <p className="text-xl font-bold text-green-400">$2.34</p>
-            <button className="text-sm text-blue-400 hover:underline">
+            <p className="text-xl font-bold text-green-400">${estimatedCost.toFixed(2)}</p>
+            <button type="button" className="text-sm text-blue-400 hover:underline">
               查看成本详情
             </button>
           </div>
         </div>
 
+        {/* 错误提示 */}
+        {startMutation.isError && (
+          <div className="glass rounded-lg p-4 bg-red-500/10 border border-red-500/30">
+            <p className="text-red-400 text-sm">
+              启动分析失败: {(startMutation.error as Error)?.message || '未知错误'}
+            </p>
+          </div>
+        )}
+
         {/* 开始分析按钮 */}
         <div className="flex justify-center pt-4">
           <Button
-            onClick={handleStartAnalysis}
+            type="submit"
             variant="glass"
             size="xl"
             className="glow-blue relative overflow-hidden group min-w-[200px]"
+            disabled={startMutation.isPending}
           >
             <span className="relative z-10 flex items-center space-x-2">
-              <span>开始分析</span>
-              <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
+              {startMutation.isPending ? (
+                <>
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  <span>正在启动...</span>
+                </>
+              ) : (
+                <>
+                  <span>开始分析</span>
+                  <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                </>
+              )}
             </span>
             <div className="absolute inset-0 bg-gradient-to-r from-blue-500/20 to-blue-600/20 opacity-0 group-hover:opacity-100 transition-opacity"></div>
           </Button>
         </div>
-      </div>
+      </form>
     </GlassCard>
   )
 }

@@ -1,39 +1,67 @@
 'use client'
 
-import { useState } from 'react'
-import { Metadata } from 'next'
+import { useState, useMemo } from 'react'
+import { Loader2, RefreshCw } from 'lucide-react'
 import { QueueStats } from '@/components/queue/QueueStats'
 import { TaskCard } from '@/components/queue/TaskCard'
 import { QueueFilters } from '@/components/queue/QueueFilters'
-import { mockQueueTasks, getQueueStats } from '@/lib/mock/queue-tasks'
+import { Button } from '@/components/ui/button'
+import { useTasksQuery } from '@/hooks/useAnalysis'
 import { AnalysisStatus } from '@/types/analysis'
 
-
 export default function QueuePage() {
-  // 获取统计信息
-  const stats = getQueueStats()
-
   // 筛选器状态
   const [selectedStatus, setSelectedStatus] = useState<AnalysisStatus | 'all'>('all')
 
-  // 根据状态筛选任务
-  const filteredTasks = selectedStatus === 'all'
-    ? mockQueueTasks
-    : mockQueueTasks.filter(task => task.status === selectedStatus)
+  // 获取任务列表
+  const { data, isLoading, isError, error, refetch, isFetching } = useTasksQuery({
+    status: selectedStatus === 'all' ? undefined : selectedStatus,
+    limit: 50,
+  })
+
+  // 计算统计信息
+  const stats = useMemo(() => {
+    const tasks = data?.items || []
+    return {
+      total: data?.pagination?.total || tasks.length,
+      pending: tasks.filter(t => t.status === 'pending').length,
+      running: tasks.filter(t => t.status === 'running').length,
+      completed: tasks.filter(t => t.status === 'success').length,
+      failed: tasks.filter(t => t.status === 'failed').length,
+    }
+  }, [data])
 
   // 按创建时间排序（最新的在前）
-  const sortedTasks = [...filteredTasks].sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-  )
+  const sortedTasks = useMemo(() => {
+    const tasks = data?.items || []
+    return [...tasks].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    )
+  }, [data])
 
   return (
     <div className="container mx-auto px-4 py-8 space-y-8">
       {/* 页面标题 */}
-      <div className="space-y-2">
-        <h1 className="text-3xl font-bold gradient-text">任务队列</h1>
-        <p className="text-white/70">
-          实时监控和管理所有分析任务的执行状态
-        </p>
+      <div className="flex items-center justify-between">
+        <div className="space-y-2">
+          <h1 className="text-3xl font-bold gradient-text">任务队列</h1>
+          <p className="text-white/70">
+            实时监控和管理所有分析任务的执行状态
+          </p>
+        </div>
+        <Button
+          variant="glass"
+          size="sm"
+          onClick={() => refetch()}
+          disabled={isFetching}
+        >
+          {isFetching ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <RefreshCw className="h-4 w-4" />
+          )}
+          <span className="ml-2">刷新</span>
+        </Button>
       </div>
 
       {/* 统计卡片 */}
@@ -57,7 +85,21 @@ export default function QueuePage() {
           </h2>
         </div>
 
-        {sortedTasks.length === 0 ? (
+        {/* 加载状态 */}
+        {isLoading ? (
+          <div className="glass-card p-12 text-center">
+            <Loader2 className="h-8 w-8 animate-spin mx-auto text-blue-400 mb-4" />
+            <p className="text-white/60">加载中...</p>
+          </div>
+        ) : isError ? (
+          <div className="glass-card p-12 text-center bg-red-500/10 border border-red-500/30">
+            <div className="text-red-400 text-lg mb-2">加载失败</div>
+            <p className="text-white/60 mb-4">{(error as Error)?.message || '未知错误'}</p>
+            <Button variant="glass" size="sm" onClick={() => refetch()}>
+              重试
+            </Button>
+          </div>
+        ) : sortedTasks.length === 0 ? (
           <div className="glass-card p-12 text-center">
             <div className="text-white/40 text-lg mb-2">暂无任务</div>
             <p className="text-white/60">当前没有符合筛选条件的任务</p>
