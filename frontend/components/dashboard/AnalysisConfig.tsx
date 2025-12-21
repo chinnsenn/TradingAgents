@@ -1,18 +1,20 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Calendar, DollarSign, ArrowRight, Check, Loader2 } from 'lucide-react'
+import { Calendar, DollarSign, ArrowRight, Check, Loader2, Bell } from 'lucide-react'
 import { GlassCard } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Slider } from '@/components/ui/slider'
+import { Badge } from '@/components/ui/badge'
 import { formatDate } from '@/lib/utils'
 import { useStartAnalysisMutation } from '@/hooks/useAnalysis'
+import { requestNotificationPermission, getNotificationPermission, conditionalNotify, notifyTaskStart } from '@/lib/notifications'
 import { startAnalysisSchema, type StartAnalysisFormData } from '@/lib/validations'
 import type { AnalystType } from '@/types/analysis'
 
@@ -45,6 +47,24 @@ const costEstimates: Record<number, number> = {
 export function AnalysisConfig() {
   const router = useRouter()
   const startMutation = useStartAnalysisMutation()
+  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>('default')
+  const [isRequestingNotification, setIsRequestingNotification] = useState(false)
+
+  // 检查通知权限
+  useEffect(() => {
+    setNotificationPermission(getNotificationPermission())
+  }, [])
+
+  // 请求通知权限
+  const handleRequestNotification = async () => {
+    setIsRequestingNotification(true)
+    try {
+      const permission = await requestNotificationPermission()
+      setNotificationPermission(permission)
+    } finally {
+      setIsRequestingNotification(false)
+    }
+  }
 
   // 表单状态
   const {
@@ -79,6 +99,10 @@ export function AnalysisConfig() {
   const onSubmit = async (data: StartAnalysisFormData) => {
     try {
       const result = await startMutation.mutateAsync(data)
+      // 发送任务开始通知
+      conditionalNotify('taskStart', () => {
+        notifyTaskStart(result.task_id, data.ticker)
+      })
       // 跳转到实时执行视图
       router.push(`/live/${result.task_id}`)
     } catch (error) {
@@ -229,20 +253,62 @@ export function AnalysisConfig() {
           </div>
         </div>
 
-        {/* 成本预估 */}
-        <div className="glass rounded-lg p-4 flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <DollarSign className="h-5 w-5 text-green-400" />
-            <div>
-              <p className="text-white font-medium">预估成本</p>
-              <p className="text-sm text-white/60">基于当前配置</p>
+        {/* 成本预估和通知设置 */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* 成本预估 */}
+          <div className="glass rounded-lg p-4 flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <DollarSign className="h-5 w-5 text-green-400" />
+              <div>
+                <p className="text-white font-medium">预估成本</p>
+                <p className="text-sm text-white/60">基于当前配置</p>
+              </div>
+            </div>
+            <div className="text-right">
+              <p className="text-xl font-bold text-green-400">${estimatedCost.toFixed(2)}</p>
+              <button type="button" className="text-sm text-blue-400 hover:underline">
+                查看成本详情
+              </button>
             </div>
           </div>
-          <div className="text-right">
-            <p className="text-xl font-bold text-green-400">${estimatedCost.toFixed(2)}</p>
-            <button type="button" className="text-sm text-blue-400 hover:underline">
-              查看成本详情
-            </button>
+
+          {/* 通知设置 */}
+          <div className="glass rounded-lg p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-3">
+                <Bell className="h-5 w-5 text-blue-400" />
+                <div>
+                  <p className="text-white font-medium">任务通知</p>
+                  <p className="text-sm text-white/60">分析完成提醒</p>
+                </div>
+              </div>
+              {notificationPermission === 'granted' ? (
+                <Badge variant="success" className="flex items-center space-x-1">
+                  <Check className="h-3 w-3" />
+                  <span>已启用</span>
+                </Badge>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleRequestNotification}
+                  disabled={isRequestingNotification}
+                  className="glass-button"
+                >
+                  {isRequestingNotification ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    '启用通知'
+                  )}
+                </Button>
+              )}
+            </div>
+            {notificationPermission === 'denied' && (
+              <p className="text-xs text-amber-400 mt-2">
+                通知已被拒绝，请在浏览器设置中手动启用
+              </p>
+            )}
           </div>
         </div>
 

@@ -8,67 +8,129 @@ import { TaskOverview } from '@/components/live/TaskOverview'
 import { ProgressChart } from '@/components/live/ProgressChart'
 import { LogViewer } from '@/components/live/LogViewer'
 import { mockLiveTask, mockProgressUpdates, mockLiveLogs } from '@/lib/mock/live-task'
+import { useRealtimeTask } from '@/hooks/useRealtimeTask'
+import { requestNotificationPermission, conditionalNotify, notifyTaskComplete, notifyTaskError, notifyTaskStart } from '@/lib/notifications'
 import { AnalysisProgress } from '@/types/analysis'
 import { Button } from '@/components/ui/button'
-import { ArrowLeft, RefreshCw } from 'lucide-react'
+import { ArrowLeft, RefreshCw, Wifi, WifiOff } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 
 export default function LiveTaskPage() {
   const params = useParams()
   const taskId = params.taskId as string
 
-  const [task, setTask] = useState(mockLiveTask)
-  const [progress, setProgress] = useState(mockProgressUpdates)
-  const [logs, setLogs] = useState(mockLiveLogs)
   const [isRefreshing, setIsRefreshing] = useState(false)
+  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>('default')
 
-  // 模拟实时更新
+  // 使用实时任务 Hook
+  const {
+    task,
+    progress,
+    logs,
+    isConnected,
+    error,
+    refetch,
+  } = useRealtimeTask({
+    taskId,
+    enabled: true,
+    onTaskComplete: (completedTask) => {
+      console.log('✅ 任务完成:', completedTask)
+      conditionalNotify('taskComplete', () => {
+        notifyTaskComplete(taskId, completedTask.ticker)
+      })
+    },
+    onTaskError: (_, errorMsg) => {
+      console.error('❌ 任务错误:', errorMsg)
+      conditionalNotify('taskError', () => {
+        notifyTaskError(taskId, 'SPY', errorMsg)
+      })
+    },
+    onLogUpdate: (newLogs) => {
+      // 可以在这里添加日志相关的通知逻辑
+    },
+  })
+
+  // 初始化通知权限
   useEffect(() => {
-    const interval = setInterval(() => {
-      // 模拟进度更新
-      setProgress((prev) => {
-        const last = prev[prev.length - 1]
-        if (last && last.progress < 100) {
-          const newProgress: AnalysisProgress = {
-            taskId,
-            stage: 'portfolio_management',
-            progress: Math.min(last.progress + 5, 100),
-            currentAgent: '投资组合管理',
-            agentStatus: '正在生成最终投资建议...',
+    requestNotificationPermission().then(permission => {
+      setNotificationPermission(permission)
+    })
+  }, [])
+
+  // 任务开始时发送通知
+  useEffect(() => {
+    if (task && task.status === 'running') {
+      conditionalNotify('taskStart', () => {
+        notifyTaskStart(taskId, task.ticker)
+      })
+    }
+  }, [task, taskId])
+
+  // 备用数据（当 WebSocket 不可用时使用）
+  const [fallbackTask, setFallbackTask] = useState(mockLiveTask)
+  const [fallbackProgress, setFallbackProgress] = useState(mockProgressUpdates)
+  const [fallbackLogs, setFallbackLogs] = useState(mockLiveLogs)
+
+  // 模拟实时更新（作为 WebSocket 的备用方案）
+  useEffect(() => {
+    // 只有在未连接到 WebSocket 且任务未完成时才启用模拟
+    if (!isConnected && (!task || task.status === 'running' || task.status === 'pending')) {
+      const interval = setInterval(() => {
+        // 模拟进度更新
+        setFallbackProgress((prev) => {
+          const last = prev[prev.length - 1]
+          if (last && last.progress < 100) {
+            const newProgress: AnalysisProgress = {
+              taskId,
+              stage: 'portfolio_management',
+              progress: Math.min(last.progress + 5, 100),
+              currentAgent: '投资组合管理',
+              agentStatus: '正在生成最终投资建议...',
+            }
+            return [...prev, newProgress]
           }
-          return [...prev, newProgress]
-        }
-        return prev
-      })
+          return prev
+        })
 
-      // 模拟新日志
-      setLogs((prev) => {
-        const newLog = {
-          timestamp: new Date().toISOString(),
-          level: 'info' as const,
-          agent: '系统',
-          content: `任务 ${taskId} 执行中...`,
-        }
-        return [...prev, newLog]
-      })
+        // 模拟新日志
+        setFallbackLogs((prev) => {
+          const newLog = {
+            timestamp: new Date().toISOString(),
+            level: 'info' as const,
+            agent: '系统',
+            content: `任务 ${taskId} 执行中...`,
+          }
+          return [...prev, newLog]
+        })
 
-      // 模拟任务完成
-      setTask((prev) => {
-        if (prev.progress >= 100) {
-          return { ...prev, status: 'success' as const, progress: 100 }
-        }
-        return { ...prev, progress: Math.min(prev.progress + 2, 95) }
-      })
-    }, 3000)
+        // 模拟任务完成
+        setFallbackTask((prev) => {
+          if (prev.progress >= 100) {
+            return { ...prev, status: 'success' as const, progress: 100 }
+          }
+          return { ...prev, progress: Math.min(prev.progress + 2, 95) }
+        })
+      }, 3000)
 
-    return () => clearInterval(interval)
-  }, [taskId])
+      return () => clearInterval(interval)
+    }
+  }, [taskId, isConnected, task])
 
   const handleRefresh = async () => {
     setIsRefreshing(true)
-    // 模拟 API 调用
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-    setIsRefreshing(false)
+    try {
+      await refetch()
+    } catch (err) {
+      console.error('刷新失败:', err)
+    } finally {
+      setIsRefreshing(false)
+    }
   }
+
+  // 使用实时数据或备用数据
+  const currentTask = task || fallbackTask
+  const currentProgress = progress ? [progress] : fallbackProgress
+  const currentLogs = logs.length > 0 ? logs : fallbackLogs
 
   return (
     <div className="container mx-auto px-4 py-8 space-y-8">
@@ -82,8 +144,26 @@ export default function LiveTaskPage() {
             </Button>
           </Link>
           <div>
-            <h1 className="text-2xl font-bold gradient-text">实时执行视图</h1>
+            <div className="flex items-center space-x-3">
+              <h1 className="text-2xl font-bold gradient-text">实时执行视图</h1>
+              <Badge variant={isConnected ? "success" : "secondary"} className="flex items-center space-x-1">
+                {isConnected ? (
+                  <>
+                    <Wifi className="h-3 w-3" />
+                    <span>实时连接</span>
+                  </>
+                ) : (
+                  <>
+                    <WifiOff className="h-3 w-3" />
+                    <span>模拟模式</span>
+                  </>
+                )}
+              </Badge>
+            </div>
             <p className="text-sm text-white/60">任务 ID: {taskId}</p>
+            {notificationPermission !== 'granted' && (
+              <p className="text-xs text-amber-400">提示: 启用浏览器通知以获得任务完成提醒</p>
+            )}
           </div>
         </div>
         <Button
@@ -98,13 +178,20 @@ export default function LiveTaskPage() {
         </Button>
       </div>
 
+      {/* 错误提示 */}
+      {error && (
+        <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-4">
+          <p className="text-red-400 text-sm">⚠️ {error}</p>
+        </div>
+      )}
+
       {/* 任务概览 */}
-      <TaskOverview task={task} />
+      <TaskOverview task={currentTask} />
 
       {/* 进度和日志 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <ProgressChart progress={progress} />
-        <LogViewer logs={logs} />
+        <ProgressChart progress={currentProgress} />
+        <LogViewer logs={currentLogs} />
       </div>
     </div>
   )
