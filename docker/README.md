@@ -7,7 +7,6 @@ This directory contains all Docker-related configuration for the TradingAgents-M
 - `compose/` - Main docker-compose.yml file and compose configuration
 - `backend/` - Backend service Dockerfile
 - `frontend/` - Frontend service Dockerfile
-- `nginx/` - Nginx configuration files
 
 ## Services
 
@@ -19,7 +18,7 @@ The Docker Compose configuration includes:
 - **celery-worker**: Celery workers for async task processing
 - **celery-beat**: Celery beat for scheduled tasks
 - **celery-flower**: Flower monitoring for Celery
-- **frontend**: Nginx serving the React frontend
+- **frontend**: Next.js standalone frontend
 
 ## Usage
 

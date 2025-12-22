@@ -17,7 +17,7 @@ The TradingAgents-MiniMax project is a multi-agent stock analysis system built o
 - **Backend**: FastAPI, Celery, Redis, PostgreSQL, SQLAlchemy, yfinance
 - **TradingAgents Service**: FastAPI, HTTP API, Multi-LLM support
 - **Frontend**: React, TypeScript, TailwindCSS (Phase 5+)
-- **Deployment**: Docker Compose, Nginx
+- **Deployment**: Docker Compose
 - **LLM Providers**: OpenAI, Anthropic, Google, OpenRouter, Ollama
 
 ## File Structure and Responsibilities
@@ -35,14 +35,13 @@ The TradingAgents-MiniMax project is a multi-agent stock analysis system built o
   - FastAPI Backend (port 8000)
   - Celery Worker, Beat, and Flower
   - TradingAgents Service (port 8001)
-  - Nginx Frontend
+  - Frontend (Next.js standalone server)
 - `backend/Dockerfile`: Python 3.10-slim based FastAPI container
-- `frontend/Dockerfile`: Nginx static file server
+- `frontend/Dockerfile`: Next.js standalone server
 - `tradingagents/`: TradingAgents standalone service
   - `Dockerfile`: Python 3.11-slim based container
   - `.dockerignore`: Build ignore configuration
   - `README.md`: Service documentation
-- `nginx/`: Reverse proxy configuration
 - `compose/init.sql/`: Database initialization scripts
   - `001_create_tables.sql`: PostgreSQL table structures
   - `002_create_indexes.sql`: Performance indexes
@@ -308,4 +307,4 @@ response = requests.post(
 | Celery Beat | - | Task scheduling |
 | Flower | 5555 | Task monitoring UI |
 | TradingAgents | 8001 | Standalone TradingAgents service |
-| Frontend | 80/443 | Nginx web server (Phase 5+) |
+| Frontend | 3000 | Next.js standalone server (Phase 5+) |

@@ -100,9 +100,9 @@ backend/
 #### 2.2 Docker 配置
 - [ ] 创建后端 `Dockerfile`（支持开发和生产模式）
 - [ ] 创建前端 `Dockerfile`（支持开发和生产模式）
-- [ ] 配置 Nginx 反向代理 `nginx.conf`
 - [ ] 配置 `docker-compose.yml`（生产环境）
 - [ ] 配置 `docker-compose.dev.yml`（开发环境，包含热重载）
+- [ ] 可选：配置 Nginx 反向代理 `nginx.conf`（用于生产环境负载均衡）
 
 **验证**：开发模式下代码修改可实时生效
 

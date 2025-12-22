@@ -105,7 +105,6 @@ TradingAgents Web Interface 采用前后端分离的微服务架构，通过 Web
 |------|----------|------|
 | 容器化 | Docker | 应用程序容器化 |
 | 编排 | Docker Compose | 多容器应用编排 |
-| 反向代理 | Nginx | 生产环境负载均衡 |
 | 进程管理 | Supervisor | 多进程管理 (容器内) |
 
 ## 3. 系统组件设计
@@ -988,10 +987,7 @@ Docker Compose 生产环境
 ├── celery-worker (Celery Worker)      # 多个 Worker
 │   ├── 副本数：2
 │   └── 并发数：4
-├── celery-beat (Celery Beat)          # 定时任务
-└── nginx (反向代理)                   # 负载均衡
-    ├── 端口：80, 443
-    └── SSL 证书
+└── celery-beat (Celery Beat)          # 定时任务
 ```
 
 **Dockerfile 优化**：
