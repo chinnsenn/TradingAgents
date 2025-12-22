@@ -28,7 +28,7 @@ export interface UseRealtimeTaskReturn {
   refetch: () => void;
 }
 
-const WEBSOCKET_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000/ws';
+const WEBSOCKET_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000/api/v1/ws';
 
 export function useRealtimeTask(options: UseRealtimeTaskOptions): UseRealtimeTaskReturn {
   const {
@@ -90,7 +90,7 @@ export function useRealtimeTask(options: UseRealtimeTaskOptions): UseRealtimeTas
     isConnected,
     subscribe,
   } = useWebSocket({
-    url: `${WEBSOCKET_URL}/ws/${taskId}`,
+    url: `${WEBSOCKET_URL}/${taskId}`,
     autoConnect: enabled && !!taskId,
     onConnect: () => {
       console.log('🔌 已连接到任务 WebSocket:', taskId);
@@ -188,7 +188,7 @@ export function useRealtimeTasks(taskIds: string[]) {
   const {
     subscribe,
   } = useWebSocket({
-    url: `${WEBSOCKET_URL}/ws/tasks`,
+    url: `${WEBSOCKET_URL}/tasks`,
     autoConnect: taskIds.length > 0,
     onConnect: () => setIsConnected(true),
     onDisconnect: () => setIsConnected(false),

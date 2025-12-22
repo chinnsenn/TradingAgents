@@ -3,7 +3,7 @@
  */
 
 import { get, post, PaginatedResponse } from './client'
-import type { AnalysisTask, HistoryRecord, AnalystType } from '@/types/analysis'
+import type { AnalysisTask, HistoryRecord, AnalystType, AnalysisStage } from '@/types/analysis'
 
 // ==================== 请求参数类型 ====================
 
@@ -59,6 +59,9 @@ export interface AnalysisTaskResponse {
   updated_at?: string
   started_at?: string
   completed_at?: string
+  progress?: number | null
+  current_step?: string | null
+  current_agent?: string | null
 }
 
 /**
@@ -146,7 +149,9 @@ export function transformTaskResponse(response: AnalysisTaskResponse): AnalysisT
     ticker: response.config?.ticker || '',
     date: response.config?.date || '',
     status: response.status as AnalysisTask['status'],
-    progress: getProgressByStatus(response.status),
+    progress: response.progress ?? getProgressByStatus(response.status),
+    stage: response.current_step as AnalysisStage | undefined,
+    currentAgent: response.current_agent || undefined,
     createdAt: response.created_at,
     startedAt: response.started_at,
     completedAt: response.completed_at,

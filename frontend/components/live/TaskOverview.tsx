@@ -37,7 +37,9 @@ export function TaskOverview({ task }: TaskOverviewProps) {
               <div>
                 <CardTitle className="text-2xl font-bold">{task.ticker}</CardTitle>
                 <p className="text-sm text-white/60 mt-1">
-                  {formatDateTime(new Date(task.date))}
+                  {task.date && task.date.trim() && !isNaN(new Date(task.date).getTime())
+                    ? formatDateTime(new Date(task.date))
+                    : '未知日期'}
                 </p>
               </div>
             </div>
@@ -139,10 +141,9 @@ export function TaskOverview({ task }: TaskOverviewProps) {
               <div className="flex items-center justify-between">
                 <span className="text-white/60">预计完成:</span>
                 <span className="text-white/70">
-                  {task.startedAt &&
-                    new Date(
-                      new Date(task.startedAt).getTime() + 30 * 60 * 1000
-                    ).toLocaleTimeString()}
+                  {task.startedAt
+                    ? formatDateTime(new Date(new Date(task.startedAt).getTime() + 30 * 60 * 1000))
+                    : '-'}
                 </span>
               </div>
             </div>

@@ -59,11 +59,29 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
     db = SessionLocal()
 
     try:
+        # 获取任务记录并更新状态为运行中
+        task = db.query(AnalysisTask).filter(AnalysisTask.task_id == task_id).first()
+        if task:
+            task.status = "running"
+            task.started_at = datetime.now()
+            task.progress = 10
+            task.current_step = "analyst_team"
+            db.commit()
+            db.refresh(task)
+
+        # 发布 WebSocket 任务状态更新
+        websocket_publisher.publish_task_update(
+            task_id=task_id,
+            status="running",
+            current_agent="analyst_team",
+            progress=10
+        )
+
         # 发布 WebSocket 进度更新
         websocket_publisher.publish_task_progress(
             task_id=task_id,
             progress=10,
-            stage="初始化",
+            stage="analyst_team",
             status="初始化分析任务"
         )
 

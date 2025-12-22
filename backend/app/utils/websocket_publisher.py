@@ -289,7 +289,10 @@ class WebSocketPublisher:
             "taskId": task_id,
             "data": {
                 "level": level,
-                "message": message,
+                "content": message,  # 前端期望 content 字段
+                "agent": kwargs.pop("agent", "system"),
+                "timestamp": datetime.now().isoformat(),
+                "tool_call": kwargs.pop("tool_call", None),
                 **kwargs
             },
             "timestamp": int(datetime.now().timestamp() * 1000)
