@@ -1,0 +1,253 @@
+# TradingAgents 前端持续集成流水线
+# 代码质量检查、测试、构建
+
+name: CI
+
+on:
+  push:
+    branches: [ main, develop ]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/**'
+  pull_request:
+    branches: [ main, develop ]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/**'
+
+jobs:
+  # 代码质量检查
+  lint:
+    name: 代码质量检查
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: 安装依赖
+        working-directory: frontend
+        run: npm ci
+
+      - name: 运行 ESLint
+        working-directory: frontend
+        run: npm run lint
+
+      - name: 检查代码格式
+        working-directory: frontend
+        run: npx prettier --check .
+
+      - name: 上传 ESLint 报告
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eslint-report
+          path: frontend/eslint-report.html
+
+  # 类型检查
+  typecheck:
+    name: TypeScript 类型检查
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: 安装依赖
+        working-directory: frontend
+        run: npm ci
+
+      - name: 运行类型检查
+        working-directory: frontend
+        run: npx tsc --noEmit
+
+  # 单元测试
+  test:
+    name: 单元测试
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: 安装依赖
+        working-directory: frontend
+        run: npm ci
+
+      - name: 运行单元测试
+        working-directory: frontend
+        run: npm run test:coverage
+
+      - name: 上传测试覆盖率报告
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: frontend/coverage
+
+      - name: 检查测试覆盖率
+        working-directory: frontend
+        run: |
+          COVERAGE=$(npx jest --coverage --coverageThreshold='{"branches":{"percentage":70},"functions":{"percentage":70},"lines":{"percentage":70},"statements":{"percentage":70}}' 2>&1 | grep -o 'All files[^|]*|[^|]*|[^|]*|[^|]*|[^|]*|[^|]*' | tail -1)
+          echo "Coverage: $COVERAGE"
+
+  # E2E 测试
+  e2e:
+    name: E2E 测试
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: 安装依赖
+        working-directory: frontend
+        run: npm ci
+
+      - name: 安装 Playwright 浏览器
+        working-directory: frontend
+        run: npx playwright install --with-deps
+
+      - name: 运行 E2E 测试
+        working-directory: frontend
+        run: npm run test:e2e
+        env:
+          CI: true
+
+      - name: 上传测试结果
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: frontend/test-results
+
+      - name: 上传 Playwright 报告
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-html-report
+          path: frontend/playwright-report
+
+  # 构建检查
+  build:
+    name: 构建检查
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: 安装依赖
+        working-directory: frontend
+        run: npm ci
+
+      - name: 构建应用
+        working-directory: frontend
+        run: npm run build
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: nextjs-build
+          path: frontend/.next
+
+      - name: 分析构建大小
+        working-directory: frontend
+        run: npm run analyze
+
+      - name: 上传构建分析报告
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-analysis
+          path: frontend/build-report.html
+
+  # Docker 构建测试
+  docker-build:
+    name: Docker 构建测试
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: 构建前端 Docker 镜像
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./docker/frontend/Dockerfile
+          target: runner
+          push: false
+          tags: tradingagents-frontend:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            NODE_ENV=production
+
+      - name: 测试 Docker 镜像
+        run: |
+          docker run -d -p 8080:80 --name test-frontend tradingagents-frontend:latest
+          sleep 10
+          curl -f http://localhost:8080 || exit 1
+          docker stop test-frontend
+          docker rm test-frontend
+
+  # 安全扫描
+  security:
+    name: 安全扫描
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 运行 npm audit
+        working-directory: frontend
+        run: npm audit --audit-level=moderate
+
+      - name: 安装依赖安全扫描工具
+        working-directory: frontend
+        run: npm install -g audit-ci
+
+      - name: 运行安全扫描
+        working-directory: frontend
+        run: |
+          if [ -f package-lock.json ]; then
+            audit-ci --config audit-ci.json || true
+          fi

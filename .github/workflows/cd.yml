@@ -1,0 +1,209 @@
+# TradingAgents 前端持续部署流水线
+# Docker 镜像构建、推送、部署
+
+name: CD
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'frontend/**'
+      - 'docker/**'
+  release:
+    types: [ published ]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  # 构建和推送 Docker 镜像
+  build-and-push:
+    name: 构建并推送 Docker 镜像
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: 登录到 Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 提取元数据
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-frontend
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=sha,prefix={{branch}}-
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: 构建并推送前端镜像
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./docker/frontend/Dockerfile
+          target: runner
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            NODE_ENV=production
+            NEXT_TELEMETRY_DISABLED=1
+
+  # 构建完整系统镜像
+  build-full-system:
+    name: 构建完整系统镜像
+    runs-on: ubuntu-latest
+    if: github.event_name == 'release'
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: 登录到 Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 构建后端镜像
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./docker/backend/Dockerfile
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-backend:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: 构建前端镜像
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./docker/frontend/Dockerfile
+          target: runner
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-frontend:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: 构建分析服务镜像
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./docker/tradingagents/Dockerfile
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-tradingagents:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # 部署到测试环境
+  deploy-staging:
+    name: 部署到测试环境
+    runs-on: ubuntu-latest
+    needs: build-and-push
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment: staging
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 部署到测试环境
+        run: |
+          echo "部署到测试环境"
+          # 这里添加部署到测试环境的脚本
+          # 例如：SSH 到服务器、kubectl 部署等
+
+      - name: 运行部署后测试
+        run: |
+          echo "等待服务启动..."
+          sleep 30
+          curl -f ${{ secrets.STAGING_URL }}/health || exit 1
+          echo "测试环境部署成功！"
+
+  # 部署到生产环境
+  deploy-production:
+    name: 部署到生产环境
+    runs-on: ubuntu-latest
+    needs: build-and-push
+    if: github.event_name == 'release'
+    environment: production
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 部署到生产环境
+        run: |
+          echo "部署到生产环境"
+          # 这里添加部署到生产环境的脚本
+          # 例如：Kubernetes 部署、AWS ECS 等
+
+      - name: 运行生产环境健康检查
+        run: |
+          echo "等待服务启动..."
+          sleep 60
+          curl -f ${{ secrets.PRODUCTION_URL }}/health || exit 1
+          echo "生产环境部署成功！"
+
+      - name: 发送部署通知
+        uses: 8398a7/action-slack@v3
+        with:
+          status: ${{ job.status }}
+          channel: '#deployments'
+          text: 'TradingAgents 部署成功！'
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK }}
+        if: always()
+
+  # 生成部署报告
+  deploy-report:
+    name: 生成部署报告
+    runs-on: ubuntu-latest
+    needs: [deploy-staging, deploy-production]
+    if: always()
+
+    steps:
+      - name: 生成部署报告
+        run: |
+          echo "# TradingAgents 部署报告" > deploy-report.md
+          echo "" >> deploy-report.md
+          echo "## 部署信息" >> deploy-report.md
+          echo "- 时间: $(date)" >> deploy-report.md
+          echo "- 分支: ${{ github.ref_name }}" >> deploy-report.md
+          echo "- 提交: ${{ github.sha }}" >> deploy-report.md
+          echo "- 作者: ${{ github.actor }}" >> deploy-report.md
+          echo "" >> deploy-report.md
+          echo "## 部署结果" >> deploy-report.md
+          echo "- 测试环境: ${{ needs.deploy-staging.result }}" >> deploy-report.md
+          echo "- 生产环境: ${{ needs.deploy-production.result }}" >> deploy-report.md
+
+      - name: 上传部署报告
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-report
+          path: deploy-report.md

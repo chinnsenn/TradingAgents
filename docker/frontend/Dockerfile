@@ -1,30 +1,67 @@
 # ==============================================================================
 # TradingAgents Web Interface - 前端 Dockerfile
 # ==============================================================================
-# 基于 Nginx 构建，用于静态文件服务和反向代理
+# 多阶段构建：Node.js 构建 + Nginx 服务
 # ==============================================================================
 
-# 注意：这个 Dockerfile 会在 Phase 5 前端开发阶段进行完整的 React 应用构建
-# 当前阶段只提供基础的 Nginx 服务配置
+# 阶段 1: 构建环境
+# ----------------------------------------------------------------------
+FROM node:18-alpine AS builder
 
-# 生产阶段：使用 Nginx 提供服务
-FROM nginx:alpine
+# 设置工作目录
+WORKDIR /app
+
+# 安装系统依赖（构建 Python 包等）
+RUN apk add --no-cache python3 make g++ libc6-compat
+
+# 复制 package.json 和 package-lock.json
+# 如果没有 package-lock.json，则只复制 package.json
+COPY frontend/package*.json ./
+
+# 安装依赖
+RUN npm ci --only=production && npm cache clean --force
+
+# 复制源代码
+COPY frontend/ .
+
+# 设置环境变量
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+
+# 构建应用
+RUN npm run build
+
+# 阶段 2: 生产环境
+# ----------------------------------------------------------------------
+FROM nginx:alpine AS runner
+
+# 安装 curl 用于健康检查
+RUN apk add --no-cache curl
+
+# 创建 nginx 用户和组
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S nextjs -u 1001
 
 # 创建静态文件目录
-RUN mkdir -p /usr/share/nginx/html
+RUN mkdir -p /usr/share/nginx/html && \
+    chown -R nextjs:nodejs /usr/share/nginx/html
 
 # 复制自定义 Nginx 配置
-COPY docker/nginx/nginx.conf /etc/nginx/nginx.conf
 COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY docker/nginx/nginx.conf /etc/nginx/nginx.conf
 
-# 复制 SSL 证书目录
-RUN mkdir -p /etc/nginx/ssl
+# 复制构建产物
+COPY --from=builder /app/.next /usr/share/nginx/html/.next
+COPY --from=builder /app/public /usr/share/nginx/html/public
+COPY --from=builder /app/package.json /usr/share/nginx/html/package.json
+
+# 创建 .well-known 目录用于安全策略
+RUN mkdir -p /usr/share/nginx/html/.well-known
 
 # 暴露端口
 EXPOSE 80
-EXPOSE 443
 
-# 健康检查
+# 设置健康检查
 HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
     CMD curl -f http://localhost/ || exit 1
 
