@@ -1,6 +1,9 @@
 import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
+  // 输出模式配置 - 使用standalone模式用于Docker部署
+  output: 'standalone',
+
   // 启用实验性功能
   experimental: {
     optimizePackageImports: [

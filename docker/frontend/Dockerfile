@@ -1,7 +1,7 @@
 # ==============================================================================
 # TradingAgents Web Interface - 前端 Dockerfile
 # ==============================================================================
-# 多阶段构建：Node.js 构建 + Nginx 服务
+# 多阶段构建：Node.js 构建 + Node.js 服务
 # ==============================================================================
 
 # 阶段 1: 构建环境
@@ -29,42 +29,38 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV LIGHTNINGCSS_IGNORE_GLOBAL_CACHE=1
 
-# 构建应用
+# 构建应用 with standalone output
 RUN npm run build
 
 # 阶段 2: 生产环境
 # ----------------------------------------------------------------------
-FROM nginx:alpine AS runner
+FROM node:20-alpine AS runner
 
 # 安装 curl 用于健康检查
 RUN apk add --no-cache curl
 
-# 创建 nginx 用户和组
+# 创建 node 用户
 RUN addgroup -g 1001 -S nodejs && \
     adduser -S nextjs -u 1001
 
-# 创建静态文件目录
-RUN mkdir -p /usr/share/nginx/html && \
-    chown -R nextjs:nodejs /usr/share/nginx/html
+# 设置工作目录
+WORKDIR /app
 
-# 复制自定义 Nginx 配置
-COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
-COPY docker/nginx/nginx.conf /etc/nginx/nginx.conf
+# 从构建阶段复制输出和服务器文件
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 
-# 复制构建产物
-COPY --from=builder /app/.next /usr/share/nginx/html/.next
-COPY --from=builder /app/public /usr/share/nginx/html/public
-COPY --from=builder /app/package.json /usr/share/nginx/html/package.json
-
-# 创建 .well-known 目录用于安全策略
-RUN mkdir -p /usr/share/nginx/html/.well-known
+# 切换到非 root 用户
+USER nextjs
 
 # 暴露端口
-EXPOSE 80
+EXPOSE 3000
 
 # 设置健康检查
 HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
-    CMD curl -f http://localhost/ || exit 1
+    CMD curl -f http://localhost:3000 || exit 1
 
-# 启动 Nginx
-CMD ["nginx", "-g", "daemon off;"]
+# 启动 Next.js 应用
+ENV PORT=3000
+CMD ["node", "server.js"]
