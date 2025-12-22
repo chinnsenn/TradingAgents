@@ -7,6 +7,7 @@ from worker import celery_app
 from app.services.analysis_service import analysis_service
 from app.core.database import SessionLocal
 from app.models.analysis import AnalysisTask, AnalysisResult, AnalysisStatus, AnalysisType
+from app.utils.websocket_publisher import websocket_publisher
 import traceback
 import requests
 import os
@@ -54,6 +55,14 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
     db = SessionLocal()
 
     try:
+        # 发布 WebSocket 进度更新
+        websocket_publisher.publish_task_progress(
+            task_id=task_id,
+            progress=10,
+            stage="初始化",
+            status="初始化分析任务"
+        )
+
         # 更新任务进度
         current_task.update_state(
             state="PROGRESS",
@@ -61,6 +70,13 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
         )
 
         # 通过 HTTP 调用 TradingAgents 服务
+        websocket_publisher.publish_task_progress(
+            task_id=task_id,
+            progress=20,
+            stage="连接服务",
+            status="连接 TradingAgents 服务"
+        )
+
         current_task.update_state(
             state="PROGRESS",
             meta={"current": 20, "total": 100, "status": "连接 TradingAgents 服务"}
@@ -72,6 +88,14 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
         # 构建请求
         tradingagents_url = os.getenv("TRADINGAGENTS_URL", "http://tradingagents:8001")
         request_url = f"{tradingagents_url}/analyze"
+
+        # 发布 WebSocket 进度更新
+        websocket_publisher.publish_task_progress(
+            task_id=task_id,
+            progress=30,
+            stage="发送请求",
+            status="发送分析请求到 TradingAgents"
+        )
 
         # 更新任务进度
         current_task.update_state(
@@ -94,6 +118,11 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
         # 检查响应
         if response.status_code != 200:
             error_msg = f"TradingAgents 服务调用失败: HTTP {response.status_code}"
+            websocket_publisher.publish_task_error(
+                task_id=task_id,
+                error_message=error_msg,
+                error_type="connection_error"
+            )
             raise RetryableError(error_msg)
 
         result_data = response.json()
@@ -101,6 +130,11 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
         # 检查业务逻辑是否成功
         if not result_data.get("success", False):
             error_msg = result_data.get("error", "TradingAgents 分析失败")
+            websocket_publisher.publish_task_error(
+                task_id=task_id,
+                error_message=error_msg,
+                error_type="analysis_error"
+            )
             raise RetryableError(error_msg)
 
         # 提取结果
@@ -109,6 +143,14 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
 
         if not final_state or not processed_signal:
             raise RetryableError("TradingAgents 返回的数据格式错误")
+
+        # 发布 WebSocket 进度更新
+        websocket_publisher.publish_task_progress(
+            task_id=task_id,
+            progress=80,
+            stage="处理结果",
+            status="处理分析结果"
+        )
 
         # 更新任务进度
         current_task.update_state(
@@ -129,6 +171,14 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
             "news_analysis": {},       # 如果有则从final_state提取
             "agents_results": final_state  # 存储来自智能体的完整状态
         }
+
+        # 发布 WebSocket 进度更新
+        websocket_publisher.publish_task_progress(
+            task_id=task_id,
+            progress=90,
+            stage="保存结果",
+            status="保存结果"
+        )
 
         # 更新任务进度
         current_task.update_state(
@@ -164,6 +214,13 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
                 task.completed_at = datetime.now()
                 db.commit()
 
+        # 发布任务完成消息
+        websocket_publisher.publish_task_complete(
+            task_id=task_id,
+            result=result,
+            message="分析任务已完成"
+        )
+
         # 返回成功结果
         return {"status": "completed", "result": result}
 
@@ -172,11 +229,26 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
             requests.exceptions.RequestException) as e:
         # 网络相关错误，可重试
         error_message = f"TradingAgents 服务连接失败: {str(e)}"
+
+        # 发布错误消息
+        websocket_publisher.publish_task_error(
+            task_id=task_id,
+            error_message=error_message,
+            error_type="network_error"
+        )
+
         raise RetryableError(error_message)
 
     except Exception as e:
         # 其他错误
         error_message = f"分析任务失败: {str(e)}"
+
+        # 发布错误消息
+        websocket_publisher.publish_task_error(
+            task_id=task_id,
+            error_message=error_message,
+            error_type="unknown_error"
+        )
 
         # 更新数据库中的任务状态
         with db:

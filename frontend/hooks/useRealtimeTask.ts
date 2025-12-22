@@ -90,7 +90,7 @@ export function useRealtimeTask(options: UseRealtimeTaskOptions): UseRealtimeTas
     isConnected,
     subscribe,
   } = useWebSocket({
-    url: `${WEBSOCKET_URL}/${taskId}`,
+    url: `${WEBSOCKET_URL}/ws/${taskId}`,
     autoConnect: enabled && !!taskId,
     onConnect: () => {
       console.log('🔌 已连接到任务 WebSocket:', taskId);
@@ -188,7 +188,7 @@ export function useRealtimeTasks(taskIds: string[]) {
   const {
     subscribe,
   } = useWebSocket({
-    url: `${WEBSOCKET_URL}/tasks`,
+    url: `${WEBSOCKET_URL}/ws/tasks`,
     autoConnect: taskIds.length > 0,
     onConnect: () => setIsConnected(true),
     onDisconnect: () => setIsConnected(false),

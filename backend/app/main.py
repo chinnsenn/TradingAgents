@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1 import stocks, analysis, system, llm
+from app.api.ws import router as ws_router
 
 # 创建FastAPI应用实例
 app = FastAPI(
@@ -30,6 +31,9 @@ app.include_router(stocks.router, prefix="/api/v1/stocks", tags=["stocks"])
 app.include_router(analysis.router, prefix="/api/v1/analysis", tags=["analysis"])
 app.include_router(system.router, prefix="/api/v1/system", tags=["system"])
 app.include_router(llm.router, prefix="/api/v1/llm", tags=["llm"])
+
+# 注册 WebSocket 路由
+app.include_router(ws_router, prefix="/api/v1")
 
 
 @app.get("/")
