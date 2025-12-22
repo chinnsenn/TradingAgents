@@ -143,9 +143,9 @@ function HistoryCardComponent({ record }: HistoryCardProps) {
 
 // 使用 React.memo 优化性能，避免不必要的重渲染
 export const HistoryCard = React.memo(HistoryCardComponent, (prevProps, nextProps) => {
-  // 只在 record.id、record.status 或 record.summary 变化时重新渲染
+  // 只在 record.task_id、record.status 或 record.summary 变化时重新渲染
   return (
-    prevProps.record.id === nextProps.record.id &&
+    prevProps.record.task_id === nextProps.record.task_id &&
     prevProps.record.status === nextProps.record.status &&
     prevProps.record.summary === nextProps.record.summary
   )

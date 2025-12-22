@@ -43,6 +43,11 @@ const STATUS_CONFIG = {
     color: 'error' as const,
     text: '已失败',
   },
+  cancelled: {
+    icon: XCircle,
+    color: 'secondary' as const,
+    text: '已取消',
+  },
 }
 
 // 分析师映射表

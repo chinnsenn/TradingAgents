@@ -1,3 +1,5 @@
+'use client'
+
 import { MainLayout } from '@/components/layout/MainLayout'
 import { PageTitle } from '@/components/dashboard/PageTitle'
 import { AnalysisConfig } from '@/components/dashboard/AnalysisConfig'

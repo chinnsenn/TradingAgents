@@ -109,7 +109,8 @@ export function useRealtimeTask(options: UseRealtimeTaskOptions): UseRealtimeTas
     const unsubscribeUpdate = subscribe('task_update', (message: WebSocketMessage) => {
       console.log('📡 收到任务更新:', message);
       refetchTask();
-      onTaskUpdate?.(message.data);
+      // 使用双重类型断言转换数据格式
+      onTaskUpdate?.(message.data as unknown as AnalysisTask);
     });
 
     const unsubscribeProgress = subscribe('task_progress', (message: WebSocketMessage) => {
@@ -120,21 +121,26 @@ export function useRealtimeTask(options: UseRealtimeTaskOptions): UseRealtimeTas
     const unsubscribeComplete = subscribe('task_complete', (message: WebSocketMessage) => {
       console.log('✅ 任务完成:', message);
       refetchTask();
-      onTaskComplete?.(message.data);
+      // 使用双重类型断言转换数据格式
+      onTaskComplete?.(message.data as unknown as AnalysisTask);
     });
 
     const unsubscribeError = subscribe('task_error', (message: WebSocketMessage) => {
       console.error('❌ 任务错误:', message);
-      setError(message.data.error || '任务执行出错');
+      // 使用类型断言访问错误信息
+      const errorData = message.data as { error?: string };
+      const errorMsg = errorData.error || '任务执行出错';
+      setError(errorMsg);
       refetchTask();
-      onTaskError?.(message.data, message.data.error);
+      onTaskError?.(message.data as unknown as AnalysisTask, errorMsg);
     });
 
     const unsubscribeLog = subscribe('log_update', (message: WebSocketMessage) => {
       console.log('📝 收到日志更新:', message);
       // 使用函数式 setState，确保获取最新状态，避免闭包陷阱
+      // 使用双重类型断言确保日志数据格式正确
       setLogs(prev => {
-        const newLogs = [...prev, message.data];
+        const newLogs = [...prev, message.data as unknown as AnalysisLog];
         onLogUpdate?.(newLogs); // 使用更新后的日志数组
         return newLogs;
       });
@@ -194,7 +200,8 @@ export function useRealtimeTasks(taskIds: string[]) {
     const unsubscribeUpdate = subscribe('task_update', (message: WebSocketMessage) => {
       setTasks(prev => {
         const updated = new Map(prev);
-        updated.set(message.taskId, message.data);
+        // 使用双重类型断言
+        updated.set(message.taskId, message.data as unknown as AnalysisTask);
         return updated;
       });
     });
@@ -202,7 +209,8 @@ export function useRealtimeTasks(taskIds: string[]) {
     const unsubscribeComplete = subscribe('task_complete', (message: WebSocketMessage) => {
       setTasks(prev => {
         const updated = new Map(prev);
-        updated.set(message.taskId, message.data);
+        // 使用双重类型断言
+        updated.set(message.taskId, message.data as unknown as AnalysisTask);
         return updated;
       });
     });

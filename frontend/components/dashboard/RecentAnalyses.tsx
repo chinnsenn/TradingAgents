@@ -3,34 +3,7 @@ import { Clock, TrendingUp, CheckCircle, XCircle, Loader, ArrowRight } from 'luc
 import { GlassCard } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-
-// 模拟最近分析数据
-const recentAnalyses = [
-  {
-    id: '1',
-    ticker: 'AAPL',
-    status: 'success' as const,
-    summary: '建议买入 $200，目标价 $180',
-    time: '10:30:25',
-    date: '2025-12-21',
-  },
-  {
-    id: '2',
-    ticker: 'MSFT',
-    status: 'success' as const,
-    summary: '建议持有，科技股上涨趋势',
-    time: '09:15:42',
-    date: '2025-12-21',
-  },
-  {
-    id: '3',
-    ticker: 'TSLA',
-    status: 'running' as const,
-    summary: '分析中...',
-    time: '08:45:10',
-    date: '2025-12-21',
-  },
-]
+import { useTasksQuery } from '@/hooks/useAnalysis'
 
 const getStatusInfo = (status: string) => {
   switch (status) {
@@ -55,6 +28,13 @@ const getStatusInfo = (status: string) => {
         variant: 'info' as const,
         color: 'text-blue-400 pulse-blue',
       }
+    case 'pending':
+      return {
+        icon: Clock,
+        text: '等待中',
+        variant: 'warning' as const,
+        color: 'text-yellow-400',
+      }
     default:
       return {
         icon: Clock,
@@ -66,6 +46,13 @@ const getStatusInfo = (status: string) => {
 }
 
 export function RecentAnalyses() {
+  // 获取最近的任务数据（限制为3条）
+  const { data, isLoading } = useTasksQuery({
+    limit: 3,
+  })
+
+  // 提取任务列表
+  const recentTasks = data?.items || []
   return (
     <div className="space-y-6">
       {/* 标题 */}
@@ -83,61 +70,105 @@ export function RecentAnalyses() {
       </div>
 
       {/* 分析记录卡片 */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {recentAnalyses.map((analysis) => {
-          const statusInfo = getStatusInfo(analysis.status)
-
-          return (
-            <GlassCard
-              key={analysis.id}
-              variant="hover"
-              className="p-6 relative overflow-hidden group cursor-pointer"
-            >
-              {/* 状态指示器 */}
-              <div className="absolute top-4 right-4">
-                <div className={`flex items-center space-x-1 ${statusInfo.color}`}>
-                  <statusInfo.icon className={`h-4 w-4 ${analysis.status === 'running' ? 'animate-spin' : ''}`} />
-                  <span className="text-xs font-medium">{statusInfo.text}</span>
-                </div>
+      {isLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {[...Array(3)].map((_, i) => (
+            <GlassCard key={i} variant="hover" className="p-6">
+              <div className="animate-pulse space-y-4">
+                <div className="h-4 bg-white/10 rounded w-3/4"></div>
+                <div className="h-8 bg-white/10 rounded"></div>
+                <div className="h-4 bg-white/10 rounded w-1/2"></div>
               </div>
-
-              {/* 内容 */}
-              <div className="space-y-4">
-                {/* 股票代码 */}
-                <div className="flex items-center space-x-3">
-                  <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
-                    <TrendingUp className="h-6 w-6 text-white" />
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-bold text-white font-mono">{analysis.ticker}</h3>
-                    <p className="text-sm text-white/60">{analysis.date} {analysis.time}</p>
-                  </div>
-                </div>
-
-                {/* 分析摘要 */}
-                <div className="space-y-2">
-                  <p className="text-sm text-white/80">{analysis.summary}</p>
-                </div>
-
-                {/* 状态徽章 */}
-                <div className="flex items-center justify-between">
-                  <Badge variant={statusInfo.variant} className="text-xs">
-                    {statusInfo.text}
-                  </Badge>
-                  {analysis.status === 'running' && (
-                    <div className="text-xs text-blue-400">
-                      进行中...
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* 悬停效果 */}
-              <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-blue-600/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
             </GlassCard>
-          )
-        })}
-      </div>
+          ))}
+        </div>
+      ) : recentTasks.length > 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {recentTasks.map((task) => {
+            const statusInfo = getStatusInfo(task.status)
+            const createdAt = new Date(task.createdAt)
+            const timeStr = createdAt.toLocaleTimeString('zh-CN', { hour12: false })
+            const dateStr = createdAt.toLocaleDateString('zh-CN')
+
+            return (
+              <Link key={task.id} href={`/live/${task.id}`}>
+                <GlassCard
+                  variant="hover"
+                  className="p-6 relative overflow-hidden group cursor-pointer"
+                >
+                  {/* 状态指示器 */}
+                  <div className="absolute top-4 right-4">
+                    <div className={`flex items-center space-x-1 ${statusInfo.color}`}>
+                      <statusInfo.icon className={`h-4 w-4 ${task.status === 'running' ? 'animate-spin' : ''}`} />
+                      <span className="text-xs font-medium">{statusInfo.text}</span>
+                    </div>
+                  </div>
+
+                  {/* 内容 */}
+                  <div className="space-y-4">
+                    {/* 股票代码 */}
+                    <div className="flex items-center space-x-3">
+                      <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
+                        <TrendingUp className="h-6 w-6 text-white" />
+                      </div>
+                      <div>
+                        <h3 className="text-xl font-bold text-white font-mono">{task.ticker}</h3>
+                        <p className="text-sm text-white/60">{dateStr} {timeStr}</p>
+                      </div>
+                    </div>
+
+                    {/* 分析摘要 */}
+                    <div className="space-y-2">
+                      <p className="text-sm text-white/80">
+                        {task.summary || `分析${task.config?.analysts?.length || 0}位分析师配置`}
+                      </p>
+                    </div>
+
+                    {/* 进度条（仅运行中显示） */}
+                    {task.status === 'running' && task.progress > 0 && (
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-white/60">进度</span>
+                          <span className="text-blue-400">{task.progress}%</span>
+                        </div>
+                        <div className="h-1 bg-white/10 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-blue-500 transition-all duration-300"
+                            style={{ width: `${task.progress}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {/* 状态徽章 */}
+                    <div className="flex items-center justify-between">
+                      <Badge variant={statusInfo.variant} className="text-xs">
+                        {statusInfo.text}
+                      </Badge>
+                      {task.status === 'running' && task.currentAgent && (
+                        <div className="text-xs text-blue-400">
+                          {task.currentAgent}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* 悬停效果 */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-blue-600/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
+                </GlassCard>
+              </Link>
+            )
+          })}
+        </div>
+      ) : (
+        <GlassCard className="p-12 text-center">
+          <div className="text-white/40 text-lg mb-2">暂无分析任务</div>
+          <p className="text-white/60 mb-4">开始您的第一次股票分析</p>
+          <Link href="/">
+            <Button variant="glass">创建分析任务</Button>
+          </Link>
+        </GlassCard>
+      )}
 
       {/* 任务队列快捷入口 */}
       <GlassCard className="p-6">
@@ -154,7 +185,9 @@ export function RecentAnalyses() {
           <div className="flex items-center space-x-4">
             {/* 运行中的任务数 */}
             <div className="text-center">
-              <div className="text-2xl font-bold text-blue-400">3</div>
+              <div className="text-2xl font-bold text-blue-400">
+                {data?.items?.filter(t => t.status === 'running').length || 0}
+              </div>
               <div className="text-xs text-white/60">运行中</div>
             </div>
             <Link href="/queue">
