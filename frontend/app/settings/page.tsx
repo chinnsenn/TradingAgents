@@ -2,7 +2,6 @@
 
 import { MainLayout } from '@/components/layout/MainLayout'
 import { useState } from 'react'
-import { Metadata } from 'next'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,7 +12,6 @@ import { Slider } from '@/components/ui/slider'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import {
-  Settings as SettingsIcon,
   Save,
   Key,
   DollarSign,
@@ -56,7 +54,7 @@ export default function SettingsPage() {
     alert('设置已保存！')
   }
 
-  const handleChange = (key: string, value: any) => {
+  const handleChange = (key: string, value: unknown) => {
     setSettings((prev) => ({ ...prev, [key]: value }))
   }
 

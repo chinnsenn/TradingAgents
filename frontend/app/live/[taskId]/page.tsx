@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Metadata } from 'next'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { TaskOverview } from '@/components/live/TaskOverview'
@@ -45,7 +44,7 @@ export default function LiveTaskPage() {
         notifyTaskError(taskId, 'SPY', errorMsg)
       })
     },
-    onLogUpdate: (newLogs) => {
+    onLogUpdate: () => {
       // 可以在这里添加日志相关的通知逻辑
     },
   })

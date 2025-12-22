@@ -3,7 +3,7 @@
  * 通过 WebSocket 实时监听任务状态更新
  */
 
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { useWebSocket } from './useWebSocket';
 import { WebSocketMessage } from '@/lib/websocket/connection';
 import { AnalysisTask, AnalysisProgress, AnalysisLog } from '@/types/analysis';
@@ -88,8 +88,6 @@ export function useRealtimeTask(options: UseRealtimeTaskOptions): UseRealtimeTas
   // WebSocket 连接
   const {
     isConnected,
-    connect,
-    disconnect,
     subscribe,
   } = useWebSocket({
     url: `${WEBSOCKET_URL}/${taskId}`,
@@ -147,13 +145,6 @@ export function useRealtimeTask(options: UseRealtimeTaskOptions): UseRealtimeTas
     };
   }, [taskId, subscribe, refetchTask, onTaskUpdate, onTaskComplete, onTaskError, onLogUpdate, logs]);
 
-  // 组件卸载时清理
-  useEffect(() => {
-    return () => {
-      disconnect();
-    };
-  }, [disconnect]);
-
   // 当任务完成或失败时，获取最终结果
   useEffect(() => {
     if (task && (task.status === 'success' || task.status === 'failed')) {
@@ -185,8 +176,6 @@ export function useRealtimeTasks(taskIds: string[]) {
   const [isConnected, setIsConnected] = useState(false);
 
   const {
-    connect,
-    disconnect,
     subscribe,
   } = useWebSocket({
     url: `${WEBSOCKET_URL}/tasks`,

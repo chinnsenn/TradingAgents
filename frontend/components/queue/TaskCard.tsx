@@ -92,7 +92,7 @@ export function TaskCard({ task }: TaskCardProps) {
               <p className="text-sm text-white/60 mt-1">{formatDateTime(new Date(task.date))}</p>
             </div>
           </div>
-          <Badge variant={getStatusColor() as any} className="flex items-center space-x-1">
+          <Badge variant={getStatusColor()} className="flex items-center space-x-1">
             {getStatusIcon()}
             <span>{getStatusText()}</span>
           </Badge>

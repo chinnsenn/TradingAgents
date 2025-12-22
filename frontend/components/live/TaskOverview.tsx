@@ -4,7 +4,7 @@ import { Progress } from '@/components/ui/progress'
 import { AnalysisTask } from '@/types/analysis'
 import { formatDateTime } from '@/lib/utils'
 import { getCurrentStageInfo } from '@/lib/mock/live-task'
-import { Activity, TrendingUp, Clock, DollarSign } from 'lucide-react'
+import { Activity, TrendingUp, DollarSign } from 'lucide-react'
 
 interface TaskOverviewProps {
   task: AnalysisTask

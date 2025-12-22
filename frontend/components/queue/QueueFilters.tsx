@@ -26,7 +26,7 @@ const filterOptions = [
 export function QueueFilters({ selectedStatus, onStatusChange, stats }: QueueFiltersProps) {
   const getCount = (status: string) => {
     if (status === 'all') return stats.total
-    return (stats as any)[status] || 0
+    return (stats as Record<string, number>)[status] || 0
   }
 
   return (

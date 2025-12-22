@@ -5,9 +5,11 @@
  * 用于分析 Next.js 应用的 bundle 大小和组成
  */
 
+/* eslint-disable @typescript-eslint/no-require-imports */
 const { execSync } = require('child_process')
 const fs = require('fs')
 const path = require('path')
+/* eslint-enable @typescript-eslint/no-require-imports */
 
 console.log('🔍 开始分析 Bundle 大小...\n')
 

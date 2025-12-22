@@ -4,7 +4,7 @@
  */
 
 import { useEffect, useState, useRef, useCallback } from 'react';
-import { getWebSocketConnection, closeWebSocketConnection, WebSocketMessage, WebSocketEventType, WebSocketConnection } from '@/lib/websocket/connection';
+import { getWebSocketConnection, WebSocketMessage, WebSocketEventType, WebSocketConnection } from '@/lib/websocket/connection';
 
 export interface UseWebSocketOptions {
   url?: string;
@@ -20,7 +20,7 @@ export interface UseWebSocketReturn {
   error: Event | null;
   connect: () => Promise<void>;
   disconnect: () => void;
-  send: (message: any) => void;
+  send: (message: Record<string, unknown>) => void;
   subscribe: (eventType: WebSocketEventType, callback: (message: WebSocketMessage) => void) => () => void;
 }
 
@@ -73,7 +73,7 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
     onDisconnect?.();
   }, [onDisconnect]);
 
-  const send = useCallback((message: any) => {
+  const send = useCallback((message: Record<string, unknown>) => {
     if (connectionRef.current) {
       connectionRef.current.send(message);
     }
@@ -104,16 +104,33 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
 
   // 自动连接
   useEffect(() => {
-    if (autoConnect && !isConnected && !isConnecting) {
-      connect();
+    if (!autoConnect || isConnected || isConnecting) {
+      return;
     }
+
+    const establishConnection = async () => {
+      try {
+        if (!connectionRef.current) {
+          connectionRef.current = getWebSocketConnection(url);
+        }
+        await connectionRef.current.connect();
+        setIsConnected(true);
+        onConnect?.();
+      } catch (err) {
+        setError(err as Event);
+        onError?.(err as Event);
+      }
+    };
+
+    establishConnection();
 
     return () => {
       if (reconnectTimeoutRef.current) {
+        // eslint-disable-next-line react-hooks/exhaustive-deps
         clearTimeout(reconnectTimeoutRef.current);
       }
     };
-  }, [autoConnect, isConnected, isConnecting, connect]);
+  }, [autoConnect, isConnected, isConnecting, url, onConnect, onError]);
 
   // 清理函数
   useEffect(() => {

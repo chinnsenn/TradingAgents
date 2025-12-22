@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -68,7 +67,7 @@ export function HistoryCard({ record }: HistoryCardProps) {
               </p>
             </div>
           </div>
-          <Badge variant={getStatusColor() as any} className="flex items-center space-x-1">
+          <Badge variant={getStatusColor()} className="flex items-center space-x-1">
             {getStatusIcon()}
             <span>{getStatusText()}</span>
           </Badge>

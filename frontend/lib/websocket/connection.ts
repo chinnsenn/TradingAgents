@@ -5,10 +5,15 @@
 
 export type WebSocketEventType = 'task_update' | 'task_progress' | 'task_complete' | 'task_error' | 'log_update';
 
+export type WebSocketData =
+  | { status: string; progress?: number }
+  | { level: string; message: string; timestamp: number }
+  | { [key: string]: unknown };
+
 export interface WebSocketMessage {
   type: WebSocketEventType;
   taskId: string;
-  data: any;
+  data: WebSocketData;
   timestamp: number;
 }
 
@@ -92,7 +97,7 @@ export class WebSocketConnection {
   /**
    * 发送消息
    */
-  send(message: any): void {
+  send(message: Record<string, unknown>): void {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(message));
     } else {
