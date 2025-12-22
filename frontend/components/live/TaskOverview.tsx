@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { AnalysisTask } from '@/types/analysis'
 import { formatDateTime } from '@/lib/utils'
-import { getCurrentStageInfo } from '@/lib/mock/live-task'
+import { ANALYST_TEAMS } from '@/config/constants/analysis'
 import { Activity, TrendingUp, DollarSign } from 'lucide-react'
 
 interface TaskOverviewProps {
@@ -11,15 +11,16 @@ interface TaskOverviewProps {
 }
 
 export function TaskOverview({ task }: TaskOverviewProps) {
-  const stageInfo = getCurrentStageInfo(task.stage || '')
+  const stageInfo = {
+    name: task.stage || '未知阶段',
+    description: task.currentAgent || '',
+  }
 
   const getAnalystsText = (analysts: string[]) => {
-    const analystMap: Record<string, string> = {
-      market: '市场分析师',
-      social: '社交情绪分析师',
-      news: '新闻分析师',
-      fundamentals: '基本面分析师',
-    }
+    const analystMap = ANALYST_TEAMS.reduce((acc, team) => {
+      acc[team.id] = team.name
+      return acc
+    }, {} as Record<string, string>)
     return analysts.map(a => analystMap[a] || a).join(', ')
   }
 

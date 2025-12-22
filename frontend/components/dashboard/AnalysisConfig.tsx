@@ -17,32 +17,13 @@ import { useStartAnalysisMutation } from '@/hooks/useAnalysis'
 import { requestNotificationPermission, getNotificationPermission, conditionalNotify, notifyTaskStart } from '@/lib/notifications'
 import { startAnalysisSchema, type StartAnalysisFormData } from '@/lib/validations'
 import type { AnalystType } from '@/types/analysis'
+import { ANALYST_TEAMS, LLM_PROVIDERS, COST_ESTIMATES, DEFAULT_CONFIG } from '@/config/constants/analysis'
+import { ANALYSIS_CONFIG } from '@/config/texts/components'
 
-// 分析师团队数据
-const analystTeams: { id: AnalystType; name: string; description: string }[] = [
-  { id: 'market', name: '市场分析师', description: '技术分析和市场趋势' },
-  { id: 'social', name: '社交情绪分析师', description: '社交媒体情绪分析' },
-  { id: 'news', name: '新闻分析师', description: '新闻事件影响分析' },
-  { id: 'fundamentals', name: '基本面分析师', description: '财务数据分析' },
-]
-
-// LLM 提供商数据
-const llmProviders = [
-  { id: 'openai', name: 'OpenAI', models: ['GPT-4o', 'GPT-4o-mini'] },
-  { id: 'anthropic', name: 'Anthropic', models: ['Claude-3.5-Sonnet', 'Claude-3-Haiku'] },
-  { id: 'google', name: 'Google', models: ['Gemini-2.0-Pro', 'Gemini-2.0-Flash'] },
-  { id: 'minimax', name: 'MiniMax', models: ['MiniMax-M1', 'abab6.5s'] },
-  { id: 'ollama', name: 'Ollama (本地)', models: ['Llama-3.1', 'Qwen-3'] },
-]
-
-// 成本估算（基于研究深度）
-const costEstimates: Record<number, number> = {
-  1: 0.58,
-  2: 1.23,
-  3: 2.34,
-  4: 4.12,
-  5: 7.89,
-}
+// 使用配置常量
+const analystTeams = ANALYST_TEAMS
+const llmProviders = LLM_PROVIDERS
+const costEstimates = COST_ESTIMATES
 
 export function AnalysisConfig() {
   const router = useRouter()
@@ -76,10 +57,10 @@ export function AnalysisConfig() {
   } = useForm<StartAnalysisFormData>({
     resolver: zodResolver(startAnalysisSchema),
     defaultValues: {
-      ticker: 'SPY',
+      ticker: DEFAULT_CONFIG.ticker,
       date: formatDate(new Date()),
-      analysts: ['market', 'social', 'news', 'fundamentals'],
-      research_depth: 3,
+      analysts: [...DEFAULT_CONFIG.analysts],
+      research_depth: DEFAULT_CONFIG.research_depth,
     },
   })
 
@@ -117,8 +98,8 @@ export function AnalysisConfig() {
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
         {/* 标题 */}
         <div className="text-center">
-          <h2 className="text-2xl font-bold text-white mb-2">分析配置</h2>
-          <p className="text-white/60">配置您的股票分析参数，AI将为您提供专业的投资建议</p>
+          <h2 className="text-2xl font-bold text-white mb-2">{ANALYSIS_CONFIG.TITLE}</h2>
+          <p className="text-white/60">{ANALYSIS_CONFIG.DESCRIPTION}</p>
         </div>
 
         {/* 表单区域 */}
@@ -126,7 +107,7 @@ export function AnalysisConfig() {
           {/* 第一行：股票代码 + 分析日期 */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <Label htmlFor="ticker" className="text-white">股票代码</Label>
+              <Label htmlFor="ticker" className="text-white">{ANALYSIS_CONFIG.STOCK_CODE}</Label>
               <div className="relative">
                 <Input
                   id="ticker"
@@ -141,7 +122,7 @@ export function AnalysisConfig() {
               {errors.ticker ? (
                 <p className="text-xs text-red-400">{errors.ticker.message}</p>
               ) : (
-                <p className="text-xs text-white/50">输入股票代码（1-5个字符）</p>
+                <p className="text-xs text-white/50">{ANALYSIS_CONFIG.STOCK_CODE_PLACEHOLDER}</p>
               )}
             </div>
 

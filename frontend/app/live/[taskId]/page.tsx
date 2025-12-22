@@ -3,7 +3,6 @@
 import { useState, useEffect, Suspense, lazy } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import { mockLiveTask, mockProgressUpdates, mockLiveLogs } from '@/lib/mock/live-task'
 import { useRealtimeTask } from '@/hooks/useRealtimeTask'
 import { requestNotificationPermission, conditionalNotify, notifyTaskComplete, notifyTaskError, notifyTaskStart } from '@/lib/notifications'
 import { AnalysisProgress } from '@/types/analysis'
@@ -80,56 +79,6 @@ export default function LiveTaskPage() {
     }
   }, [task, taskId])
 
-  // 备用数据（当 WebSocket 不可用时使用）
-  const [fallbackTask, setFallbackTask] = useState(mockLiveTask)
-  const [fallbackProgress, setFallbackProgress] = useState(mockProgressUpdates)
-  const [fallbackLogs, setFallbackLogs] = useState(mockLiveLogs)
-
-  // 模拟实时更新（作为 WebSocket 的备用方案）
-  useEffect(() => {
-    // 只有在未连接到 WebSocket 且任务未完成时才启用模拟
-    if (!isConnected && (!task || task.status === 'running' || task.status === 'pending')) {
-      const interval = setInterval(() => {
-        // 模拟进度更新
-        setFallbackProgress((prev) => {
-          const last = prev[prev.length - 1]
-          if (last && last.progress < 100) {
-            const newProgress: AnalysisProgress = {
-              taskId,
-              stage: 'portfolio_management',
-              progress: Math.min(last.progress + 5, 100),
-              currentAgent: '投资组合管理',
-              agentStatus: '正在生成最终投资建议...',
-            }
-            return [...prev, newProgress]
-          }
-          return prev
-        })
-
-        // 模拟新日志
-        setFallbackLogs((prev) => {
-          const newLog = {
-            timestamp: new Date().toISOString(),
-            level: 'info' as const,
-            agent: '系统',
-            content: `任务 ${taskId} 执行中...`,
-          }
-          return [...prev, newLog]
-        })
-
-        // 模拟任务完成
-        setFallbackTask((prev) => {
-          if (prev.progress >= 100) {
-            return { ...prev, status: 'success' as const, progress: 100 }
-          }
-          return { ...prev, progress: Math.min(prev.progress + 2, 95) }
-        })
-      }, 3000)
-
-      return () => clearInterval(interval)
-    }
-  }, [taskId, isConnected, task])
-
   const handleRefresh = async () => {
     setIsRefreshing(true)
     try {
@@ -141,10 +90,10 @@ export default function LiveTaskPage() {
     }
   }
 
-  // 使用实时数据或备用数据
-  const currentTask = task || fallbackTask
-  const currentProgress = progress ? [progress] : fallbackProgress
-  const currentLogs = logs.length > 0 ? logs : fallbackLogs
+  // 使用实时数据
+  const currentTask = task || undefined
+  const currentProgress = progress ? [progress] : []
+  const currentLogs = logs
 
   return (
     <div className="container mx-auto px-4 py-8 space-y-8">

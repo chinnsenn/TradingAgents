@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { AnalysisLog } from '@/types/analysis'
 import { formatTime } from '@/lib/utils'
-import { getLogLevelInfo } from '@/lib/mock/live-task'
+import { LOG_LEVEL_LABELS } from '@/config/constants/analysis'
 import { ScrollText } from 'lucide-react'
 
 interface LogViewerProps {
@@ -40,7 +40,7 @@ export function LogViewer({ logs }: LogViewerProps) {
           className="space-y-2 max-h-96 overflow-y-auto pr-2 scrollbar-thin"
         >
           {logs.map((log, index) => {
-            const levelInfo = getLogLevelInfo(log.level)
+            const levelLabel = LOG_LEVEL_LABELS[log.level as keyof typeof LOG_LEVEL_LABELS] || log.level
             return (
               <div
                 key={index}
@@ -54,9 +54,9 @@ export function LogViewer({ logs }: LogViewerProps) {
                 {/* 日志级别 */}
                 <Badge
                   variant="secondary"
-                  className={`${levelInfo.bgColor} ${levelInfo.color} border-0 text-xs`}
+                  className="bg-white/10 text-white/70 border-0 text-xs"
                 >
-                  {levelInfo.label}
+                  {levelLabel}
                 </Badge>
 
                 {/* 代理名称 */}

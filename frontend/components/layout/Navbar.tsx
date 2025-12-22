@@ -7,34 +7,7 @@ import { Moon, Sun, Menu, X, TrendingUp } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-
-const navigationItems = [
-  {
-    name: '仪表盘',
-    href: '/dashboard',
-    icon: null,
-  },
-  {
-    name: '任务队列',
-    href: '/queue',
-    icon: null,
-  },
-  {
-    name: '历史记录',
-    href: '/history',
-    icon: null,
-  },
-  {
-    name: '设置',
-    href: '/settings',
-    icon: null,
-  },
-  {
-    name: '关于',
-    href: '/about',
-    icon: null,
-  },
-]
+import { NAVIGATION_ITEMS, NAVIGATION_TEXTS } from '@/config/texts/navigation'
 
 export function Navbar() {
   const pathname = usePathname()
@@ -61,7 +34,7 @@ export function Navbar() {
           {/* 桌面端导航链接 */}
           <div className="hidden md:block">
             <div className="flex items-center space-x-1">
-              {navigationItems.map((item) => {
+              {NAVIGATION_ITEMS.map((item) => {
                 const isActive = pathname === item.href
                 return (
                   <Link
@@ -117,7 +90,7 @@ export function Navbar() {
         {mobileMenuOpen && (
           <div className="md:hidden">
             <div className="px-2 pt-2 pb-3 space-y-1 glass rounded-lg mt-2 mb-4">
-              {navigationItems.map((item) => {
+              {NAVIGATION_ITEMS.map((item) => {
                 const isActive = pathname === item.href
                 return (
                   <Link

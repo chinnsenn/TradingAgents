@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { AnalysisProgress } from '@/types/analysis'
-import { getCurrentStageInfo } from '@/lib/mock/live-task'
+import { ANALYSIS_STAGES } from '@/config/constants/analysis'
 import { TrendingUp } from 'lucide-react'
 
 interface ProgressChartProps {
@@ -10,7 +10,10 @@ interface ProgressChartProps {
 
 export function ProgressChart({ progress }: ProgressChartProps) {
   const currentProgress = progress[progress.length - 1]
-  const stageInfo = getCurrentStageInfo(currentProgress?.stage || '')
+  const stageInfo = {
+    name: currentProgress?.stage || '未知阶段',
+    description: currentProgress?.currentAgent || '',
+  }
 
   const stageProgress = (currentProgress?.progress || 0) / 100
 
@@ -55,7 +58,7 @@ export function ProgressChart({ progress }: ProgressChartProps) {
           <h4 className="text-sm font-medium text-white/80">执行阶段</h4>
           <div className="space-y-2">
             {progress.map((p, index) => {
-              const info = getCurrentStageInfo(p.stage)
+              const stageName = p.stage || '未知阶段'
               const isCompleted = index < progress.length - 1
               const isCurrent = index === progress.length - 1
 
@@ -80,7 +83,7 @@ export function ProgressChart({ progress }: ProgressChartProps) {
                           : 'text-white/60'
                       }`}
                     >
-                      {info.name}
+                      {stageName}
                     </span>
                     <span className="text-xs text-white/50">{p.progress}%</span>
                   </div>

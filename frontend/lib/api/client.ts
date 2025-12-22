@@ -4,12 +4,13 @@
  */
 
 import { authManager } from './auth'
+import { API_CONFIG } from '@/config/constants/api'
 
 // ==================== API 配置 ====================
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
-const API_TIMEOUT = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT || '30000', 10)
-const MAX_RETRIES = parseInt(process.env.NEXT_PUBLIC_MAX_RETRIES || '3', 10)
+const API_BASE_URL = API_CONFIG.BASE_URL
+const API_TIMEOUT = API_CONFIG.TIMEOUT
+const MAX_RETRIES = API_CONFIG.MAX_RETRIES
 
 // ==================== 类型定义 ====================
 
