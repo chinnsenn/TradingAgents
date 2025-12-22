@@ -17,6 +17,7 @@ import asyncio
 from datetime import datetime
 import redis
 import os
+from app.core.config import settings
 
 # ==================== 连接管理器 ====================
 
@@ -208,7 +209,7 @@ class RedisSubscriptionManager:
 
     def init_redis(self) -> None:
         """初始化 Redis 连接"""
-        # 支持 REDIS_URL 或单独的 REDIS_HOST/PORT/DB 配置
+        # 优先使用 REDIS_URL 环境变量（Docker 环境）
         redis_url = os.getenv("REDIS_URL")
         if redis_url:
             # 解析 REDIS_URL 格式: redis://username:password@host:port/db
@@ -220,23 +221,47 @@ class RedisSubscriptionManager:
                 redis_port = parsed.port or 6379
                 redis_db = int(parsed.path.lstrip("/")) if parsed.path else 0
             except Exception as e:
-                print(f"解析 REDIS_URL 失败: {e}，使用默认配置")
-                redis_host = "redis"
-                redis_port = 6379
-                redis_db = 0
+                print(f"解析 REDIS_URL 失败: {e}，回退到 settings 配置")
+                redis_host = settings.REDIS_HOST
+                redis_port = settings.REDIS_PORT
+                redis_db = settings.REDIS_DB
         else:
-            # 使用单独的 REDIS_HOST/PORT/DB 配置
-            redis_host = os.getenv("REDIS_HOST", "redis")
-            redis_port = int(os.getenv("REDIS_PORT", "6379"))
-            redis_db = int(os.getenv("REDIS_DB", "0"))
+            # 检查是否在 Celery Worker 环境中
+            celery_broker_url = os.getenv("CELERY_BROKER_URL")
+            if celery_broker_url and celery_broker_url.startswith("redis://"):
+                try:
+                    from urllib.parse import urlparse
+                    parsed = urlparse(celery_broker_url)
+                    redis_host = parsed.hostname or "redis"
+                    redis_port = parsed.port or 6379
+                    redis_db = int(parsed.path.lstrip("/")) if parsed.path else 0
+                    print(f"检测到 Celery Worker 环境，使用 CELERY_BROKER_URL: {celery_broker_url}")
+                except Exception as e:
+                    print(f"解析 CELERY_BROKER_URL 失败: {e}，回退到 settings 配置")
+                    redis_host = settings.REDIS_HOST
+                    redis_port = settings.REDIS_PORT
+                    redis_db = settings.REDIS_DB
+            else:
+                # 使用 settings 配置
+                redis_host = settings.REDIS_HOST
+                redis_port = settings.REDIS_PORT
+                redis_db = settings.REDIS_DB
 
-        self.redis_client = redis.Redis(
-            host=redis_host,
-            port=redis_port,
-            db=redis_db,
-            decode_responses=True
-        )
-        self.pubsub = self.redis_client.pubsub()
+        try:
+            print(f"正在连接 Redis (RedisSubscriptionManager): {redis_host}:{redis_port}/{redis_db}")
+            self.redis_client = redis.Redis(
+                host=redis_host,
+                port=redis_port,
+                db=redis_db,
+                decode_responses=True
+            )
+            self.pubsub = self.redis_client.pubsub()
+            print(f"Redis 连接成功 (RedisSubscriptionManager): {redis_host}:{redis_port}/{redis_db}")
+        except Exception as e:
+            print(f"Redis 连接初始化失败 (RedisSubscriptionManager): {e}")
+            print(f"尝试的连接参数: host={redis_host}, port={redis_port}, db={redis_db}")
+            self.redis_client = None
+            self.pubsub = None
 
     async def subscribe_channel(self, channel: str) -> None:
         """

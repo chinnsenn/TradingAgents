@@ -51,6 +51,10 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
         analysis_type: 分析类型
         **kwargs: 其他参数
     """
+    # 在 Celery Worker 环境中重新初始化 WebSocket Publisher
+    # 这确保了 Worker 进程能使用正确的 Redis 配置
+    websocket_publisher.reinitialize()
+
     # 创建数据库会话
     db = SessionLocal()
 

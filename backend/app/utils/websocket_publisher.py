@@ -7,6 +7,7 @@ import json
 import os
 from typing import Any, Optional, Dict
 from datetime import datetime
+from app.core.config import settings
 
 
 # ==================== WebSocket 发布器类 ====================
@@ -26,7 +27,7 @@ class WebSocketPublisher:
         if self._initialized:
             return
 
-        # 支持 REDIS_URL 或单独的 REDIS_HOST/PORT/DB 配置
+        # 优先使用 REDIS_URL 环境变量（Docker 环境）
         redis_url = os.getenv("REDIS_URL")
         if redis_url:
             # 解析 REDIS_URL 格式: redis://username:password@host:port/db
@@ -39,19 +40,39 @@ class WebSocketPublisher:
                 redis_db = int(parsed.path.lstrip("/")) if parsed.path else 0
                 redis_password = parsed.password
             except Exception as e:
-                print(f"解析 REDIS_URL 失败: {e}，使用默认配置")
-                redis_host = "redis"
-                redis_port = 6379
-                redis_db = 0
-                redis_password = None
+                print(f"解析 REDIS_URL 失败: {e}，回退到 settings 配置")
+                redis_host = settings.REDIS_HOST
+                redis_port = settings.REDIS_PORT
+                redis_db = settings.REDIS_DB
+                redis_password = settings.REDIS_PASSWORD
         else:
-            # 使用单独的 REDIS_HOST/PORT/DB 配置
-            redis_host = os.getenv("REDIS_HOST", "redis")
-            redis_port = int(os.getenv("REDIS_PORT", "6379"))
-            redis_db = int(os.getenv("REDIS_DB", "0"))
-            redis_password = os.getenv("REDIS_PASSWORD", None)
+            # 检查是否在 Celery Worker 环境中
+            # Celery Worker 会设置 CELERY_BROKER_URL
+            celery_broker_url = os.getenv("CELERY_BROKER_URL")
+            if celery_broker_url and celery_broker_url.startswith("redis://"):
+                try:
+                    from urllib.parse import urlparse
+                    parsed = urlparse(celery_broker_url)
+                    redis_host = parsed.hostname or "redis"
+                    redis_port = parsed.port or 6379
+                    redis_db = int(parsed.path.lstrip("/")) if parsed.path else 0
+                    redis_password = parsed.password
+                    print(f"检测到 Celery Worker 环境，使用 CELERY_BROKER_URL: {celery_broker_url}")
+                except Exception as e:
+                    print(f"解析 CELERY_BROKER_URL 失败: {e}，回退到 settings 配置")
+                    redis_host = settings.REDIS_HOST
+                    redis_port = settings.REDIS_PORT
+                    redis_db = settings.REDIS_DB
+                    redis_password = settings.REDIS_PASSWORD
+            else:
+                # 使用 settings 配置
+                redis_host = settings.REDIS_HOST
+                redis_port = settings.REDIS_PORT
+                redis_db = settings.REDIS_DB
+                redis_password = settings.REDIS_PASSWORD
 
         try:
+            print(f"正在连接 Redis: {redis_host}:{redis_port}/{redis_db}")
             self.redis_client = redis.Redis(
                 host=redis_host,
                 port=redis_port,
@@ -65,9 +86,11 @@ class WebSocketPublisher:
             )
             # 测试连接
             self.redis_client.ping()
+            print(f"Redis 连接成功: {redis_host}:{redis_port}/{redis_db}")
             self._initialized = True
         except Exception as e:
             print(f"Redis 连接初始化失败: {e}")
+            print(f"尝试的连接参数: host={redis_host}, port={redis_port}, db={redis_db}")
             # 不抛出异常，允许在无 Redis 的环境中运行
             self.redis_client = None
             self._initialized = True
@@ -77,6 +100,17 @@ class WebSocketPublisher:
         if not self._initialized:
             self._init_redis()
         return self.redis_client
+
+    def reinitialize(self) -> None:
+        """重新初始化 Redis 连接（用于 Celery Worker 环境）"""
+        print("重新初始化 WebSocket Publisher Redis 连接...")
+        self._initialized = False
+        self.redis_client = None
+        self._init_redis()
+        if self.redis_client:
+            print("Redis 连接重新初始化成功")
+        else:
+            print("Redis 连接重新初始化失败，将以无 Redis 模式运行")
 
     def _publish(self, channel: str, message: Dict[str, Any]) -> bool:
         """
