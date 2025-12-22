@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import React from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -20,60 +21,44 @@ interface TaskCardProps {
   task: AnalysisTask
 }
 
-export function TaskCard({ task }: TaskCardProps) {
-  const getStatusIcon = () => {
-    switch (task.status) {
-      case 'pending':
-        return <Clock className="h-4 w-4" />
-      case 'running':
-        return <Play className="h-4 w-4 animate-pulse" />
-      case 'success':
-        return <CheckCircle className="h-4 w-4" />
-      case 'failed':
-        return <XCircle className="h-4 w-4" />
-      default:
-        return <Clock className="h-4 w-4" />
-    }
-  }
+// 提取状态配置为模块级常量，避免每次渲染都重新创建
+const STATUS_CONFIG = {
+  pending: {
+    icon: Clock,
+    color: 'warning' as const,
+    text: '等待中',
+  },
+  running: {
+    icon: Play,
+    color: 'info' as const,
+    text: '运行中',
+  },
+  success: {
+    icon: CheckCircle,
+    color: 'success' as const,
+    text: '已完成',
+  },
+  failed: {
+    icon: XCircle,
+    color: 'error' as const,
+    text: '已失败',
+  },
+}
 
-  const getStatusColor = () => {
-    switch (task.status) {
-      case 'pending':
-        return 'warning'
-      case 'running':
-        return 'info'
-      case 'success':
-        return 'success'
-      case 'failed':
-        return 'error'
-      default:
-        return 'secondary'
-    }
-  }
+// 分析师映射表
+const ANALYST_MAP: Record<string, string> = {
+  market: '市场',
+  social: '社交',
+  news: '新闻',
+  fundamentals: '基本面',
+}
 
-  const getStatusText = () => {
-    switch (task.status) {
-      case 'pending':
-        return '等待中'
-      case 'running':
-        return '运行中'
-      case 'success':
-        return '已完成'
-      case 'failed':
-        return '已失败'
-      default:
-        return '未知'
-    }
-  }
+function TaskCardComponent({ task }: TaskCardProps) {
+  const statusConfig = STATUS_CONFIG[task.status] || STATUS_CONFIG.pending
+  const StatusIcon = statusConfig.icon
 
   const getAnalystsText = (analysts: string[]) => {
-    const analystMap: Record<string, string> = {
-      market: '市场',
-      social: '社交',
-      news: '新闻',
-      fundamentals: '基本面',
-    }
-    return analysts.map(a => analystMap[a] || a).join(', ')
+    return analysts.map(a => ANALYST_MAP[a] || a).join(', ')
   }
 
   return (
@@ -92,9 +77,12 @@ export function TaskCard({ task }: TaskCardProps) {
               <p className="text-sm text-white/60 mt-1">{formatDateTime(new Date(task.date))}</p>
             </div>
           </div>
-          <Badge variant={getStatusColor()} className="flex items-center space-x-1">
-            {getStatusIcon()}
-            <span>{getStatusText()}</span>
+          <Badge variant={statusConfig.color} className="flex items-center space-x-1">
+            <StatusIcon className={cn(
+              "h-4 w-4",
+              task.status === 'running' && "animate-pulse"
+            )} />
+            <span>{statusConfig.text}</span>
           </Badge>
         </div>
       </CardHeader>
@@ -189,3 +177,17 @@ export function TaskCard({ task }: TaskCardProps) {
     </Card>
   )
 }
+
+// 使用 React.memo 优化性能，避免不必要的重渲染
+export const TaskCard = React.memo(TaskCardComponent, (prevProps, nextProps) => {
+  // 只在 task.id 或 task.status 变化时重新渲染
+  return (
+    prevProps.task.id === nextProps.task.id &&
+    prevProps.task.status === nextProps.task.status &&
+    prevProps.task.progress === nextProps.task.progress &&
+    prevProps.task.currentAgent === nextProps.task.currentAgent &&
+    prevProps.task.error === nextProps.task.error
+  )
+})
+
+TaskCard.displayName = 'TaskCard'

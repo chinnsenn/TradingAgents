@@ -1,11 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense, lazy } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import { TaskOverview } from '@/components/live/TaskOverview'
-import { ProgressChart } from '@/components/live/ProgressChart'
-import { LogViewer } from '@/components/live/LogViewer'
 import { mockLiveTask, mockProgressUpdates, mockLiveLogs } from '@/lib/mock/live-task'
 import { useRealtimeTask } from '@/hooks/useRealtimeTask'
 import { requestNotificationPermission, conditionalNotify, notifyTaskComplete, notifyTaskError, notifyTaskStart } from '@/lib/notifications'
@@ -13,6 +10,24 @@ import { AnalysisProgress } from '@/types/analysis'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft, RefreshCw, Wifi, WifiOff } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+
+// 动态导入组件，实现路由级代码分割
+const TaskOverview = lazy(() => import('@/components/live/TaskOverview').then(module => ({ default: module.TaskOverview })))
+const ProgressChart = lazy(() => import('@/components/live/ProgressChart').then(module => ({ default: module.ProgressChart })))
+const LogViewer = lazy(() => import('@/components/live/LogViewer').then(module => ({ default: module.LogViewer })))
+
+// 加载中占位组件
+function ComponentSkeleton() {
+  return (
+    <div className="glass-card animate-pulse">
+      <div className="p-6 space-y-4">
+        <div className="h-4 bg-white/10 rounded w-3/4"></div>
+        <div className="h-4 bg-white/10 rounded w-1/2"></div>
+        <div className="h-32 bg-white/5 rounded"></div>
+      </div>
+    </div>
+  )
+}
 
 export default function LiveTaskPage() {
   const params = useParams()
@@ -185,12 +200,18 @@ export default function LiveTaskPage() {
       )}
 
       {/* 任务概览 */}
-      <TaskOverview task={currentTask} />
+      <Suspense fallback={<ComponentSkeleton />}>
+        <TaskOverview task={currentTask} />
+      </Suspense>
 
       {/* 进度和日志 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <ProgressChart progress={currentProgress} />
-        <LogViewer logs={currentLogs} />
+        <Suspense fallback={<ComponentSkeleton />}>
+          <ProgressChart progress={currentProgress} />
+        </Suspense>
+        <Suspense fallback={<ComponentSkeleton />}>
+          <LogViewer logs={currentLogs} />
+        </Suspense>
       </div>
     </div>
   )

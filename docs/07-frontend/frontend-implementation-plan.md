@@ -68,7 +68,6 @@
    - 玻璃拟态效果实现
    - 导航链接：仪表盘、任务队列、历史记录、设置、关于
    - 主题切换按钮
-   - Logo 和用户信息
 
 3. **创建布局组件**
    - 主布局 wrapper (components/layout/MainLayout.tsx)

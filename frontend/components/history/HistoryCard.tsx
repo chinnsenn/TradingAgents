@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import React from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -21,33 +22,19 @@ interface HistoryCardProps {
   record: HistoryRecord
 }
 
-export function HistoryCard({ record }: HistoryCardProps) {
+// 分析师映射表
+const ANALYST_MAP: Record<string, string> = {
+  market: '市场',
+  social: '社交',
+  news: '新闻',
+  fundamentals: '基本面',
+}
+
+function HistoryCardComponent({ record }: HistoryCardProps) {
   const [expanded, setExpanded] = useState(false)
 
-  const getStatusIcon = () => {
-    return record.status === 'success' ? (
-      <CheckCircle className="h-4 w-4 text-green-400" />
-    ) : (
-      <XCircle className="h-4 w-4 text-red-400" />
-    )
-  }
-
-  const getStatusText = () => {
-    return record.status === 'success' ? '成功' : '失败'
-  }
-
-  const getStatusColor = () => {
-    return record.status === 'success' ? 'success' : 'error'
-  }
-
   const getAnalystsText = (analysts: string[]) => {
-    const analystMap: Record<string, string> = {
-      market: '市场',
-      social: '社交',
-      news: '新闻',
-      fundamentals: '基本面',
-    }
-    return analysts.map(a => analystMap[a] || a).join(', ')
+    return analysts.map(a => ANALYST_MAP[a] || a).join(', ')
   }
 
   const hasReports = record.reports && Object.keys(record.reports).length > 0
@@ -67,9 +54,16 @@ export function HistoryCard({ record }: HistoryCardProps) {
               </p>
             </div>
           </div>
-          <Badge variant={getStatusColor()} className="flex items-center space-x-1">
-            {getStatusIcon()}
-            <span>{getStatusText()}</span>
+          <Badge
+            variant={record.status === 'success' ? 'success' : 'error'}
+            className="flex items-center space-x-1"
+          >
+            {record.status === 'success' ? (
+              <CheckCircle className="h-4 w-4 text-green-400" />
+            ) : (
+              <XCircle className="h-4 w-4 text-red-400" />
+            )}
+            <span>{record.status === 'success' ? '成功' : '失败'}</span>
           </Badge>
         </div>
       </CardHeader>
@@ -146,3 +140,15 @@ export function HistoryCard({ record }: HistoryCardProps) {
     </Card>
   )
 }
+
+// 使用 React.memo 优化性能，避免不必要的重渲染
+export const HistoryCard = React.memo(HistoryCardComponent, (prevProps, nextProps) => {
+  // 只在 record.id、record.status 或 record.summary 变化时重新渲染
+  return (
+    prevProps.record.id === nextProps.record.id &&
+    prevProps.record.status === nextProps.record.status &&
+    prevProps.record.summary === nextProps.record.summary
+  )
+})
+
+HistoryCard.displayName = 'HistoryCard'

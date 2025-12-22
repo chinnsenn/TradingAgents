@@ -40,6 +40,22 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
   const connectionRef = useRef<WebSocketConnection | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
 
+  // 使用 useRef 存储回调函数，避免闭包陷阱
+  const onConnectRef = useRef(onConnect);
+  const onDisconnectRef = useRef(onDisconnect);
+  const onErrorRef = useRef(onError);
+
+  // 当回调函数变化时更新 ref
+  useEffect(() => {
+    onConnectRef.current = onConnect;
+  }, [onConnect]);
+  useEffect(() => {
+    onDisconnectRef.current = onDisconnect;
+  }, [onDisconnect]);
+  useEffect(() => {
+    onErrorRef.current = onError;
+  }, [onError]);
+
   const connect = useCallback(async () => {
     if (isConnected || isConnecting) {
       return;
@@ -55,13 +71,13 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
       await connectionRef.current.connect();
       setIsConnected(true);
       setIsConnecting(false);
-      onConnect?.();
+      onConnectRef.current?.();
     } catch (err) {
       setError(err as Event);
       setIsConnecting(false);
-      onError?.(err as Event);
+      onErrorRef.current?.(err as Event);
     }
-  }, [isConnected, isConnecting, onConnect, onError, url]);
+  }, [isConnected, isConnecting, url]);
 
   const disconnect = useCallback(() => {
     if (connectionRef.current) {
@@ -70,8 +86,8 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
     }
     setIsConnected(false);
     setIsConnecting(false);
-    onDisconnect?.();
-  }, [onDisconnect]);
+    onDisconnectRef.current?.();
+  }, []);
 
   const send = useCallback((message: Record<string, unknown>) => {
     if (connectionRef.current) {
@@ -115,10 +131,10 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
         }
         await connectionRef.current.connect();
         setIsConnected(true);
-        onConnect?.();
+        onConnectRef.current?.();
       } catch (err) {
         setError(err as Event);
-        onError?.(err as Event);
+        onErrorRef.current?.(err as Event);
       }
     };
 
@@ -130,7 +146,7 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
         clearTimeout(reconnectTimeoutRef.current);
       }
     };
-  }, [autoConnect, isConnected, isConnecting, url, onConnect, onError]);
+  }, [autoConnect, isConnected, isConnecting, url]);
 
   // 清理函数
   useEffect(() => {

@@ -132,8 +132,12 @@ export function useRealtimeTask(options: UseRealtimeTaskOptions): UseRealtimeTas
 
     const unsubscribeLog = subscribe('log_update', (message: WebSocketMessage) => {
       console.log('📝 收到日志更新:', message);
-      setLogs(prev => [...prev, message.data]);
-      onLogUpdate?.([...logs, message.data]);
+      // 使用函数式 setState，确保获取最新状态，避免闭包陷阱
+      setLogs(prev => {
+        const newLogs = [...prev, message.data];
+        onLogUpdate?.(newLogs); // 使用更新后的日志数组
+        return newLogs;
+      });
     });
 
     return () => {
@@ -143,7 +147,7 @@ export function useRealtimeTask(options: UseRealtimeTaskOptions): UseRealtimeTas
       unsubscribeError();
       unsubscribeLog();
     };
-  }, [taskId, subscribe, refetchTask, onTaskUpdate, onTaskComplete, onTaskError, onLogUpdate, logs]);
+  }, [taskId, subscribe, refetchTask, onTaskUpdate, onTaskComplete, onTaskError, onLogUpdate]);
 
   // 当任务完成或失败时，获取最终结果
   useEffect(() => {
