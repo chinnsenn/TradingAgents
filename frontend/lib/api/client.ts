@@ -76,6 +76,8 @@ export interface RequestConfig extends RequestInit {
   retry?: number
   skipAuth?: boolean
   skipRetry?: boolean
+  url?: string
+  method?: string
 }
 
 /**

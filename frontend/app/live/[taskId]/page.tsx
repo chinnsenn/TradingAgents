@@ -91,7 +91,6 @@ export default function LiveTaskPage() {
   }
 
   // 使用实时数据
-  const currentTask = task || undefined
   const currentProgress = progress ? [progress] : []
   const currentLogs = logs
 
@@ -150,7 +149,7 @@ export default function LiveTaskPage() {
 
       {/* 任务概览 */}
       <Suspense fallback={<ComponentSkeleton />}>
-        <TaskOverview task={currentTask} />
+        {task && <TaskOverview task={task} />}
       </Suspense>
 
       {/* 进度和日志 */}

@@ -6,27 +6,28 @@
 
 # 阶段 1: 构建环境
 # ----------------------------------------------------------------------
-FROM node:18-alpine AS builder
+FROM node:20 AS builder
 
 # 设置工作目录
 WORKDIR /app
 
 # 安装系统依赖（构建 Python 包等）
-RUN apk add --no-cache python3 make g++ libc6-compat
+RUN apt-get update && apt-get install -y python3 make g++
 
 # 复制 package.json 和 package-lock.json
 # 如果没有 package-lock.json，则只复制 package.json
 COPY frontend/package*.json ./
 
-# 安装依赖
-RUN npm ci --only=production && npm cache clean --force
-
 # 复制源代码
 COPY frontend/ .
+
+# 安装依赖（包括开发依赖，因为构建需要）
+RUN npm ci && npm rebuild lightningcss && npm cache clean --force
 
 # 设置环境变量
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
+ENV LIGHTNINGCSS_IGNORE_GLOBAL_CACHE=1
 
 # 构建应用
 RUN npm run build

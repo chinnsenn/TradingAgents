@@ -5,6 +5,9 @@
 
 import '@testing-library/jest-dom';
 
+// 定义 BinaryType 类型
+type BinaryType = 'blob' | 'arraybuffer';
+
 // 忽略 Next.js 相关的静态资源
 jest.mock('next/router', () => ({
   useRouter() {
@@ -30,12 +33,43 @@ jest.mock('next/router', () => ({
 }));
 
 // 模拟 WebSocket
-global.WebSocket = jest.fn().mockImplementation(() => ({
-  send: jest.fn(),
-  close: jest.fn(),
-  addEventListener: jest.fn(),
-  removeEventListener: jest.fn(),
-}));
+global.WebSocket = class MockWebSocket {
+  static CONNECTING: 0 = 0;
+  static OPEN: 1 = 1;
+  static CLOSING: 2 = 2;
+  static CLOSED: 3 = 3;
+
+  CONNECTING: 0 = 0;
+  OPEN: 1 = 1;
+  CLOSING: 2 = 2;
+  CLOSED: 3 = 3;
+
+  constructor(url: string | URL, protocols?: string | string[] | undefined) {
+    // 构造函数逻辑
+  }
+
+  send = jest.fn();
+  close = jest.fn();
+  addEventListener = jest.fn();
+  removeEventListener = jest.fn();
+
+  // 添加缺失的属性
+  binaryType: BinaryType = 'blob';
+  bufferedAmount: number = 0;
+  extensions: string = '';
+  protocol: string = '';
+  readyState: number = MockWebSocket.CLOSED;
+  url: string = '';
+
+  // 事件处理器
+  onclose: ((this: WebSocket, ev: CloseEvent) => any) | null = null;
+  onerror: ((this: WebSocket, ev: Event) => any) | null = null;
+  onmessage: ((this: WebSocket, ev: MessageEvent) => any) | null = null;
+  onopen: ((this: WebSocket, ev: Event) => any) | null = null;
+
+  // 事件处理方法
+  dispatchEvent = jest.fn();
+};
 
 // 模拟 IntersectionObserver
 global.IntersectionObserver = jest.fn().mockImplementation(() => ({

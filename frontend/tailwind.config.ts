@@ -12,7 +12,7 @@ const config: Config = {
   ],
 
   // 暗色模式配置
-  darkMode: ['class'],
+  darkMode: 'class',
 
   // 主题扩展
   theme: {
