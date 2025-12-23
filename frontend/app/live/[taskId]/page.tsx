@@ -20,9 +20,9 @@ function ComponentSkeleton() {
   return (
     <div className="glass-card animate-pulse">
       <div className="p-6 space-y-4">
-        <div className="h-4 bg-white/10 rounded w-3/4"></div>
-        <div className="h-4 bg-white/10 rounded w-1/2"></div>
-        <div className="h-32 bg-white/5 rounded"></div>
+        <div className="h-4 bg-secondary/50 rounded w-3/4"></div>
+        <div className="h-4 bg-secondary/50 rounded w-1/2"></div>
+        <div className="h-32 bg-secondary/30 rounded"></div>
       </div>
     </div>
   )
@@ -122,7 +122,7 @@ export default function LiveTaskPage() {
                 )}
               </Badge>
             </div>
-            <p className="text-sm text-white/60">任务 ID: {taskId}</p>
+            <p className="text-sm text-muted-foreground">任务 ID: {taskId}</p>
             {notificationPermission !== 'granted' && (
               <p className="text-xs text-amber-400">提示: 启用浏览器通知以获得任务完成提醒</p>
             )}

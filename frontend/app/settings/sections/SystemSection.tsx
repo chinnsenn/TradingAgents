@@ -34,7 +34,7 @@ export function SystemSection({
         <div className="flex items-center justify-between">
           <div className="space-y-0.5">
             <Label>自动保存</Label>
-            <p className="text-xs text-white/60">
+            <p className="text-xs text-muted-foreground">
               自动保存分析进度和结果
             </p>
           </div>
@@ -44,12 +44,12 @@ export function SystemSection({
           />
         </div>
 
-        <Separator className="bg-white/10" />
+        <Separator className="bg-[var(--glass-border)]" />
 
         <div className="flex items-center justify-between">
           <div className="space-y-0.5">
             <Label>调试模式</Label>
-            <p className="text-xs text-white/60">
+            <p className="text-xs text-muted-foreground">
               启用详细日志记录（仅开发环境）
             </p>
           </div>
@@ -59,7 +59,7 @@ export function SystemSection({
           />
         </div>
 
-        <Separator className="bg-white/10" />
+        <Separator className="bg-[var(--glass-border)]" />
 
         <div className="space-y-2">
           <Label htmlFor="log-level">日志级别</Label>

@@ -33,7 +33,7 @@ export function NotificationSection({
         <div className="flex items-center justify-between">
           <div className="space-y-0.5">
             <Label>邮件通知</Label>
-            <p className="text-xs text-white/60">
+            <p className="text-xs text-muted-foreground">
               接收分析完成和系统状态邮件
             </p>
           </div>
@@ -43,12 +43,12 @@ export function NotificationSection({
           />
         </div>
 
-        <Separator className="bg-white/10" />
+        <Separator className="bg-[var(--glass-border)]" />
 
         <div className="flex items-center justify-between">
           <div className="space-y-0.5">
             <Label>推送通知</Label>
-            <p className="text-xs text-white/60">
+            <p className="text-xs text-muted-foreground">
               在浏览器中接收推送通知
             </p>
           </div>
@@ -58,12 +58,12 @@ export function NotificationSection({
           />
         </div>
 
-        <Separator className="bg-white/10" />
+        <Separator className="bg-[var(--glass-border)]" />
 
         <div className="flex items-center justify-between">
           <div className="space-y-0.5">
             <Label>分析完成提醒</Label>
-            <p className="text-xs text-white/60">
+            <p className="text-xs text-muted-foreground">
               任务完成后立即通知
             </p>
           </div>

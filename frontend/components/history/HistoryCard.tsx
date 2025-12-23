@@ -49,7 +49,7 @@ function HistoryCardComponent({ record }: HistoryCardProps) {
             </div>
             <div>
               <CardTitle className="text-xl font-bold">{record.ticker}</CardTitle>
-              <p className="text-sm text-white/60 mt-1">
+              <p className="text-sm text-muted-foreground mt-1">
                 {formatDateTime(new Date(record.created_at))}
               </p>
             </div>
@@ -70,15 +70,15 @@ function HistoryCardComponent({ record }: HistoryCardProps) {
 
       <CardContent className="space-y-4">
         {/* 任务ID */}
-        <div className="text-xs text-white/50 font-mono">
+        <div className="text-xs text-muted-foreground/70 font-mono">
           任务ID: {record.task_id}
         </div>
 
         {/* 摘要 */}
         <div className="space-y-2">
-          <h4 className="text-sm font-medium text-white/80">分析摘要</h4>
+          <h4 className="text-sm font-medium text-foreground/80">分析摘要</h4>
           <p className={cn(
-            'text-sm text-white/70',
+            'text-sm text-muted-foreground',
             !expanded && 'line-clamp-2'
           )}>
             {record.summary}
@@ -107,33 +107,33 @@ function HistoryCardComponent({ record }: HistoryCardProps) {
         {record.recommendation && (
           <div className="p-3 rounded-lg bg-green-500/10 border border-green-500/20">
             <h4 className="text-sm font-medium text-green-400 mb-1">最终决策</h4>
-            <p className="text-sm text-white/80">{record.recommendation}</p>
+            <p className="text-sm text-foreground">{record.recommendation}</p>
           </div>
         )}
 
         {/* 分析师信息 */}
         <div className="flex items-center space-x-2 text-sm">
-          <span className="text-white/60">分析师:</span>
-          <span className="text-white">{getAnalystsText(record.analysts)}</span>
+          <span className="text-muted-foreground">分析师:</span>
+          <span className="text-foreground">{getAnalystsText(record.analysts)}</span>
         </div>
 
         {/* 研究深度 */}
         <div className="flex items-center space-x-2 text-sm">
-          <span className="text-white/60">研究深度:</span>
-          <span className="text-white">{record.research_depth} 级</span>
+          <span className="text-muted-foreground">研究深度:</span>
+          <span className="text-foreground">{record.research_depth} 级</span>
         </div>
 
         {/* 分析日期 */}
         <div className="flex items-center space-x-2 text-sm">
-          <span className="text-white/60">分析日期:</span>
-          <span className="text-white">{formatDateTime(new Date(record.date))}</span>
+          <span className="text-muted-foreground">分析日期:</span>
+          <span className="text-foreground">{formatDateTime(new Date(record.date))}</span>
         </div>
 
         {/* 报告链接 */}
         {hasReports && (
-          <div className="pt-2 border-t border-white/10">
+          <div className="pt-2 border-t border-[var(--glass-border)]">
             <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2 text-sm text-white/70">
+              <div className="flex items-center space-x-2 text-sm text-muted-foreground">
                 <FileText className="h-4 w-4" />
                 <span>已生成分析报告</span>
               </div>

@@ -31,7 +31,7 @@ export function QueueFilters({ selectedStatus, onStatusChange, stats }: QueueFil
 
   return (
     <div className="glass-card p-4">
-      <h3 className="text-sm font-medium text-white/80 mb-3">筛选任务</h3>
+      <h3 className="text-sm font-medium text-foreground/80 mb-3">筛选任务</h3>
       <div className="flex flex-wrap gap-2">
         {filterOptions.map((option) => {
           const count = getCount(option.status)
@@ -47,13 +47,13 @@ export function QueueFilters({ selectedStatus, onStatusChange, stats }: QueueFil
                 'transition-all duration-200',
                 isSelected
                   ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
-                  : 'hover:bg-white/10'
+                  : 'hover:bg-[var(--glass-hover)]'
               )}
             >
               {option.label}
               <Badge
                 variant="secondary"
-                className="ml-2 bg-white/10 text-white"
+                className="ml-2 bg-[var(--glass-bg)] text-foreground"
               >
                 {count}
               </Badge>

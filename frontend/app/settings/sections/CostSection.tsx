@@ -43,9 +43,9 @@ export function CostSection({
               className="w-full"
             />
           </div>
-          <div className="flex justify-between text-sm text-white/60">
+          <div className="flex justify-between text-sm text-muted-foreground">
             <span>$5</span>
-            <Badge variant="secondary" className="bg-white/10">
+            <Badge variant="secondary" className="bg-[var(--glass-bg)]">
               ${maxCostPerAnalysis}
             </Badge>
             <span>$200</span>
@@ -66,7 +66,7 @@ export function CostSection({
         <div className="flex items-center justify-between">
           <div className="space-y-0.5">
             <Label>启用成本预警</Label>
-            <p className="text-xs text-white/60">
+            <p className="text-xs text-muted-foreground">
               当接近预算限制时发送通知
             </p>
           </div>

@@ -36,7 +36,7 @@ export function TaskOverview({ task }: TaskOverviewProps) {
               </div>
               <div>
                 <CardTitle className="text-2xl font-bold">{task.ticker}</CardTitle>
-                <p className="text-sm text-white/60 mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   {task.date && task.date.trim() && !isNaN(new Date(task.date).getTime())
                     ? formatDateTime(new Date(task.date))
                     : '未知日期'}
@@ -54,12 +54,12 @@ export function TaskOverview({ task }: TaskOverviewProps) {
           {/* 进度条 */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-sm text-white/70">整体进度</span>
-              <span className="text-sm font-medium text-white">{task.progress}%</span>
+              <span className="text-sm text-muted-foreground">整体进度</span>
+              <span className="text-sm font-medium text-foreground">{task.progress}%</span>
             </div>
             <Progress value={task.progress} className="h-3" />
             {task.currentAgent && (
-              <p className="text-xs text-white/60">
+              <p className="text-xs text-muted-foreground">
                 当前执行: {task.currentAgent}
               </p>
             )}
@@ -70,13 +70,13 @@ export function TaskOverview({ task }: TaskOverviewProps) {
             <h4 className="text-sm font-medium text-blue-400 mb-1">
               当前阶段: {stageInfo.name}
             </h4>
-            <p className="text-xs text-white/60">{stageInfo.description}</p>
+            <p className="text-xs text-muted-foreground">{stageInfo.description}</p>
           </div>
 
           {/* 任务摘要 */}
           <div>
-            <h4 className="text-sm font-medium text-white/80 mb-2">任务摘要</h4>
-            <p className="text-sm text-white/70">{task.summary}</p>
+            <h4 className="text-sm font-medium text-foreground/80 mb-2">任务摘要</h4>
+            <p className="text-sm text-muted-foreground">{task.summary}</p>
           </div>
         </CardContent>
       </Card>
@@ -89,58 +89,58 @@ export function TaskOverview({ task }: TaskOverviewProps) {
         <CardContent className="space-y-4">
           {/* 分析师团队 */}
           <div className="space-y-2">
-            <div className="flex items-center space-x-2 text-sm text-white/60">
+            <div className="flex items-center space-x-2 text-sm text-muted-foreground">
               <Activity className="h-4 w-4" />
               <span>分析师团队</span>
             </div>
-            <p className="text-sm text-white">{getAnalystsText(task.config.analysts)}</p>
+            <p className="text-sm text-foreground">{getAnalystsText(task.config.analysts)}</p>
           </div>
 
           {/* 研究深度 */}
           <div className="space-y-2">
-            <div className="flex items-center space-x-2 text-sm text-white/60">
+            <div className="flex items-center space-x-2 text-sm text-muted-foreground">
               <Activity className="h-4 w-4" />
               <span>研究深度</span>
             </div>
-            <p className="text-sm text-white">{task.config.researchDepth} 级</p>
+            <p className="text-sm text-foreground">{task.config.researchDepth} 级</p>
           </div>
 
           {/* LLM 提供商 */}
           <div className="space-y-2">
-            <div className="flex items-center space-x-2 text-sm text-white/60">
+            <div className="flex items-center space-x-2 text-sm text-muted-foreground">
               <Activity className="h-4 w-4" />
               <span>LLM 提供商</span>
             </div>
-            <p className="text-sm text-white">{task.config.llmProvider}</p>
+            <p className="text-sm text-foreground">{task.config.llmProvider}</p>
           </div>
 
           {/* 预估成本 */}
           {task.config.estimatedCost && (
             <div className="space-y-2">
-              <div className="flex items-center space-x-2 text-sm text-white/60">
+              <div className="flex items-center space-x-2 text-sm text-muted-foreground">
                 <DollarSign className="h-4 w-4" />
                 <span>预估成本</span>
               </div>
-              <p className="text-sm text-white font-mono">
+              <p className="text-sm text-foreground font-mono">
                 ${task.config.estimatedCost.toFixed(2)}
               </p>
             </div>
           )}
 
           {/* 时间信息 */}
-          <div className="space-y-3 pt-4 border-t border-white/10">
+          <div className="space-y-3 pt-4 border-t border-[var(--glass-border)]">
             <div className="space-y-2 text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-white/60">创建时间:</span>
-                <span className="text-white/70">{formatDateTime(new Date(task.createdAt))}</span>
+                <span className="text-muted-foreground">创建时间:</span>
+                <span className="text-muted-foreground/80">{formatDateTime(new Date(task.createdAt))}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-white/60">开始时间:</span>
-                <span className="text-white/70">{task.startedAt ? formatDateTime(new Date(task.startedAt)) : '-'}</span>
+                <span className="text-muted-foreground">开始时间:</span>
+                <span className="text-muted-foreground/80">{task.startedAt ? formatDateTime(new Date(task.startedAt)) : '-'}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-white/60">预计完成:</span>
-                <span className="text-white/70">
+                <span className="text-muted-foreground">预计完成:</span>
+                <span className="text-muted-foreground/80">
                   {task.startedAt
                     ? formatDateTime(new Date(new Date(task.startedAt).getTime() + 30 * 60 * 1000))
                     : '-'}

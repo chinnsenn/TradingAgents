@@ -47,7 +47,7 @@ export default function QueuePage() {
         <div className="flex items-center justify-between">
           <div className="space-y-2">
             <h1 className="text-3xl font-bold gradient-text">任务队列</h1>
-            <p className="text-white/70">
+            <p className="text-muted-foreground">
               实时监控和管理所有分析任务的执行状态
             </p>
           </div>
@@ -79,9 +79,9 @@ export default function QueuePage() {
         {/* 任务列表 */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold text-white">
+            <h2 className="text-xl font-semibold text-foreground">
               任务列表
-              <span className="ml-2 text-sm text-white/60">
+              <span className="ml-2 text-sm text-muted-foreground">
                 ({sortedTasks.length} 个任务)
               </span>
             </h2>
@@ -91,20 +91,20 @@ export default function QueuePage() {
           {isLoading ? (
             <div className="glass-card p-12 text-center">
               <Loader2 className="h-8 w-8 animate-spin mx-auto text-blue-400 mb-4" />
-              <p className="text-white/60">加载中...</p>
+              <p className="text-muted-foreground">加载中...</p>
             </div>
           ) : isError ? (
             <div className="glass-card p-12 text-center bg-red-500/10 border border-red-500/30">
               <div className="text-red-400 text-lg mb-2">加载失败</div>
-              <p className="text-white/60 mb-4">{(error as Error)?.message || '未知错误'}</p>
+              <p className="text-muted-foreground mb-4">{(error as Error)?.message || '未知错误'}</p>
               <Button variant="glass" size="sm" onClick={() => refetch()}>
                 重试
               </Button>
             </div>
           ) : sortedTasks.length === 0 ? (
             <div className="glass-card p-12 text-center">
-              <div className="text-white/40 text-lg mb-2">暂无任务</div>
-              <p className="text-white/60">当前没有符合筛选条件的任务</p>
+              <div className="text-muted-foreground/40 text-lg mb-2">暂无任务</div>
+              <p className="text-muted-foreground">当前没有符合筛选条件的任务</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

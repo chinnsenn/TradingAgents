@@ -81,9 +81,9 @@ const GlassCard = React.forwardRef<
   }
 >(({ className, variant = "default", ...props }, ref) => {
   const variants = {
-    default: "backdrop-blur-md bg-white/10 border border-white/20",
-    hover: "backdrop-blur-md bg-white/10 border border-white/20 hover:bg-white/20 hover:-translate-y-0.5 transition-all duration-200",
-    interactive: "backdrop-blur-md bg-white/10 border border-white/20 hover:bg-white/20 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer shadow-lg hover:shadow-xl",
+    default: "backdrop-blur-md bg-[var(--glass-bg)] border border-[var(--glass-border)]",
+    hover: "backdrop-blur-md bg-[var(--glass-bg)] border border-[var(--glass-border)] hover:bg-[var(--glass-hover)] hover:-translate-y-0.5 transition-all duration-200",
+    interactive: "backdrop-blur-md bg-[var(--glass-bg)] border border-[var(--glass-border)] hover:bg-[var(--glass-hover)] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer shadow-lg hover:shadow-xl",
   }
 
   return (

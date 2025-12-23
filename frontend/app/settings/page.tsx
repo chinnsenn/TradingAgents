@@ -53,7 +53,7 @@ export default function SettingsPage() {
         {/* 页面标题 */}
         <div className="space-y-2">
           <h1 className="text-3xl font-bold gradient-text">系统设置</h1>
-          <p className="text-white/70">
+          <p className="text-muted-foreground">
             配置系统参数和首选项以优化您的使用体验
           </p>
         </div>

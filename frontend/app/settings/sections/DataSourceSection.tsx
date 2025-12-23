@@ -48,7 +48,7 @@ export function DataSourceSection({
         <div className="flex items-center justify-between">
           <div className="space-y-0.5">
             <Label>启用数据备份</Label>
-            <p className="text-xs text-white/60">
+            <p className="text-xs text-muted-foreground">
               自动备份重要数据到云存储
             </p>
           </div>

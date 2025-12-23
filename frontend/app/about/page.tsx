@@ -71,7 +71,7 @@ export default function AboutPage() {
       {/* 页面标题 */}
       <div className="text-center space-y-4">
         <h1 className="text-4xl font-bold gradient-text">关于 TradingAgents</h1>
-        <p className="text-xl text-white/70 max-w-2xl mx-auto">
+        <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
           让 AI 为您的投资决策赋能，提供专业、全面的股票分析服务
         </p>
         <div className="flex items-center justify-center space-x-2">
@@ -89,7 +89,7 @@ export default function AboutPage() {
         <CardHeader>
           <CardTitle className="text-2xl">项目简介</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4 text-white/80">
+        <CardContent className="space-y-4 text-muted-foreground">
           <p>
             TradingAgents 是一个基于人工智能的投资分析平台，旨在为投资者提供专业、全面的股票分析服务。
             通过多智能体协作，我们整合了市场分析、社交情绪分析、新闻分析和基本面分析等多个维度的信息，
@@ -112,8 +112,8 @@ export default function AboutPage() {
                 <div className="inline-flex items-center justify-center w-12 h-12 rounded-lg bg-blue-500/10">
                   <feature.icon className="h-6 w-6 text-blue-400" />
                 </div>
-                <h3 className="text-lg font-semibold text-white">{feature.title}</h3>
-                <p className="text-sm text-white/70">{feature.description}</p>
+                <h3 className="text-lg font-semibold text-foreground">{feature.title}</h3>
+                <p className="text-sm text-muted-foreground">{feature.description}</p>
               </CardContent>
             </Card>
           ))}
@@ -133,15 +133,15 @@ export default function AboutPage() {
             {techStack.map((tech, index) => (
               <div
                 key={index}
-                className="p-4 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 transition-colors"
+                className="p-4 rounded-lg bg-secondary/50 border border-[var(--glass-border)] hover:bg-[var(--glass-hover)] transition-colors"
               >
                 <div className="flex items-center justify-between mb-2">
-                  <h4 className="font-semibold text-white">{tech.name}</h4>
-                  <Badge variant="secondary" className="bg-white/10 text-xs">
+                  <h4 className="font-semibold text-foreground">{tech.name}</h4>
+                  <Badge variant="secondary" className="bg-[var(--glass-bg)] text-xs">
                     {tech.version}
                   </Badge>
                 </div>
-                <p className="text-sm text-white/60">{tech.description}</p>
+                <p className="text-sm text-muted-foreground">{tech.description}</p>
               </div>
             ))}
           </div>
@@ -158,13 +158,13 @@ export default function AboutPage() {
             {team.map((member, index) => (
               <div key={index} className="text-center space-y-2">
                 <div className="w-20 h-20 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 mx-auto flex items-center justify-center">
-                  <span className="text-2xl font-bold text-white">
+                  <span className="text-2xl font-bold text-primary-foreground">
                     {member.name.charAt(0)}
                   </span>
                 </div>
-                <h4 className="font-semibold text-white">{member.name}</h4>
+                <h4 className="font-semibold text-foreground">{member.name}</h4>
                 <p className="text-sm text-blue-400">{member.role}</p>
-                <p className="text-sm text-white/70">{member.description}</p>
+                <p className="text-sm text-muted-foreground">{member.description}</p>
               </div>
             ))}
           </div>
@@ -179,8 +179,8 @@ export default function AboutPage() {
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-4">
-              <h4 className="font-semibold text-white">技术支持</h4>
-              <p className="text-sm text-white/70">
+              <h4 className="font-semibold text-foreground">技术支持</h4>
+              <p className="text-sm text-muted-foreground">
                 如果您在使用过程中遇到问题，或有任何建议，欢迎随时联系我们。
               </p>
               <div className="flex space-x-2">
@@ -195,8 +195,8 @@ export default function AboutPage() {
               </div>
             </div>
             <div className="space-y-4">
-              <h4 className="font-semibold text-white">官方网站</h4>
-              <p className="text-sm text-white/70">
+              <h4 className="font-semibold text-foreground">官方网站</h4>
+              <p className="text-sm text-muted-foreground">
                 了解更多产品信息和最新动态，请访问我们的官方网站。
               </p>
               <Button variant="outline" size="sm" className="glass-button">
@@ -210,12 +210,12 @@ export default function AboutPage() {
 
       {/* 致谢 */}
       <div className="text-center space-y-4 py-8">
-        <p className="text-white/60 flex items-center justify-center space-x-2">
+        <p className="text-muted-foreground flex items-center justify-center space-x-2">
           <span>Made with</span>
           <Heart className="h-4 w-4 text-red-400" />
           <span>by TradingAgents Team</span>
         </p>
-        <p className="text-sm text-white/40">
+        <p className="text-sm text-muted-foreground/40">
           © 2025 TradingAgents. All rights reserved.
         </p>
       </div>

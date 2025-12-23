@@ -40,7 +40,7 @@ const getStatusInfo = (status: string) => {
         icon: Clock,
         text: '未知',
         variant: 'secondary' as const,
-        color: 'text-white/60',
+        color: 'text-muted-foreground',
       }
   }
 }
@@ -58,8 +58,8 @@ export function RecentAnalyses() {
       {/* 标题 */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-white">最近分析</h2>
-          <p className="text-white/60">查看您的最新分析任务状态</p>
+          <h2 className="text-2xl font-bold text-foreground">最近分析</h2>
+          <p className="text-muted-foreground">查看您的最新分析任务状态</p>
         </div>
         <Link href="/history">
           <Button variant="ghost" className="text-blue-400 hover:text-blue-300">
@@ -75,9 +75,9 @@ export function RecentAnalyses() {
           {[...Array(3)].map((_, i) => (
             <GlassCard key={i} variant="hover" className="p-6">
               <div className="animate-pulse space-y-4">
-                <div className="h-4 bg-white/10 rounded w-3/4"></div>
-                <div className="h-8 bg-white/10 rounded"></div>
-                <div className="h-4 bg-white/10 rounded w-1/2"></div>
+                <div className="h-4 bg-secondary/50 rounded w-3/4"></div>
+                <div className="h-8 bg-secondary/50 rounded"></div>
+                <div className="h-4 bg-secondary/50 rounded w-1/2"></div>
               </div>
             </GlassCard>
           ))}
@@ -109,17 +109,17 @@ export function RecentAnalyses() {
                     {/* 股票代码 */}
                     <div className="flex items-center space-x-3">
                       <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
-                        <TrendingUp className="h-6 w-6 text-white" />
+                        <TrendingUp className="h-6 w-6 text-primary-foreground" />
                       </div>
                       <div>
-                        <h3 className="text-xl font-bold text-white font-mono">{task.ticker}</h3>
-                        <p className="text-sm text-white/60">{dateStr} {timeStr}</p>
+                        <h3 className="text-xl font-bold text-foreground font-mono">{task.ticker}</h3>
+                        <p className="text-sm text-muted-foreground">{dateStr} {timeStr}</p>
                       </div>
                     </div>
 
                     {/* 分析摘要 */}
                     <div className="space-y-2">
-                      <p className="text-sm text-white/80">
+                      <p className="text-sm text-muted-foreground">
                         {task.summary || `分析${task.config?.analysts?.length || 0}位分析师配置`}
                       </p>
                     </div>
@@ -128,10 +128,10 @@ export function RecentAnalyses() {
                     {task.status === 'running' && task.progress > 0 && (
                       <div className="space-y-1">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="text-white/60">进度</span>
+                          <span className="text-muted-foreground">进度</span>
                           <span className="text-blue-400">{task.progress}%</span>
                         </div>
-                        <div className="h-1 bg-white/10 rounded-full overflow-hidden">
+                        <div className="h-1 bg-secondary/50 rounded-full overflow-hidden">
                           <div
                             className="h-full bg-blue-500 transition-all duration-300"
                             style={{ width: `${task.progress}%` }}
@@ -162,8 +162,8 @@ export function RecentAnalyses() {
         </div>
       ) : (
         <GlassCard className="p-12 text-center">
-          <div className="text-white/40 text-lg mb-2">暂无分析任务</div>
-          <p className="text-white/60 mb-4">开始您的第一次股票分析</p>
+          <div className="text-muted-foreground/40 text-lg mb-2">暂无分析任务</div>
+          <p className="text-muted-foreground mb-4">开始您的第一次股票分析</p>
           <Link href="/">
             <Button variant="glass">创建分析任务</Button>
           </Link>
@@ -175,11 +175,11 @@ export function RecentAnalyses() {
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
             <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-purple-500 to-purple-600 flex items-center justify-center">
-              <Clock className="h-6 w-6 text-white" />
+              <Clock className="h-6 w-6 text-primary-foreground" />
             </div>
             <div>
-              <h3 className="text-lg font-semibold text-white">任务队列</h3>
-              <p className="text-sm text-white/60">查看和管理所有分析任务</p>
+              <h3 className="text-lg font-semibold text-foreground">任务队列</h3>
+              <p className="text-sm text-muted-foreground">查看和管理所有分析任务</p>
             </div>
           </div>
           <div className="flex items-center space-x-4">
@@ -188,7 +188,7 @@ export function RecentAnalyses() {
               <div className="text-2xl font-bold text-blue-400">
                 {data?.items?.filter(t => t.status === 'running').length || 0}
               </div>
-              <div className="text-xs text-white/60">运行中</div>
+              <div className="text-xs text-muted-foreground">运行中</div>
             </div>
             <Link href="/queue">
               <Button variant="glass" className="relative overflow-hidden group">

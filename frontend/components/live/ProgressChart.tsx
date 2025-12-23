@@ -25,7 +25,7 @@ export function ProgressChart({ progress }: ProgressChartProps) {
             <TrendingUp className="h-5 w-5 text-blue-400" />
             <CardTitle className="text-lg">执行进度</CardTitle>
           </div>
-          <span className="text-sm text-white/60">
+          <span className="text-sm text-muted-foreground">
             {progress.length} 个阶段
           </span>
         </div>
@@ -36,10 +36,10 @@ export function ProgressChart({ progress }: ProgressChartProps) {
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <h4 className="text-sm font-medium text-white">
+              <h4 className="text-sm font-medium text-foreground">
                 {stageInfo.name}
               </h4>
-              <p className="text-xs text-white/60">{stageInfo.description}</p>
+              <p className="text-xs text-muted-foreground">{stageInfo.description}</p>
             </div>
             <span className="text-2xl font-bold text-blue-400">
               {Math.round(stageProgress * 100)}%
@@ -47,7 +47,7 @@ export function ProgressChart({ progress }: ProgressChartProps) {
           </div>
           <Progress value={stageProgress * 100} className="h-2" />
           {currentProgress && (
-            <p className="text-xs text-white/70">
+            <p className="text-xs text-muted-foreground">
               {currentProgress.agentStatus}
             </p>
           )}
@@ -55,7 +55,7 @@ export function ProgressChart({ progress }: ProgressChartProps) {
 
         {/* 阶段列表 */}
         <div className="space-y-2">
-          <h4 className="text-sm font-medium text-white/80">执行阶段</h4>
+          <h4 className="text-sm font-medium text-foreground/80">执行阶段</h4>
           <div className="space-y-2">
             {progress.map((p, index) => {
               const stageName = p.stage || '未知阶段'
@@ -70,7 +70,7 @@ export function ProgressChart({ progress }: ProgressChartProps) {
                       ? 'bg-blue-500/10 border-blue-500/30'
                       : isCompleted
                       ? 'bg-green-500/5 border-green-500/20'
-                      : 'bg-white/5 border-white/10'
+                      : 'bg-secondary/50 border-border'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1">
@@ -80,12 +80,12 @@ export function ProgressChart({ progress }: ProgressChartProps) {
                           ? 'text-blue-400'
                           : isCompleted
                           ? 'text-green-400'
-                          : 'text-white/60'
+                          : 'text-muted-foreground'
                       }`}
                     >
                       {stageName}
                     </span>
-                    <span className="text-xs text-white/50">{p.progress}%</span>
+                    <span className="text-xs text-muted-foreground">{p.progress}%</span>
                   </div>
                   <Progress
                     value={p.progress}
@@ -93,7 +93,7 @@ export function ProgressChart({ progress }: ProgressChartProps) {
                       isCurrent ? 'opacity-100' : isCompleted ? 'opacity-60' : 'opacity-30'
                     }`}
                   />
-                  <p className="text-xs text-white/60 mt-1">{p.agentStatus}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{p.agentStatus}</p>
                 </div>
               )
             })}

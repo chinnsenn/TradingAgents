@@ -57,7 +57,7 @@ export function QueueStats({ stats }: QueueStatsProps) {
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-white/60">{item.label}</p>
+                <p className="text-sm font-medium text-muted-foreground">{item.label}</p>
                 <p className="text-3xl font-bold mt-2">{item.value}</p>
               </div>
               <div className={`p-3 rounded-lg ${item.bgColor}`}>

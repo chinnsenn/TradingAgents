@@ -19,7 +19,7 @@ const buttonVariants = cva(
           "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
-        glass: "backdrop-blur-md bg-white/10 border border-white/20 text-white shadow-lg hover:bg-white/20 transition-all duration-200 hover:-translate-y-0.5",
+        glass: "backdrop-blur-md bg-[var(--glass-bg)] border border-[var(--glass-border)] text-foreground shadow-lg hover:bg-[var(--glass-hover)] transition-all duration-200 hover:-translate-y-0.5",
       },
       size: {
         default: "h-9 px-4 py-2",

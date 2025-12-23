@@ -80,7 +80,7 @@ export function LLMSection({
               测试连接
             </Button>
           </div>
-          <p className="text-xs text-white/60">
+          <p className="text-xs text-muted-foreground">
             您的 API 密钥经过加密存储，仅用于调用 LLM 服务
           </p>
         </div>

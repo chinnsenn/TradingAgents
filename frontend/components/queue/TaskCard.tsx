@@ -79,7 +79,7 @@ function TaskCardComponent({ task }: TaskCardProps) {
             </div>
             <div>
               <CardTitle className="text-xl font-bold">{task.ticker}</CardTitle>
-              <p className="text-sm text-white/60 mt-1">{formatDateTime(new Date(task.date))}</p>
+              <p className="text-sm text-muted-foreground mt-1">{formatDateTime(new Date(task.date))}</p>
             </div>
           </div>
           <Badge variant={statusConfig.color} className="flex items-center space-x-1">
@@ -97,12 +97,12 @@ function TaskCardComponent({ task }: TaskCardProps) {
         {task.status === 'running' && (
           <div className="space-y-2">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-white/70">进度</span>
-              <span className="text-white font-medium">{task.progress}%</span>
+              <span className="text-muted-foreground">进度</span>
+              <span className="text-foreground font-medium">{task.progress}%</span>
             </div>
             <Progress value={task.progress} className="h-2" />
             {task.currentAgent && (
-              <p className="text-xs text-white/60">
+              <p className="text-xs text-muted-foreground">
                 当前执行: {task.currentAgent}
               </p>
             )}
@@ -110,26 +110,26 @@ function TaskCardComponent({ task }: TaskCardProps) {
         )}
 
         {/* 任务摘要 */}
-        <p className="text-sm text-white/80">{task.summary}</p>
+        <p className="text-sm text-muted-foreground">{task.summary}</p>
 
         {/* 最终决策（仅成功后显示） */}
         {task.status === 'success' && task.recommendation && (
           <div className="p-3 rounded-lg bg-green-500/10 border border-green-500/20">
             <h4 className="text-sm font-medium text-green-400 mb-1">最终决策</h4>
-            <p className="text-sm text-white/80">{task.recommendation}</p>
+            <p className="text-sm text-foreground">{task.recommendation}</p>
           </div>
         )}
 
         {/* 分析师信息 */}
         <div className="flex items-center space-x-2 text-sm">
-          <span className="text-white/60">分析师:</span>
-          <span className="text-white">{getAnalystsText(task.config.analysts)}</span>
+          <span className="text-muted-foreground">分析师:</span>
+          <span className="text-foreground">{getAnalystsText(task.config.analysts)}</span>
         </div>
 
         {/* 研究深度 */}
         <div className="flex items-center space-x-2 text-sm">
-          <span className="text-white/60">深度:</span>
-          <span className="text-white">{task.config.researchDepth} 级</span>
+          <span className="text-muted-foreground">深度:</span>
+          <span className="text-foreground">{task.config.researchDepth} 级</span>
         </div>
 
         {/* 错误信息 */}
@@ -142,16 +142,16 @@ function TaskCardComponent({ task }: TaskCardProps) {
 
         {/* 成本信息 */}
         {task.config.estimatedCost && (
-          <div className="flex items-center justify-between text-sm pt-2 border-t border-white/10">
-            <span className="text-white/60">预估成本:</span>
-            <span className="text-white font-mono">
+          <div className="flex items-center justify-between text-sm pt-2 border-t border-[var(--glass-border)]">
+            <span className="text-muted-foreground">预估成本:</span>
+            <span className="text-foreground font-mono">
               ${task.config.estimatedCost.toFixed(2)}
             </span>
           </div>
         )}
 
         {/* 时间信息 */}
-        <div className="text-xs text-white/50 space-y-1">
+        <div className="text-xs text-muted-foreground/70 space-y-1">
           <p>创建时间: {formatDateTime(new Date(task.createdAt))}</p>
           {task.startedAt && (
             <p>开始时间: {formatDateTime(new Date(task.startedAt))}</p>

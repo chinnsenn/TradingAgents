@@ -19,11 +19,11 @@ export function PageTitle() {
             <TrendingUp className="h-10 w-10 text-blue-500" />
           </div>
 
-          <h1 className="text-5xl font-bold text-white mb-4">
+          <h1 className="text-5xl font-bold text-foreground mb-4">
             TradingAgents <span className="gradient-text">分析平台</span>
           </h1>
 
-          <p className="text-xl text-white/70 max-w-2xl mx-auto">
+          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
             让AI为您的投资决策赋能
           </p>
         </div>

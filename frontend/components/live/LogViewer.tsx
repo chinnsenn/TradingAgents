@@ -28,7 +28,7 @@ export function LogViewer({ logs }: LogViewerProps) {
             <ScrollText className="h-5 w-5 text-blue-400" />
             <CardTitle className="text-lg">实时日志</CardTitle>
           </div>
-          <Badge variant="secondary" className="bg-white/10">
+          <Badge variant="secondary" className="bg-secondary/50">
             {logs.length} 条记录
           </Badge>
         </div>
@@ -44,17 +44,17 @@ export function LogViewer({ logs }: LogViewerProps) {
             return (
               <div
                 key={index}
-                className="flex items-start space-x-3 p-3 rounded-lg bg-black/20 hover:bg-black/30 transition-colors"
+                className="flex items-start space-x-3 p-3 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors"
               >
                 {/* 时间戳 */}
-                <span className="text-xs text-white/50 font-mono whitespace-nowrap mt-0.5">
+                <span className="text-xs text-muted-foreground font-mono whitespace-nowrap mt-0.5">
                   {formatTime(new Date(log.timestamp))}
                 </span>
 
                 {/* 日志级别 */}
                 <Badge
                   variant="secondary"
-                  className="bg-white/10 text-white/70 border-0 text-xs"
+                  className="bg-secondary/50 text-muted-foreground border-0 text-xs"
                 >
                   {levelLabel}
                 </Badge>
@@ -66,9 +66,9 @@ export function LogViewer({ logs }: LogViewerProps) {
 
                 {/* 日志内容 */}
                 <div className="flex-1 space-y-1">
-                  <p className="text-sm text-white/80">{log.content}</p>
+                  <p className="text-sm text-foreground">{log.content}</p>
                   {log.tool_call && (
-                    <p className="text-xs text-white/50 font-mono">
+                    <p className="text-xs text-muted-foreground font-mono">
                       → {log.tool_call}()
                     </p>
                   )}

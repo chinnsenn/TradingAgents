@@ -98,8 +98,8 @@ export function AnalysisConfig() {
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
         {/* 标题 */}
         <div className="text-center">
-          <h2 className="text-2xl font-bold text-white mb-2">{ANALYSIS_CONFIG.TITLE}</h2>
-          <p className="text-white/60">{ANALYSIS_CONFIG.DESCRIPTION}</p>
+          <h2 className="text-2xl font-bold text-foreground mb-2">{ANALYSIS_CONFIG.TITLE}</h2>
+          <p className="text-muted-foreground">{ANALYSIS_CONFIG.DESCRIPTION}</p>
         </div>
 
         {/* 表单区域 */}
@@ -107,7 +107,7 @@ export function AnalysisConfig() {
           {/* 第一行：股票代码 + 分析日期 */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <Label htmlFor="ticker" className="text-white">{ANALYSIS_CONFIG.STOCK_CODE}</Label>
+              <Label htmlFor="ticker" className="text-foreground">{ANALYSIS_CONFIG.STOCK_CODE}</Label>
               <div className="relative">
                 <Input
                   id="ticker"
@@ -122,12 +122,12 @@ export function AnalysisConfig() {
               {errors.ticker ? (
                 <p className="text-xs text-red-400">{errors.ticker.message}</p>
               ) : (
-                <p className="text-xs text-white/50">{ANALYSIS_CONFIG.STOCK_CODE_PLACEHOLDER}</p>
+                <p className="text-xs text-muted-foreground">{ANALYSIS_CONFIG.STOCK_CODE_PLACEHOLDER}</p>
               )}
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="date" className="text-white flex items-center space-x-2">
+              <Label htmlFor="date" className="text-foreground flex items-center space-x-2">
                 <Calendar className="h-4 w-4" />
                 <span>分析日期</span>
               </Label>
@@ -146,7 +146,7 @@ export function AnalysisConfig() {
 
           {/* 第二行：分析师团队配置 */}
           <div className="space-y-4">
-            <Label className="text-white text-base">分析师团队</Label>
+            <Label className="text-foreground text-base">分析师团队</Label>
             {errors.analysts && (
               <p className="text-xs text-red-400">{errors.analysts.message}</p>
             )}
@@ -157,7 +157,7 @@ export function AnalysisConfig() {
                   className={`relative p-4 rounded-lg border cursor-pointer transition-all duration-200 ${
                     selectedAnalysts?.includes(analyst.id)
                       ? 'border-blue-500/50 bg-blue-500/10'
-                      : 'border-white/20 bg-white/5 hover:bg-white/10'
+                      : 'border-border bg-secondary/50 hover:bg-secondary/80'
                   }`}
                   onClick={() => toggleAnalyst(analyst.id)}
                 >
@@ -165,15 +165,15 @@ export function AnalysisConfig() {
                     <div className={`mt-1 w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
                       selectedAnalysts?.includes(analyst.id)
                         ? 'border-blue-500 bg-blue-500'
-                        : 'border-white/30'
+                        : 'border-border'
                     }`}>
                       {selectedAnalysts?.includes(analyst.id) && (
-                        <Check className="h-3 w-3 text-white" />
+                        <Check className="h-3 w-3 text-primary-foreground" />
                       )}
                     </div>
                     <div className="flex-1">
-                      <h4 className="text-white font-medium">{analyst.name}</h4>
-                      <p className="text-sm text-white/60">{analyst.description}</p>
+                      <h4 className="text-foreground font-medium">{analyst.name}</h4>
+                      <p className="text-sm text-muted-foreground">{analyst.description}</p>
                     </div>
                   </div>
                 </div>
@@ -184,7 +184,7 @@ export function AnalysisConfig() {
           {/* 第三行：研究深度 + LLM提供商 */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-4">
-              <Label className="text-white">研究深度</Label>
+              <Label className="text-foreground">研究深度</Label>
               <div className="space-y-3">
                 <Slider
                   value={[researchDepth]}
@@ -194,7 +194,7 @@ export function AnalysisConfig() {
                   step={1}
                   className="w-full"
                 />
-                <div className="flex justify-between text-sm text-white/60">
+                <div className="flex justify-between text-sm text-muted-foreground">
                   <span>1级 (快速)</span>
                   <span className="text-blue-400 font-medium">
                     当前深度：{researchDepth}级
@@ -202,14 +202,14 @@ export function AnalysisConfig() {
                   </span>
                   <span>5级 (深度)</span>
                 </div>
-                <p className="text-xs text-white/50">
+                <p className="text-xs text-muted-foreground">
                   深度越高，分析越全面但耗时越长
                 </p>
               </div>
             </div>
 
             <div className="space-y-4">
-              <Label className="text-white">LLM 提供商</Label>
+              <Label className="text-foreground">LLM 提供商</Label>
               <Select value={selectedProvider} onValueChange={setSelectedProvider}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="选择提供商" />
@@ -227,7 +227,7 @@ export function AnalysisConfig() {
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-white/50">
+              <p className="text-xs text-muted-foreground">
                 选择AI模型提供商
               </p>
             </div>
@@ -241,8 +241,8 @@ export function AnalysisConfig() {
             <div className="flex items-center space-x-3">
               <DollarSign className="h-5 w-5 text-green-400" />
               <div>
-                <p className="text-white font-medium">预估成本</p>
-                <p className="text-sm text-white/60">基于当前配置</p>
+                <p className="text-foreground font-medium">预估成本</p>
+                <p className="text-sm text-muted-foreground">基于当前配置</p>
               </div>
             </div>
             <div className="text-right">
@@ -259,8 +259,8 @@ export function AnalysisConfig() {
               <div className="flex items-center space-x-3">
                 <Bell className="h-5 w-5 text-blue-400" />
                 <div>
-                  <p className="text-white font-medium">任务通知</p>
-                  <p className="text-sm text-white/60">分析完成提醒</p>
+                  <p className="text-foreground font-medium">任务通知</p>
+                  <p className="text-sm text-muted-foreground">分析完成提醒</p>
                 </div>
               </div>
               {notificationPermission === 'granted' ? (
