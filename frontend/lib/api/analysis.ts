@@ -63,6 +63,7 @@ export interface AnalysisTaskResponse {
   progress?: number | null
   current_step?: string | null
   current_agent?: string | null
+  recommendation?: string  // 最终交易建议
 }
 
 /**
@@ -145,15 +146,16 @@ export async function getHistory(params?: HistoryQueryParams): Promise<Paginated
       if (item.report_data) {
         return {
           ...item,
+          recommendation: item.recommendation || item.report_data.recommendation,  // 保留 recommendation 字段
           reports: {
             // 将后端的 report_data 映射到前端的 reports 格式
             market_report: item.report_data.detailed_analysis?.market_report || item.report_data.detailed_analysis || undefined,
             sentiment_report: item.report_data.market_sentiment || undefined,
             news_report: item.report_data.news_analysis || undefined,
             fundamentals_report: item.report_data.financial_metrics || undefined,
-            investment_plan: item.report_data.recommendation || undefined,
+            investment_plan: item.report_data.investment_plan || undefined,
             trader_investment_plan: undefined, // 后端未提供此项
-            final_trade_decision: undefined,  // 后端未提供此项
+            final_trade_decision: item.recommendation || item.report_data.recommendation,  // 使用 recommendation 作为最终决策
           }
         }
       }
@@ -181,6 +183,7 @@ export function transformTaskResponse(response: AnalysisTaskResponse): AnalysisT
     createdAt: response.created_at,
     startedAt: response.started_at,
     completedAt: response.completed_at,
+    recommendation: response.recommendation,
     config: {
       ticker: response.config?.ticker || '',
       date: response.config?.date || '',

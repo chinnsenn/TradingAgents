@@ -39,6 +39,7 @@ export interface AnalysisTask {
   config: AnalysisConfig
   summary?: string
   error?: string
+  recommendation?: string  // 最终交易建议
 }
 
 /**
@@ -78,6 +79,7 @@ export interface HistoryRecord {
   summary: string
   analysts: AnalystType[]
   research_depth: number
+  recommendation?: string  // 最终交易建议
   reports?: AnalysisReports
 }
 

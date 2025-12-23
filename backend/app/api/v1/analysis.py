@@ -127,6 +127,8 @@ async def get_analysis_history(
                     "summary": item.get("summary", ""),
                     "analysts": item.get("analysts", ["market", "social", "news", "fundamentals"]),
                     "research_depth": item.get("research_depth", 3),
+                    # 顶层返回 recommendation
+                    "recommendation": item.get("recommendation"),
                     # 完整的报告数据
                     "report_data": {
                         "recommendation": item.get("recommendation"),

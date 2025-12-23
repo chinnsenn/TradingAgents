@@ -508,6 +508,10 @@ class AnalysisService:
                 }
                 api_status = reverse_status_mapping.get(task.status, task.status.value if hasattr(task.status, 'value') else task.status)
 
+                # 从 analysis_results 表获取 recommendation
+                result = db.query(AnalysisResult).filter(AnalysisResult.task_id == task.task_id).first()
+                recommendation = result.recommendation if result else None
+
                 # 构造配置对象
                 config = AnalysisConfig(
                     ticker=task.symbol,
@@ -525,7 +529,8 @@ class AnalysisService:
                     updated_at=task.updated_at.isoformat() if task.updated_at else "",
                     started_at=task.started_at.isoformat() if task.started_at else "",
                     completed_at=task.completed_at.isoformat() if task.completed_at else "",
-                    progress=task.progress  # 使用整数进度值，而不是TaskProgress对象
+                    progress=task.progress,  # 使用整数进度值，而不是TaskProgress对象
+                    recommendation=recommendation
                 )
 
                 task_list.append(task_schema)

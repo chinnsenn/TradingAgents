@@ -103,6 +103,14 @@ function HistoryCardComponent({ record }: HistoryCardProps) {
           )}
         </div>
 
+        {/* 最终决策 */}
+        {record.recommendation && (
+          <div className="p-3 rounded-lg bg-green-500/10 border border-green-500/20">
+            <h4 className="text-sm font-medium text-green-400 mb-1">最终决策</h4>
+            <p className="text-sm text-white/80">{record.recommendation}</p>
+          </div>
+        )}
+
         {/* 分析师信息 */}
         <div className="flex items-center space-x-2 text-sm">
           <span className="text-white/60">分析师:</span>
@@ -143,11 +151,12 @@ function HistoryCardComponent({ record }: HistoryCardProps) {
 
 // 使用 React.memo 优化性能，避免不必要的重渲染
 export const HistoryCard = React.memo(HistoryCardComponent, (prevProps, nextProps) => {
-  // 只在 record.task_id、record.status 或 record.summary 变化时重新渲染
+  // 只在 record.task_id、record.status、record.summary 或 record.recommendation 变化时重新渲染
   return (
     prevProps.record.task_id === nextProps.record.task_id &&
     prevProps.record.status === nextProps.record.status &&
-    prevProps.record.summary === nextProps.record.summary
+    prevProps.record.summary === nextProps.record.summary &&
+    prevProps.record.recommendation === nextProps.record.recommendation
   )
 })
 

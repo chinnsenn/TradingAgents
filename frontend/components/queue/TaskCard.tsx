@@ -112,6 +112,14 @@ function TaskCardComponent({ task }: TaskCardProps) {
         {/* 任务摘要 */}
         <p className="text-sm text-white/80">{task.summary}</p>
 
+        {/* 最终决策（仅成功后显示） */}
+        {task.status === 'success' && task.recommendation && (
+          <div className="p-3 rounded-lg bg-green-500/10 border border-green-500/20">
+            <h4 className="text-sm font-medium text-green-400 mb-1">最终决策</h4>
+            <p className="text-sm text-white/80">{task.recommendation}</p>
+          </div>
+        )}
+
         {/* 分析师信息 */}
         <div className="flex items-center space-x-2 text-sm">
           <span className="text-white/60">分析师:</span>
@@ -185,13 +193,14 @@ function TaskCardComponent({ task }: TaskCardProps) {
 
 // 使用 React.memo 优化性能，避免不必要的重渲染
 export const TaskCard = React.memo(TaskCardComponent, (prevProps, nextProps) => {
-  // 只在 task.id 或 task.status 变化时重新渲染
+  // 只在 task.id、task.status、task.recommendation 或 task.progress 变化时重新渲染
   return (
     prevProps.task.id === nextProps.task.id &&
     prevProps.task.status === nextProps.task.status &&
     prevProps.task.progress === nextProps.task.progress &&
     prevProps.task.currentAgent === nextProps.task.currentAgent &&
-    prevProps.task.error === nextProps.task.error
+    prevProps.task.error === nextProps.task.error &&
+    prevProps.task.recommendation === nextProps.task.recommendation
   )
 })
 

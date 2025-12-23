@@ -54,6 +54,7 @@ class AnalysisTask(BaseModel):
     started_at: Optional[str] = None
     completed_at: Optional[str] = None
     progress: Optional[int] = None  # 进度百分比（0-100）
+    recommendation: Optional[str] = None  # 最终交易建议
 
 
 class AnalysisReports(BaseModel):

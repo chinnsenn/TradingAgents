@@ -1,5 +1,5 @@
-import { Brain, TrendingUp } from 'lucide-react'
-import { GlassCard } from '@/components/ui/card'
+import { Brain, TrendingUp } from "lucide-react";
+import { GlassCard } from "@/components/ui/card";
 
 export function PageTitle() {
   return (
@@ -20,26 +20,14 @@ export function PageTitle() {
           </div>
 
           <h1 className="text-5xl font-bold text-white mb-4">
-            TradingAgents{' '}
-            <span className="gradient-text">分析平台</span>
+            TradingAgents <span className="gradient-text">分析平台</span>
           </h1>
 
           <p className="text-xl text-white/70 max-w-2xl mx-auto">
             让AI为您的投资决策赋能
           </p>
-
-          <div className="mt-6 flex items-center justify-center space-x-4 text-sm text-white/50">
-            <div className="flex items-center space-x-1">
-              <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-              <span>系统运行正常</span>
-            </div>
-            <div className="w-1 h-1 bg-white/30 rounded-full"></div>
-            <span>已处理 1,247 个分析任务</span>
-            <div className="w-1 h-1 bg-white/30 rounded-full"></div>
-            <span>平均准确率 89.3%</span>
-          </div>
         </div>
       </GlassCard>
     </div>
-  )
+  );
 }
