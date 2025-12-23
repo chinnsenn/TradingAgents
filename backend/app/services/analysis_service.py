@@ -75,6 +75,10 @@ class AnalysisService:
                 kwargs=kwargs
             )
 
+            # 更新数据库中的实际Celery任务ID
+            task.celery_task_id = celery_task.id
+            db.commit()
+
             return {
                 "task_id": task_id,
                 "symbol": symbol,
@@ -113,8 +117,9 @@ class AnalysisService:
             if not task:
                 raise ValueError(f"任务不存在: {task_id}")
 
-            # 查询Celery任务状态
-            celery_task = run_analysis.AsyncResult(task_id)
+            # 使用数据库中存储的实际Celery任务ID
+            celery_task_id = task.celery_task_id or task_id
+            celery_task = run_analysis.AsyncResult(celery_task_id)
 
             # 获取Celery任务状态
             celery_status = celery_task.status
@@ -399,17 +404,6 @@ class AnalysisService:
                     research_depth=research_depth
                 )
 
-                # 构造进度对象（如果存在进度信息）
-                progress_obj = None
-                if task.progress or task.current_step:
-                    # 这里可以根据需要添加更详细的进度信息
-                    progress_obj = TaskProgress(
-                        stage=task.current_step or "",
-                        progress=task.progress / 100.0 if task.progress else 0.0,
-                        current_agent="",
-                        agent_status={}
-                    )
-
                 # 构造任务对象
                 task_schema = AnalysisTaskSchema(
                     task_id=task.task_id,
@@ -419,7 +413,7 @@ class AnalysisService:
                     updated_at=task.updated_at.isoformat() if task.updated_at else "",
                     started_at=task.started_at.isoformat() if task.started_at else "",
                     completed_at=task.completed_at.isoformat() if task.completed_at else "",
-                    progress=progress_obj
+                    progress=task.progress  # 使用整数进度值，而不是TaskProgress对象
                 )
 
                 task_list.append(task_schema)

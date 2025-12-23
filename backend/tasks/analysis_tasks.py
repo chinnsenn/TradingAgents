@@ -62,7 +62,7 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
         # 获取任务记录并更新状态为运行中
         task = db.query(AnalysisTask).filter(AnalysisTask.task_id == task_id).first()
         if task:
-            task.status = "running"
+            task.status = AnalysisStatus.PROCESSING
             task.started_at = datetime.now()
             task.progress = 10
             task.current_step = "analyst_team"

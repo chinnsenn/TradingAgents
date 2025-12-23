@@ -177,9 +177,14 @@ async def get_analysis_status(task_id: str):
         normalized_status = status_mapping.get(status_info["status"], status_info["status"])
 
         # 构造返回数据
+        # progress保持为整数（百分比）以兼容前端
+        progress_value = status_info.get("progress", 0)
+        current_step = status_info.get("current_step", "")
+
         analysis_task = AnalysisTask(
             task_id=status_info["task_id"],
             status=normalized_status,
+            progress=progress_value if isinstance(progress_value, int) else None,  # 确保progress是整数或None
             created_at=status_info.get("created_at", datetime.now().isoformat()),  # 从数据库获取实际时间
             updated_at=datetime.now().isoformat(),  # 从数据库获取实际时间
             started_at=status_info.get("started_at"),  # 从数据库获取实际时间

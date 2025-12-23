@@ -32,7 +32,8 @@ class AnalysisTask(Base):
     __tablename__ = "analysis_tasks"
 
     id = Column(Integer, primary_key=True, index=True)
-    task_id = Column(String(100), unique=True, index=True, nullable=False, comment="Celery任务ID")
+    task_id = Column(String(100), unique=True, index=True, nullable=False, comment="任务ID")
+    celery_task_id = Column(String(100), nullable=True, comment="实际Celery任务ID")
     symbol = Column(String(20), nullable=False, comment="股票代码")
     analysis_type = Column(Enum('basic', 'comprehensive', 'deep', name='analysis_type', create_type=False), nullable=False, comment="分析类型")
     status = Column(Enum('pending', 'processing', 'completed', 'failed', 'cancelled', name='analysis_status', create_type=False), default='pending', comment="任务状态")

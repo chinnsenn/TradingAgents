@@ -53,7 +53,7 @@ class AnalysisTask(BaseModel):
     updated_at: Optional[str] = None
     started_at: Optional[str] = None
     completed_at: Optional[str] = None
-    progress: Optional[TaskProgress] = None
+    progress: Optional[int] = None  # 进度百分比（0-100）
 
 
 class AnalysisReports(BaseModel):
