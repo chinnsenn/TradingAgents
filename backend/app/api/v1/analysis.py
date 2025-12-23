@@ -418,6 +418,43 @@ async def stop_analysis_task(task_id: str):
         )
 
 
+@router.get("/token/{task_id}")
+async def get_websocket_token(task_id: str):
+    """
+    获取WebSocket连接的访问令牌
+
+    - **task_id**: 任务ID
+    """
+    try:
+        # 验证任务是否存在
+        status_info = analysis_service.get_task_status(task_id)
+
+        # 生成WebSocket访问令牌
+        from app.core.websocket_security import create_task_token
+        token = create_task_token(task_id)
+
+        return SuccessResponse(
+            data={"token": token},
+            message="WebSocket令牌获取成功"
+        )
+    except ValueError as e:
+        return ErrorResponse(
+            error=ErrorDetail(
+                code="TASK_NOT_FOUND",
+                message=str(e)
+            ),
+            timestamp=datetime.now().isoformat()
+        )
+    except Exception as e:
+        return ErrorResponse(
+            error=ErrorDetail(
+                code="INTERNAL_ERROR",
+                message=f"获取WebSocket令牌失败: {str(e)}"
+            ),
+            timestamp=datetime.now().isoformat()
+        )
+
+
 @router.get("/tasks")
 async def get_analysis_tasks(
     page: int = Query(1, description="页码，从 1 开始（默认: 1）"),

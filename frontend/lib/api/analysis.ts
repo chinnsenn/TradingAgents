@@ -127,6 +127,13 @@ export async function cancelTask(taskId: string): Promise<CancelTaskResponse> {
 }
 
 /**
+ * 获取 WebSocket 连接令牌
+ */
+export async function getWebSocketToken(taskId: string): Promise<{ token: string }> {
+  return get<{ token: string }>(`/api/v1/analysis/token/${taskId}`)
+}
+
+/**
  * 获取所有任务列表
  */
 export async function getTasks(params?: TasksQueryParams): Promise<PaginatedResponse<AnalysisTaskResponse>> {
@@ -169,9 +176,67 @@ export async function getHistory(params?: HistoryQueryParams): Promise<Paginated
 // ==================== 数据转换工具 ====================
 
 /**
+ * 验证任务响应数据的完整性
+ */
+export function validateTaskResponse(response: any): response is AnalysisTaskResponse {
+  if (!response) {
+    console.error('任务响应为空');
+    return false;
+  }
+
+  // 验证必需字段
+  const requiredFields = ['task_id', 'status', 'created_at'];
+  for (const field of requiredFields) {
+    if (!(field in response)) {
+      console.error(`任务响应缺少必需字段: ${field}`);
+      return false;
+    }
+  }
+
+  // 验证字段类型
+  if (typeof (response as AnalysisTaskResponse).task_id !== 'string') {
+    console.error('任务ID必须是字符串');
+    return false;
+  }
+
+  if (typeof (response as AnalysisTaskResponse).status !== 'string') {
+    console.error('任务状态必须是字符串');
+    return false;
+  }
+
+  if (response.progress !== undefined && response.progress !== null && typeof response.progress !== 'number') {
+    console.error('任务进度必须是数字');
+    return false;
+  }
+
+  return true;
+}
+
+/**
  * 将后端任务响应转换为前端任务格式
  */
 export function transformTaskResponse(response: AnalysisTaskResponse): AnalysisTask {
+  // 验证响应数据
+  if (!validateTaskResponse(response)) {
+    console.error('任务响应数据验证失败，使用默认值', response);
+    // 返回默认值以避免应用崩溃
+    return {
+      id: (response as AnalysisTaskResponse).task_id || '',
+      ticker: '',
+      date: '',
+      status: 'failed',
+      progress: 0,
+      createdAt: new Date().toISOString(),
+      config: {
+        ticker: '',
+        date: '',
+        analysts: [],
+        researchDepth: 3,
+        llmProvider: 'openai',
+      },
+    };
+  }
+
   return {
     id: response.task_id,
     ticker: response.config?.ticker || '',

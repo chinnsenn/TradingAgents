@@ -218,6 +218,7 @@ class MessageFilter:
         Returns:
             过滤后的消息
         """
+        import json
         message_str = str(message)
 
         for pattern in cls.SENSITIVE_PATTERNS:
@@ -225,10 +226,41 @@ class MessageFilter:
                 # 替换敏感信息
                 message_str = pattern.sub("[FILTERED]", message_str)
 
-        # 重新解析（简化处理，实际中应该更精细）
+        # 使用安全的JSON解析替代危险的eval()
         try:
-            return eval(message_str)
-        except:
+            # 如果message_str是字典，直接处理
+            if isinstance(message, dict):
+                # 对字典中的字符串值进行敏感信息过滤
+                filtered_message = {}
+                for key, value in message.items():
+                    if isinstance(value, str):
+                        filtered_value = value
+                        for pattern in cls.SENSITIVE_PATTERNS:
+                            if pattern.search(filtered_value):
+                                filtered_value = pattern.sub("[FILTERED]", filtered_value)
+                        filtered_message[key] = filtered_value
+                    else:
+                        filtered_message[key] = value
+                return filtered_message
+            else:
+                # 尝试JSON解析（如果message_str是JSON字符串格式）
+                parsed_message = json.loads(message_str)
+                # 对解析后的数据进行敏感信息过滤
+                if isinstance(parsed_message, dict):
+                    filtered_message = {}
+                    for key, value in parsed_message.items():
+                        if isinstance(value, str):
+                            filtered_value = value
+                            for pattern in cls.SENSITIVE_PATTERNS:
+                                if pattern.search(filtered_value):
+                                    filtered_value = pattern.sub("[FILTERED]", filtered_value)
+                            filtered_message[key] = filtered_value
+                        else:
+                            filtered_message[key] = value
+                    return filtered_message
+                else:
+                    return parsed_message
+        except (json.JSONDecodeError, TypeError):
             # 如果解析失败，返回原始消息
             return message
 

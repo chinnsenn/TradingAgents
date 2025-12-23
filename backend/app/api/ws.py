@@ -359,12 +359,14 @@ async def websocket_task_endpoint(
         task_id: 任务ID
         token: 可选的访问令牌
     """
-    # TODO: 添加安全验证
-    # if token:
-    #     # 验证 token 有效性
-    #     if not verify_token(token, task_id):
-    #         await websocket.close(code=4401)
-    #         return
+    # 添加安全验证
+    from app.core.websocket_security import verify_websocket_connection
+    try:
+        await verify_websocket_connection(websocket, task_id, token)
+    except Exception as e:
+        # 验证失败，关闭连接
+        await websocket.close(code=4401)
+        return
 
     await manager.connect(websocket, task_id)
 
@@ -382,10 +384,26 @@ async def websocket_task_endpoint(
     try:
         # 保持连接并处理消息
         while True:
-            # 接收客户端消息（可选，用于心跳等）
+            # 接收客户端消息（用于心跳等）
             data = await websocket.receive_text()
-            # 可以在这里处理客户端发送的消息，如心跳检测
-            # 示例：{"type": "ping"}
+
+            # 处理客户端发送的消息，如心跳检测
+            try:
+                message_data = json.loads(data)
+                message_type = message_data.get("type")
+
+                # 如果是心跳消息，发送确认
+                if message_type == "ping":
+                    await manager.send_personal_message(
+                        {
+                            "type": "pong",
+                            "timestamp": int(datetime.now().timestamp() * 1000)
+                        },
+                        websocket
+                    )
+            except json.JSONDecodeError:
+                # 如果不是JSON格式的消息，继续处理
+                pass
     except WebSocketDisconnect:
         manager.disconnect(websocket)
     except Exception as e:

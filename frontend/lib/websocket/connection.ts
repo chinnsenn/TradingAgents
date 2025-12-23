@@ -161,13 +161,18 @@ export class WebSocketConnection {
    */
   private scheduleReconnect(): void {
     this.reconnectAttempts++;
-    const delay = this.reconnectDelay * Math.pow(2, this.reconnectAttempts - 1);
+    // 指数退避，但最大延迟不超过30秒
+    const delay = Math.min(this.reconnectDelay * Math.pow(2, this.reconnectAttempts - 1), 30000);
 
     console.log(`🔄 准备重连 (${this.reconnectAttempts}/${this.maxReconnectAttempts}), 延迟 ${delay}ms`);
 
     this.reconnectTimer = setTimeout(() => {
       this.connect().catch(error => {
         console.error('重连失败:', error);
+        // 如果连接失败但不是手动关闭，继续尝试重连
+        if (!this.isManualClose && this.reconnectAttempts < this.maxReconnectAttempts) {
+          this.scheduleReconnect();
+        }
       });
     }, delay);
   }

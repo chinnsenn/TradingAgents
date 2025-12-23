@@ -20,6 +20,7 @@ export interface UseWebSocketReturn {
   error: Event | null;
   connect: () => Promise<void>;
   disconnect: () => void;
+  reconnect: () => Promise<void>;
   send: (message: Record<string, unknown>) => void;
   subscribe: (eventType: WebSocketEventType, callback: (message: WebSocketMessage) => void) => () => void;
 }
@@ -78,6 +79,15 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
       onErrorRef.current?.(err as Event);
     }
   }, [isConnected, isConnecting, url]);
+
+  // 重新连接函数
+  const reconnect = useCallback(async () => {
+    if (connectionRef.current) {
+      connectionRef.current.disconnect();
+    }
+    connectionRef.current = null;
+    await connect();
+  }, [connect]);
 
   const disconnect = useCallback(() => {
     if (connectionRef.current) {
@@ -140,10 +150,12 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
 
     establishConnection();
 
+    // 注意：这里reconnectTimeoutRef没有被设置，所以清理函数不会清除任何内容
+    // 如果需要重连逻辑，可以在这里实现
     return () => {
       if (reconnectTimeoutRef.current) {
-        // eslint-disable-next-line react-hooks/exhaustive-deps
         clearTimeout(reconnectTimeoutRef.current);
+        reconnectTimeoutRef.current = undefined;
       }
     };
   }, [autoConnect, isConnected, isConnecting, url]);
@@ -161,6 +173,7 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
     error,
     connect,
     disconnect,
+    reconnect,
     send,
     subscribe,
   };

@@ -63,6 +63,9 @@ export default function LiveTaskPage() {
     },
   })
 
+  // 检查任务是否有效
+  const isValidTask = task && task.id;
+
   // 初始化通知权限
   useEffect(() => {
     requestNotificationPermission().then(permission => {
@@ -144,21 +147,49 @@ export default function LiveTaskPage() {
       {error && (
         <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-4">
           <p className="text-red-400 text-sm">⚠️ {error}</p>
+          {!isConnected && (
+            <p className="text-red-400 text-sm mt-2">WebSocket 连接失败，正在使用轮询模式</p>
+          )}
+        </div>
+      )}
+
+      {/* 任务不存在或无效的提示 */}
+      {!isValidTask && !error && (
+        <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4">
+          <p className="text-amber-400 text-sm">⚠️ 正在加载任务信息...</p>
         </div>
       )}
 
       {/* 任务概览 */}
       <Suspense fallback={<ComponentSkeleton />}>
-        {task && <TaskOverview task={task} />}
+        {isValidTask ? (
+          <TaskOverview task={task} />
+        ) : (
+          <div className="glass-card p-6 text-center">
+            <p className="text-muted-foreground">任务信息加载中...</p>
+          </div>
+        )}
       </Suspense>
 
       {/* 进度和日志 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Suspense fallback={<ComponentSkeleton />}>
-          <ProgressChart progress={currentProgress} />
+          {isValidTask ? (
+            <ProgressChart progress={currentProgress} />
+          ) : (
+            <div className="glass-card p-6 text-center">
+              <p className="text-muted-foreground">进度信息加载中...</p>
+            </div>
+          )}
         </Suspense>
         <Suspense fallback={<ComponentSkeleton />}>
-          <LogViewer logs={currentLogs} />
+          {isValidTask ? (
+            <LogViewer logs={currentLogs} />
+          ) : (
+            <div className="glass-card p-6 text-center">
+              <p className="text-muted-foreground">日志信息加载中...</p>
+            </div>
+          )}
         </Suspense>
       </div>
     </div>

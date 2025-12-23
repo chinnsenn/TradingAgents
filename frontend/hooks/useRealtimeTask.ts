@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { useWebSocket } from './useWebSocket';
 import { WebSocketMessage } from '@/lib/websocket/connection';
 import { AnalysisTask, AnalysisProgress, AnalysisLog } from '@/types/analysis';
-import { getTaskStatus, getTaskResult, transformTaskResponse } from '@/lib/api/analysis';
+import { getTaskStatus, getTaskResult, transformTaskResponse, getWebSocketToken } from '@/lib/api/analysis';
 import { useQuery } from '@tanstack/react-query';
 
 export interface UseRealtimeTaskOptions {
@@ -53,8 +53,18 @@ export function useRealtimeTask(options: UseRealtimeTaskOptions): UseRealtimeTas
     enabled: enabled && !!taskId,
   });
 
-  // 转换响应为内部格式
-  const task = taskResponse ? transformTaskResponse(taskResponse) : null;
+  // 使用本地状态来合并WebSocket和API数据
+  const [localTask, setLocalTask] = useState<AnalysisTask | null>(null);
+
+  // 当API响应更新时，同步到本地状态
+  useEffect(() => {
+    if (taskResponse) {
+      const transformedTask = transformTaskResponse(taskResponse);
+      setLocalTask(transformedTask);
+    }
+  }, [taskResponse]);
+
+  const task = localTask;
 
   // 设置定时刷新
   useEffect(() => {
@@ -86,12 +96,30 @@ export function useRealtimeTask(options: UseRealtimeTaskOptions): UseRealtimeTas
   } : null;
 
   // WebSocket 连接
+  const [wsToken, setWsToken] = useState<string | null>(null);
+
+  // 获取 WebSocket 令牌
+  useEffect(() => {
+    if (enabled && taskId) {
+      getWebSocketToken(taskId)
+        .then(response => {
+          setWsToken(response.token);
+        })
+        .catch(error => {
+          console.error('获取 WebSocket 令牌失败:', error);
+          // 即使令牌获取失败，也要尝试连接 WebSocket（可能服务器端支持无令牌连接）
+          setWsToken(null);
+        });
+    }
+  }, [taskId, enabled]);
+
   const {
     isConnected,
     subscribe,
+    connect,
   } = useWebSocket({
-    url: `${WEBSOCKET_URL}/${taskId}`,
-    autoConnect: enabled && !!taskId,
+    url: wsToken ? `${WEBSOCKET_URL}/${taskId}?token=${wsToken}` : `${WEBSOCKET_URL}/${taskId}`,
+    autoConnect: false, // 手动控制连接
     onConnect: () => {
       console.log('🔌 已连接到任务 WebSocket:', taskId);
       setError(null);
@@ -102,27 +130,48 @@ export function useRealtimeTask(options: UseRealtimeTaskOptions): UseRealtimeTas
     },
   });
 
+  // 当令牌可用时，尝试连接
+  useEffect(() => {
+    if (enabled && taskId && wsToken) {
+      connect();
+    }
+  }, [enabled, taskId, wsToken, connect]);
+
   // 订阅任务更新事件
   useEffect(() => {
     if (!taskId) return;
 
     const unsubscribeUpdate = subscribe('task_update', (message: WebSocketMessage) => {
       console.log('📡 收到任务更新:', message);
-      refetchTask();
-      // 使用双重类型断言转换数据格式
-      onTaskUpdate?.(message.data as unknown as AnalysisTask);
+      // 优化：使用 WebSocket 数据更新本地状态
+      const updatedTask = message.data as unknown as AnalysisTask;
+      setLocalTask(updatedTask);
+      onTaskUpdate?.(updatedTask);
     });
 
     const unsubscribeProgress = subscribe('task_progress', (message: WebSocketMessage) => {
       console.log('📊 收到进度更新:', message);
-      refetchTask();
+      // 更新本地任务状态
+      const progressData = message.data as unknown as AnalysisProgress;
+      setLocalTask(prev => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          progress: progressData.progress,
+          stage: progressData.stage,
+          currentAgent: progressData.currentAgent
+        };
+      });
     });
 
     const unsubscribeComplete = subscribe('task_complete', (message: WebSocketMessage) => {
       console.log('✅ 任务完成:', message);
+      // 使用 WebSocket 数据更新本地状态
+      const completedTask = message.data as unknown as AnalysisTask;
+      setLocalTask(completedTask);
+      // 任务完成时也可以调用 refetchTask 来获取完整结果
       refetchTask();
-      // 使用双重类型断言转换数据格式
-      onTaskComplete?.(message.data as unknown as AnalysisTask);
+      onTaskComplete?.(completedTask);
     });
 
     const unsubscribeError = subscribe('task_error', (message: WebSocketMessage) => {
@@ -131,6 +180,7 @@ export function useRealtimeTask(options: UseRealtimeTaskOptions): UseRealtimeTas
       const errorData = message.data as { error?: string };
       const errorMsg = errorData.error || '任务执行出错';
       setError(errorMsg);
+      // 发生错误时也应刷新任务状态
       refetchTask();
       onTaskError?.(message.data as unknown as AnalysisTask, errorMsg);
     });
