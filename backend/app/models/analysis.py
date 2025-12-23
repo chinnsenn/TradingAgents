@@ -1,7 +1,8 @@
 """
 分析任务模型
 """
-from sqlalchemy import Column, Integer, String, Float, DateTime, Boolean, Text, Enum, JSON, Index
+from sqlalchemy import Column, Integer, String, Float, DateTime, Boolean, Text, Enum, JSON, Index, ForeignKey
+from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from datetime import datetime
 import enum
@@ -23,6 +24,27 @@ class AnalysisStatus(str, enum.Enum):
     COMPLETED = "completed"
     FAILED = "failed"
     CANCELLED = "cancelled"
+
+
+class AnalysisDataType(str, enum.Enum):
+    """分析数据类型枚举"""
+    DETAILED_ANALYSIS = "detailed_analysis"
+    FINANCIAL_METRICS = "financial_metrics"
+    TECHNICAL_INDICATORS = "technical_indicators"
+    MARKET_SENTIMENT = "market_sentiment"
+    NEWS_ANALYSIS = "news_analysis"
+    MARKET_REPORT = "market_report"
+    SENTIMENT_REPORT = "sentiment_report"
+    NEWS_REPORT = "news_report"
+    FUNDAMENTALS_REPORT = "fundamentals_report"
+    INVESTMENT_PLAN = "investment_plan"
+    TRADER_INVESTMENT_PLAN = "trader_investment_plan"
+
+
+class DebateType(str, enum.Enum):
+    """辩论类型枚举"""
+    INVESTMENT = "investment"
+    RISK = "risk"
 
 
 class AnalysisTask(Base):
@@ -63,7 +85,7 @@ class AnalysisTask(Base):
 
 class AnalysisResult(Base):
     """
-    分析结果表
+    分析结果表（规范化精简版）
     """
     __tablename__ = "analysis_results"
 
@@ -76,30 +98,17 @@ class AnalysisResult(Base):
     risk_level = Column(String(20), nullable=True, comment="风险等级")
     confidence_score = Column(Float, nullable=True, comment="信心分数")
 
-    # 详细结果（JSON格式）
-    detailed_analysis = Column(JSON, nullable=True, comment="详细分析数据")
-    financial_metrics = Column(JSON, nullable=True, comment="财务指标")
-    technical_indicators = Column(JSON, nullable=True, comment="技术指标")
-    market_sentiment = Column(JSON, nullable=True, comment="市场情绪")
-    news_analysis = Column(JSON, nullable=True, comment="新闻分析")
-
-    # 智能体分析结果
-    agents_results = Column(JSON, nullable=True, comment="各智能体分析结果")
-
-    # 解析后的详细字段
+    # 基础业务字段
     company_of_interest = Column(String(100), nullable=True, comment="关注的公司")
     trade_date = Column(DateTime, nullable=True, comment="交易日期")
-    market_report = Column(Text, nullable=True, comment="市场分析报告")
-    sentiment_report = Column(Text, nullable=True, comment="情绪分析报告")
-    news_report = Column(Text, nullable=True, comment="新闻分析报告")
-    fundamentals_report = Column(Text, nullable=True, comment="基本面分析报告")
-    investment_plan = Column(Text, nullable=True, comment="投资计划")
-    trader_investment_plan = Column(Text, nullable=True, comment="交易员投资计划")
     final_trade_decision = Column(Text, nullable=True, comment="最终交易决策")
-    investment_debate_state = Column(JSON, nullable=True, comment="投资辩论状态")
-    risk_debate_state = Column(JSON, nullable=True, comment="风险辩论状态")
 
     created_at = Column(DateTime, default=func.now(), comment="创建时间")
+
+    # 关系定义（规范化存储）
+    detailed_data = relationship("AnalysisDetailedData", back_populates="result", cascade="all, delete-orphan")
+    agent_results = relationship("AnalysisAgentResults", back_populates="result", uselist=False, cascade="all, delete-orphan")
+    debate_states = relationship("AnalysisDebateStates", back_populates="result", cascade="all, delete-orphan")
 
     # 创建索引
     __table_args__ = (
@@ -107,6 +116,69 @@ class AnalysisResult(Base):
         Index("idx_analysis_results_created_at", "created_at"),
         Index("idx_analysis_results_company", "company_of_interest"),
         Index("idx_analysis_results_trade_date", "trade_date"),
+    )
+
+
+class AnalysisDetailedData(Base):
+    """分析详细数据表"""
+    __tablename__ = "analysis_detailed_data"
+
+    id = Column(Integer, primary_key=True, index=True)
+    result_id = Column(Integer, ForeignKey("analysis_results.id", ondelete="CASCADE"), nullable=False, comment="关联的分析结果ID")
+    data_type = Column(Enum(AnalysisDataType), nullable=False, comment="数据类型")
+    data_content = Column(JSON, nullable=True, comment="JSON格式数据内容")
+    data_text = Column(Text, nullable=True, comment="文本格式数据内容")
+    created_at = Column(DateTime, default=func.now(), comment="创建时间")
+
+    # 关系
+    result = relationship("AnalysisResult", back_populates="detailed_data")
+
+    # 创建索引
+    __table_args__ = (
+        Index("idx_detailed_data_result_id", "result_id"),
+        Index("idx_detailed_data_type", "data_type"),
+        Index("idx_detailed_data_created_at", "created_at"),
+        {"comment": "分析详细数据表 - 存储详细分析数据的规范化表"},
+    )
+
+
+class AnalysisAgentResults(Base):
+    """智能体分析结果表"""
+    __tablename__ = "analysis_agent_results"
+
+    id = Column(Integer, primary_key=True, index=True)
+    result_id = Column(Integer, ForeignKey("analysis_results.id", ondelete="CASCADE"), unique=True, nullable=False, comment="关联的分析结果ID")
+    agents_results = Column(JSON, nullable=False, comment="各智能体分析结果")
+    created_at = Column(DateTime, default=func.now(), comment="创建时间")
+
+    # 关系
+    result = relationship("AnalysisResult", back_populates="agent_results")
+
+    # 创建索引
+    __table_args__ = (
+        Index("idx_agent_results_result_id", "result_id"),
+        {"comment": "智能体分析结果表 - 存储各智能体的分析结果"},
+    )
+
+
+class AnalysisDebateStates(Base):
+    """分析辩论状态表"""
+    __tablename__ = "analysis_debate_states"
+
+    id = Column(Integer, primary_key=True, index=True)
+    result_id = Column(Integer, ForeignKey("analysis_results.id", ondelete="CASCADE"), nullable=False, comment="关联的分析结果ID")
+    debate_type = Column(Enum(DebateType), nullable=False, comment="辩论类型")
+    debate_state = Column(JSON, nullable=False, comment="辩论状态数据")
+    created_at = Column(DateTime, default=func.now(), comment="创建时间")
+
+    # 关系
+    result = relationship("AnalysisResult", back_populates="debate_states")
+
+    # 创建索引
+    __table_args__ = (
+        Index("idx_debate_states_result_id", "result_id"),
+        Index("idx_debate_states_type", "debate_type"),
+        {"comment": "分析辩论状态表 - 存储投资和风险辩论状态"},
     )
 
 

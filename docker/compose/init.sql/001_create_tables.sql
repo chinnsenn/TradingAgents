@@ -57,6 +57,22 @@ CREATE TABLE IF NOT EXISTS stock_indicators (
 CREATE TYPE analysis_type AS ENUM ('basic', 'comprehensive', 'deep');
 CREATE TYPE analysis_status AS ENUM ('pending', 'processing', 'completed', 'failed', 'cancelled');
 
+-- 新增枚举类型（Phase 1: 重构分析结果表）
+CREATE TYPE analysis_data_type AS ENUM (
+    'detailed_analysis',
+    'financial_metrics',
+    'technical_indicators',
+    'market_sentiment',
+    'news_analysis',
+    'market_report',
+    'sentiment_report',
+    'news_report',
+    'fundamentals_report',
+    'investment_plan',
+    'trader_investment_plan'
+);
+CREATE TYPE debate_type AS ENUM ('investment', 'risk');
+
 CREATE TABLE IF NOT EXISTS analysis_tasks (
     id SERIAL PRIMARY KEY,
     task_id VARCHAR(100) NOT NULL UNIQUE,
@@ -73,7 +89,7 @@ CREATE TABLE IF NOT EXISTS analysis_tasks (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 分析结果表
+-- 分析结果表（规范化精简版）
 CREATE TABLE IF NOT EXISTS analysis_results (
     id SERIAL PRIMARY KEY,
     task_id VARCHAR(100) NOT NULL UNIQUE,
@@ -81,25 +97,50 @@ CREATE TABLE IF NOT EXISTS analysis_results (
     recommendation TEXT,
     risk_level VARCHAR(20),
     confidence_score DECIMAL(5,2),
-    detailed_analysis JSONB,
-    financial_metrics JSONB,
-    technical_indicators JSONB,
-    market_sentiment JSONB,
-    news_analysis JSONB,
-    agents_results JSONB,
-    -- 新增解析字段
+    -- 基础业务字段
     company_of_interest VARCHAR(100),
     trade_date DATE,
-    market_report TEXT,
-    sentiment_report TEXT,
-    news_report TEXT,
-    fundamentals_report TEXT,
-    investment_plan TEXT,
-    trader_investment_plan TEXT,
     final_trade_decision TEXT,
-    investment_debate_state JSONB,
-    risk_debate_state JSONB,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- ========================================
+-- 新增规范化表（Phase 1: 重构分析结果表）
+-- ========================================
+
+-- 详细数据表
+CREATE TABLE IF NOT EXISTS analysis_detailed_data (
+    id SERIAL PRIMARY KEY,
+    result_id INTEGER NOT NULL,
+    data_type analysis_data_type NOT NULL,
+    data_content JSONB,
+    data_text TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_result FOREIGN KEY (result_id)
+        REFERENCES analysis_results(id) ON DELETE CASCADE,
+    CONSTRAINT uq_result_data_type UNIQUE (result_id, data_type)
+);
+
+-- 智能体结果表
+CREATE TABLE IF NOT EXISTS analysis_agent_results (
+    id SERIAL PRIMARY KEY,
+    result_id INTEGER NOT NULL UNIQUE,
+    agents_results JSONB NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_result_agent FOREIGN KEY (result_id)
+        REFERENCES analysis_results(id) ON DELETE CASCADE
+);
+
+-- 辩论状态表
+CREATE TABLE IF NOT EXISTS analysis_debate_states (
+    id SERIAL PRIMARY KEY,
+    result_id INTEGER NOT NULL,
+    debate_type debate_type NOT NULL,
+    debate_state JSONB NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_result_debate FOREIGN KEY (result_id)
+        REFERENCES analysis_results(id) ON DELETE CASCADE,
+    CONSTRAINT uq_result_debate_type UNIQUE (result_id, debate_type)
 );
 
 -- 分析历史记录表（用于快速查询）

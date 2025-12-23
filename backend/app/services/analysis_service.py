@@ -8,7 +8,11 @@ from datetime import datetime
 from celery import Celery
 
 # 导入数据库模型
-from app.models.analysis import AnalysisTask, AnalysisResult, AnalysisStatus, AnalysisType
+from app.models.analysis import (
+    AnalysisTask, AnalysisResult, AnalysisStatus, AnalysisType,
+    AnalysisDetailedData, AnalysisAgentResults, AnalysisDebateStates,
+    AnalysisDataType, DebateType
+)
 from app.core.database import SessionLocal
 from app.core.config import settings
 # 导入缓存模块
@@ -171,7 +175,7 @@ class AnalysisService:
 
     def get_analysis_result(self, task_id: str) -> Optional[Dict[str, Any]]:
         """
-        获取分析结果（优先从缓存获取）
+        获取分析结果（仅从规范化新表读取）
 
         Args:
             task_id: 任务ID
@@ -193,32 +197,55 @@ class AnalysisService:
             if not result:
                 return None
 
+            # 构建返回数据（API 兼容格式）
             result_data = {
                 "task_id": task_id,
                 "summary": result.summary,
                 "recommendation": result.recommendation,
                 "risk_level": result.risk_level,
                 "confidence_score": result.confidence_score,
-                "detailed_analysis": result.detailed_analysis,
-                "financial_metrics": result.financial_metrics,
-                "technical_indicators": result.technical_indicators,
-                "market_sentiment": result.market_sentiment,
-                "news_analysis": result.news_analysis,
-                "agents_results": result.agents_results,
-                # 添加解析后的字段
                 "company_of_interest": result.company_of_interest,
                 "trade_date": result.trade_date.isoformat() if result.trade_date else None,
-                "market_report": result.market_report,
-                "sentiment_report": result.sentiment_report,
-                "news_report": result.news_report,
-                "fundamentals_report": result.fundamentals_report,
-                "investment_plan": result.investment_plan,
-                "trader_investment_plan": result.trader_investment_plan,
                 "final_trade_decision": result.final_trade_decision,
-                "investment_debate_state": result.investment_debate_state,
-                "risk_debate_state": result.risk_debate_state,
                 "created_at": result.created_at.isoformat()
             }
+
+            # ===== 从新表读取详细数据=====
+            # 从详细数据表读取数据
+            detailed_data_map = {}
+            for dd in result.detailed_data:
+                if dd.data_content:
+                    detailed_data_map[dd.data_type.value] = dd.data_content
+                elif dd.data_text:
+                    detailed_data_map[dd.data_type.value] = dd.data_text
+
+            # 填充API响应字段
+            result_data.update({
+                "detailed_analysis": detailed_data_map.get("detailed_analysis", {}),
+                "financial_metrics": detailed_data_map.get("financial_metrics", {}),
+                "technical_indicators": detailed_data_map.get("technical_indicators", {}),
+                "market_sentiment": detailed_data_map.get("market_sentiment", {}),
+                "news_analysis": detailed_data_map.get("news_analysis", {}),
+                "market_report": detailed_data_map.get("market_report", ""),
+                "sentiment_report": detailed_data_map.get("sentiment_report", ""),
+                "news_report": detailed_data_map.get("news_report", ""),
+                "fundamentals_report": detailed_data_map.get("fundamentals_report", ""),
+                "investment_plan": detailed_data_map.get("investment_plan", ""),
+                "trader_investment_plan": detailed_data_map.get("trader_investment_plan", ""),
+            })
+
+            # 读取智能体结果
+            if result.agent_results:
+                result_data["agents_results"] = result.agent_results.agents_results
+            else:
+                result_data["agents_results"] = {}
+
+            # 读取辩论状态
+            debate_map = {ds.debate_type.value: ds.debate_state for ds in result.debate_states}
+            result_data["investment_debate_state"] = debate_map.get("investment")
+            result_data["risk_debate_state"] = debate_map.get("risk")
+
+            print(f"[规范化读取] 任务 {task_id} 从新表结构读取数据")
 
             # 将结果写入缓存（TTL 1小时）
             cache_analysis_result(task_id, result_data)
@@ -275,6 +302,24 @@ class AnalysisService:
                     analysts = request_params.get('analysts', ['market', 'social', 'news', 'fundamentals'])
                     research_depth = request_params.get('research_depth', 3)
 
+                    # 从关联表查询详细数据
+                    detailed_data_map = {}
+                    if result:
+                        # 查询 detailed_data
+                        detailed_data_query = db.query(AnalysisDetailedData).filter(
+                            AnalysisDetailedData.result_id == result.id
+                        )
+                        for dd in detailed_data_query.all():
+                            if dd.data_content:
+                                detailed_data_map[dd.data_type.value] = dd.data_content
+                            else:
+                                detailed_data_map[dd.data_type.value] = dd.data_text
+
+                        # 查询 agents_results
+                        agent_results = db.query(AnalysisAgentResults).filter(
+                            AnalysisAgentResults.result_id == result.id
+                        ).first()
+
                     # 构建历史项，包含分析结果
                     history_item = {
                         "task_id": task.task_id,
@@ -287,17 +332,18 @@ class AnalysisService:
                         "request_params": request_params,
                         "analysts": analysts,
                         "research_depth": research_depth,
-                        # 添加完整的分析结果数据
+                        # 从 AnalysisResult 直接获取的字段
                         "summary": result.summary if result else "",
                         "recommendation": result.recommendation if result else None,
                         "risk_level": result.risk_level if result else None,
                         "confidence_score": result.confidence_score if result else None,
-                        "detailed_analysis": result.detailed_analysis if result else None,
-                        "financial_metrics": result.financial_metrics if result else None,
-                        "technical_indicators": result.technical_indicators if result else None,
-                        "market_sentiment": result.market_sentiment if result else None,
-                        "news_analysis": result.news_analysis if result else None,
-                        "agents_results": result.agents_results if result else None,
+                        # 从 detailed_data 关联表获取的字段
+                        "detailed_analysis": detailed_data_map.get("detailed_analysis", {}),
+                        "financial_metrics": detailed_data_map.get("financial_metrics", {}),
+                        "technical_indicators": detailed_data_map.get("technical_indicators", {}),
+                        "market_sentiment": detailed_data_map.get("market_sentiment", {}),
+                        "news_analysis": detailed_data_map.get("news_analysis", {}),
+                        "agents_results": agent_results.agents_results if agent_results else None,
                         "result_created_at": result.created_at.isoformat() if result and result.created_at else None
                     }
                     history.append(history_item)
@@ -571,7 +617,7 @@ class AnalysisService:
         result_data: Dict[str, Any]
     ):
         """
-        保存分析结果
+        保存分析结果（仅写入规范化新表结构）
 
         Args:
             task_id: 任务ID
@@ -612,47 +658,74 @@ class AnalysisService:
                         return data_dict[name]
                 return None
 
-            # 从detailed_analysis中提取字段，使用灵活的字段名映射
+            # 从detailed_analysis中提取字段
             company_of_interest = get_field_value(detailed_analysis, 'company_of_interest')
             trade_date = get_field_value(detailed_analysis, 'trade_date')
-            market_report = get_field_value(detailed_analysis, 'market_report')
-            sentiment_report = get_field_value(detailed_analysis, 'sentiment_report')
-            news_report = get_field_value(detailed_analysis, 'news_report')
-            fundamentals_report = get_field_value(detailed_analysis, 'fundamentals_report')
-            investment_plan = get_field_value(detailed_analysis, 'investment_plan')
-            trader_investment_plan = get_field_value(detailed_analysis, 'trader_investment_plan')
             final_trade_decision = get_field_value(detailed_analysis, 'final_trade_decision')
-            investment_debate_state = get_field_value(detailed_analysis, 'investment_debate_state')
-            risk_debate_state = get_field_value(detailed_analysis, 'risk_debate_state')
 
-            # 保存分析结果到数据库
+            # ===== 1. 创建核心结果记录（仅写入核心字段）=====
             result = AnalysisResult(
                 task_id=task_id,
                 summary=result_data.get("summary"),
                 recommendation=result_data.get("recommendation"),
                 risk_level=result_data.get("risk_level"),
                 confidence_score=result_data.get("confidence_score"),
-                detailed_analysis=result_data.get("detailed_analysis"),
-                financial_metrics=result_data.get("financial_metrics"),
-                technical_indicators=result_data.get("technical_indicators"),
-                market_sentiment=result_data.get("market_sentiment"),
-                news_analysis=result_data.get("news_analysis"),
-                agents_results=result_data.get("agents_results"),
-                # 添加解析后的字段
                 company_of_interest=company_of_interest,
                 trade_date=trade_date,
-                market_report=market_report,
-                sentiment_report=sentiment_report,
-                news_report=news_report,
-                fundamentals_report=fundamentals_report,
-                investment_plan=investment_plan,
-                trader_investment_plan=trader_investment_plan,
                 final_trade_decision=final_trade_decision,
-                investment_debate_state=investment_debate_state,
-                risk_debate_state=risk_debate_state,
                 created_at=datetime.now()
             )
             db.add(result)
+            db.flush()  # 获取 result.id
+
+            # ===== 2. 写入详细数据表=====
+            detailed_data_items = [
+                (AnalysisDataType.DETAILED_ANALYSIS, result_data.get("detailed_analysis"), None),
+                (AnalysisDataType.FINANCIAL_METRICS, result_data.get("financial_metrics"), None),
+                (AnalysisDataType.TECHNICAL_INDICATORS, result_data.get("technical_indicators"), None),
+                (AnalysisDataType.MARKET_SENTIMENT, result_data.get("market_sentiment"), None),
+                (AnalysisDataType.NEWS_ANALYSIS, result_data.get("news_analysis"), None),
+                (AnalysisDataType.MARKET_REPORT, None, get_field_value(detailed_analysis, 'market_report')),
+                (AnalysisDataType.SENTIMENT_REPORT, None, get_field_value(detailed_analysis, 'sentiment_report')),
+                (AnalysisDataType.NEWS_REPORT, None, get_field_value(detailed_analysis, 'news_report')),
+                (AnalysisDataType.FUNDAMENTALS_REPORT, None, get_field_value(detailed_analysis, 'fundamentals_report')),
+                (AnalysisDataType.INVESTMENT_PLAN, None, get_field_value(detailed_analysis, 'investment_plan')),
+                (AnalysisDataType.TRADER_INVESTMENT_PLAN, None, get_field_value(detailed_analysis, 'trader_investment_plan')),
+            ]
+
+            for data_type, json_content, text_content in detailed_data_items:
+                if json_content or text_content:
+                    db.add(AnalysisDetailedData(
+                        result_id=result.id,
+                        data_type=data_type,
+                        data_content=json_content,
+                        data_text=text_content
+                    ))
+
+            # ===== 3. 写入智能体结果表=====
+            agents_data = result_data.get("agents_results")
+            if agents_data:
+                db.add(AnalysisAgentResults(
+                    result_id=result.id,
+                    agents_results=agents_data
+                ))
+
+            # ===== 4. 写入辩论状态表=====
+            investment_debate = get_field_value(detailed_analysis, 'investment_debate_state')
+            if investment_debate:
+                db.add(AnalysisDebateStates(
+                    result_id=result.id,
+                    debate_type=DebateType.INVESTMENT,
+                    debate_state=investment_debate
+                ))
+
+            risk_debate = get_field_value(detailed_analysis, 'risk_debate_state')
+            if risk_debate:
+                db.add(AnalysisDebateStates(
+                    result_id=result.id,
+                    debate_type=DebateType.RISK,
+                    debate_state=risk_debate
+                ))
 
             # 更新任务状态
             task = db.query(AnalysisTask).filter(AnalysisTask.task_id == task_id).first()
@@ -662,6 +735,7 @@ class AnalysisService:
                 task.completed_at = datetime.now()
 
             db.commit()
+            print(f"[规范化存储] 已为任务 {task_id} 写入新表结构")
 
         except Exception as e:
             db.rollback()

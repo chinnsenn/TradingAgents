@@ -38,6 +38,21 @@ CREATE INDEX IF NOT EXISTS idx_analysis_tasks_analysis_type ON analysis_tasks(an
 -- analysis_results表索引
 CREATE INDEX IF NOT EXISTS idx_analysis_results_task_id ON analysis_results(task_id);
 CREATE INDEX IF NOT EXISTS idx_analysis_results_created_at ON analysis_results(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_analysis_results_company ON analysis_results(company_of_interest);
+CREATE INDEX IF NOT EXISTS idx_analysis_results_trade_date ON analysis_results(trade_date);
+
+-- 新增规范化表索引（Phase 1: 重构分析结果表）
+-- analysis_detailed_data表索引
+CREATE INDEX IF NOT EXISTS idx_detailed_data_result_id ON analysis_detailed_data(result_id);
+CREATE INDEX IF NOT EXISTS idx_detailed_data_type ON analysis_detailed_data(data_type);
+CREATE INDEX IF NOT EXISTS idx_detailed_data_created_at ON analysis_detailed_data(created_at);
+
+-- analysis_agent_results表索引
+CREATE INDEX IF NOT EXISTS idx_agent_results_result_id ON analysis_agent_results(result_id);
+
+-- analysis_debate_states表索引
+CREATE INDEX IF NOT EXISTS idx_debate_states_result_id ON analysis_debate_states(result_id);
+CREATE INDEX IF NOT EXISTS idx_debate_states_type ON analysis_debate_states(debate_type);
 
 -- analysis_history表索引
 CREATE INDEX IF NOT EXISTS idx_analysis_history_symbol ON analysis_history(symbol);
