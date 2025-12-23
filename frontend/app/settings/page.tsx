@@ -49,7 +49,7 @@ export default function SettingsPage() {
 
   return (
     <MainLayout>
-      <div className="space-y-8 max-w-4xl">
+      <div className="space-y-8 max-w-4xl mx-auto">
         {/* 页面标题 */}
         <div className="space-y-2">
           <h1 className="text-3xl font-bold gradient-text">系统设置</h1>

@@ -67,7 +67,7 @@ const team = [
 export default function AboutPage() {
   return (
     <MainLayout>
-      <div className="space-y-8 max-w-6xl">
+      <div className="space-y-8 max-w-6xl mx-auto">
       {/* 页面标题 */}
       <div className="text-center space-y-4">
         <h1 className="text-4xl font-bold gradient-text">关于 TradingAgents</h1>
