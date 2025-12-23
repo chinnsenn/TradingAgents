@@ -39,6 +39,7 @@ export interface HistoryQueryParams {
   status?: string
   date_from?: string
   date_to?: string
+  include_reports?: boolean
 }
 
 // ==================== API 响应类型 ====================
@@ -135,7 +136,32 @@ export async function getTasks(params?: TasksQueryParams): Promise<PaginatedResp
  * 获取历史记录
  */
 export async function getHistory(params?: HistoryQueryParams): Promise<PaginatedResponse<HistoryRecord>> {
-  return get<PaginatedResponse<HistoryRecord>>('/api/v1/analysis/history', params as Record<string, string | number | undefined>)
+  const response = await get<any>('/api/v1/analysis/history', params as Record<string, string | number | undefined>)
+
+  // 如果包含报告数据，需要将 report_data 转换为 reports 格式
+  if (params?.include_reports && response.data?.items) {
+    response.data.items = response.data.items.map((item: any) => {
+      // 如果后端返回了 report_data，将其转换为前端期望的 reports 格式
+      if (item.report_data) {
+        return {
+          ...item,
+          reports: {
+            // 将后端的 report_data 映射到前端的 reports 格式
+            market_report: item.report_data.detailed_analysis?.market_report || item.report_data.detailed_analysis || undefined,
+            sentiment_report: item.report_data.market_sentiment || undefined,
+            news_report: item.report_data.news_analysis || undefined,
+            fundamentals_report: item.report_data.financial_metrics || undefined,
+            investment_plan: item.report_data.recommendation || undefined,
+            trader_investment_plan: undefined, // 后端未提供此项
+            final_trade_decision: undefined,  // 后端未提供此项
+          }
+        }
+      }
+      return item
+    })
+  }
+
+  return response as PaginatedResponse<HistoryRecord>
 }
 
 // ==================== 数据转换工具 ====================

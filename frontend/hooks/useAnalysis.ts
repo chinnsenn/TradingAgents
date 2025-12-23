@@ -99,9 +99,11 @@ export function useTaskResultQuery(taskId: string | undefined, options?: { enabl
  * 获取历史记录
  */
 export function useHistoryQuery(params: HistoryQueryParams = {}) {
+  // 默认包含报告数据以显示报告按钮
+  const paramsWithReports = { ...params, include_reports: true }
   return useQuery({
-    queryKey: analysisKeys.historyList(params),
-    queryFn: () => getHistory(params),
+    queryKey: analysisKeys.historyList(paramsWithReports),
+    queryFn: () => getHistory(paramsWithReports),
     // 历史记录缓存时间较长
     staleTime: 10 * 60 * 1000,
   })

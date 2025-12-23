@@ -222,6 +222,7 @@ class AnalysisService:
     def get_analysis_history(
         self,
         symbol: Optional[str] = None,
+        include_reports: bool = False,  # 新增参数
         limit: int = 20,
         offset: int = 0
     ) -> Dict[str, Any]:
@@ -230,6 +231,7 @@ class AnalysisService:
 
         Args:
             symbol: 股票代码（可选）
+            include_reports: 是否包含完整报告数据（可选，默认: false）
             limit: 返回数量限制
             offset: 偏移量
 
@@ -240,37 +242,89 @@ class AnalysisService:
         db = SessionLocal()
 
         try:
-            # 从数据库查询历史记录
-            query = db.query(AnalysisTask).order_by(AnalysisTask.created_at.desc())
+            if include_reports:
+                # 关联查询任务和结果表，获取完整报告数据
+                query = db.query(AnalysisTask, AnalysisResult).outerjoin(
+                    AnalysisResult, AnalysisTask.task_id == AnalysisResult.task_id
+                ).order_by(AnalysisTask.created_at.desc())
 
-            if symbol:
-                query = query.filter(AnalysisTask.symbol == symbol)
+                if symbol:
+                    query = query.filter(AnalysisTask.symbol == symbol)
 
-            tasks = query.offset(offset).limit(limit).all()
+                results = query.offset(offset).limit(limit).all()
 
-            history = []
-            for task in tasks:
-                # 提取请求参数中的配置信息
-                request_params = task.request_params or {}
+                history = []
+                for task, result in results:
+                    # 提取请求参数中的配置信息
+                    request_params = task.request_params or {}
 
-                # 为符合API规范，使用默认的分析师列表和研究深度
-                # 在实际应用中，这些应该从request_params中获取
-                analysts = request_params.get('analysts', ['market', 'social', 'news', 'fundamentals'])
-                research_depth = request_params.get('research_depth', 3)
+                    # 为符合API规范，使用默认的分析师列表和研究深度
+                    # 在实际应用中，这些应该从request_params中获取
+                    analysts = request_params.get('analysts', ['market', 'social', 'news', 'fundamentals'])
+                    research_depth = request_params.get('research_depth', 3)
 
-                history_item = {
-                    "task_id": task.task_id,
-                    "symbol": task.symbol,
-                    "analysis_type": task.analysis_type.value if hasattr(task.analysis_type, 'value') else task.analysis_type,
-                    "status": task.status.value if hasattr(task.status, 'value') else task.status,
-                    "progress": task.progress,
-                    "created_at": task.created_at.isoformat(),
-                    "completed_at": task.completed_at.isoformat() if task.completed_at else None,
-                    "request_params": request_params,
-                    "analysts": analysts,
-                    "research_depth": research_depth
-                }
-                history.append(history_item)
+                    # 构建历史项，包含分析结果
+                    history_item = {
+                        "task_id": task.task_id,
+                        "symbol": task.symbol,
+                        "analysis_type": task.analysis_type.value if hasattr(task.analysis_type, 'value') else task.analysis_type,
+                        "status": task.status.value if hasattr(task.status, 'value') else task.status,
+                        "progress": task.progress,
+                        "created_at": task.created_at.isoformat(),
+                        "completed_at": task.completed_at.isoformat() if task.completed_at else None,
+                        "request_params": request_params,
+                        "analysts": analysts,
+                        "research_depth": research_depth,
+                        # 添加完整的分析结果数据
+                        "summary": result.summary if result else "",
+                        "recommendation": result.recommendation if result else None,
+                        "risk_level": result.risk_level if result else None,
+                        "confidence_score": result.confidence_score if result else None,
+                        "detailed_analysis": result.detailed_analysis if result else None,
+                        "financial_metrics": result.financial_metrics if result else None,
+                        "technical_indicators": result.technical_indicators if result else None,
+                        "market_sentiment": result.market_sentiment if result else None,
+                        "news_analysis": result.news_analysis if result else None,
+                        "agents_results": result.agents_results if result else None,
+                        "result_created_at": result.created_at.isoformat() if result and result.created_at else None
+                    }
+                    history.append(history_item)
+            else:
+                # 即使不包含完整报告，也关联查询以获取基本摘要信息
+                query = db.query(AnalysisTask, AnalysisResult).outerjoin(
+                    AnalysisResult, AnalysisTask.task_id == AnalysisResult.task_id
+                ).order_by(AnalysisTask.created_at.desc())
+
+                if symbol:
+                    query = query.filter(AnalysisTask.symbol == symbol)
+
+                results = query.offset(offset).limit(limit).all()
+
+                history = []
+                for task, result in results:
+                    # 提取请求参数中的配置信息
+                    request_params = task.request_params or {}
+
+                    # 为符合API规范，使用默认的分析师列表和研究深度
+                    # 在实际应用中，这些应该从request_params中获取
+                    analysts = request_params.get('analysts', ['market', 'social', 'news', 'fundamentals'])
+                    research_depth = request_params.get('research_depth', 3)
+
+                    history_item = {
+                        "task_id": task.task_id,
+                        "symbol": task.symbol,
+                        "analysis_type": task.analysis_type.value if hasattr(task.analysis_type, 'value') else task.analysis_type,
+                        "status": task.status.value if hasattr(task.status, 'value') else task.status,
+                        "progress": task.progress,
+                        "created_at": task.created_at.isoformat(),
+                        "completed_at": task.completed_at.isoformat() if task.completed_at else None,
+                        "request_params": request_params,
+                        "analysts": analysts,
+                        "research_depth": research_depth,
+                        # 即使不包含完整报告，也获取基本摘要
+                        "summary": result.summary if result else ""
+                    }
+                    history.append(history_item)
 
             # 获取总数量
             total_query = db.query(AnalysisTask)

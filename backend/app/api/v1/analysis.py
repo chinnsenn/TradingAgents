@@ -78,7 +78,8 @@ async def get_analysis_history(
     ticker: Optional[str] = Query(None, description="按股票代码筛选（可选）"),
     date_from: Optional[str] = Query(None, description="开始日期，格式 YYYY-MM-DD（可选）"),
     date_to: Optional[str] = Query(None, description="结束日期，格式 YYYY-MM-DD（可选）"),
-    status: Optional[str] = Query(None, description="按状态筛选，可选值：pending, running, success, failed, cancelled（可选）")
+    status: Optional[str] = Query(None, description="按状态筛选，可选值：pending, running, success, failed, cancelled（可选）"),
+    include_reports: bool = Query(False, description="是否包含完整报告数据（可选，默认: false）")
 ):
     """
     获取历史记录列表（符合API规范）
@@ -89,6 +90,7 @@ async def get_analysis_history(
     - **date_from**: 开始日期，格式 YYYY-MM-DD（可选）
     - **date_to**: 结束日期，格式 YYYY-MM-DD（可选）
     - **status**: 按状态筛选（可选）
+    - **include_reports**: 是否包含完整报告数据（可选，默认: false）
     """
     try:
         # 转换参数名称
@@ -96,6 +98,7 @@ async def get_analysis_history(
 
         history = analysis_service.get_analysis_history(
             symbol=ticker,
+            include_reports=include_reports,  # 传递参数
             limit=limit,
             offset=offset
         )
@@ -113,16 +116,44 @@ async def get_analysis_history(
             }
             normalized_status = status_mapping.get(item["status"], item["status"])
 
-            history_item = HistoryItem(
-                task_id=item["task_id"],
-                ticker=item["symbol"],
-                date=item["created_at"][:10] if item["created_at"] else "",  # 从创建时间中提取日期部分
-                created_at=item["created_at"],
-                status=normalized_status,
-                summary="",  # 从数据库获取实际摘要或分析结果
-                analysts=item.get("analysts", ["market", "social", "news", "fundamentals"]),
-                research_depth=item.get("research_depth", 3)
-            )
+            if include_reports:
+                # 包含完整报告的响应
+                history_item = {
+                    "task_id": item["task_id"],
+                    "ticker": item["symbol"],
+                    "date": item["created_at"][:10] if item["created_at"] else "",
+                    "created_at": item["created_at"],
+                    "status": normalized_status,
+                    "summary": item.get("summary", ""),
+                    "analysts": item.get("analysts", ["market", "social", "news", "fundamentals"]),
+                    "research_depth": item.get("research_depth", 3),
+                    # 完整的报告数据
+                    "report_data": {
+                        "recommendation": item.get("recommendation"),
+                        "risk_level": item.get("risk_level"),
+                        "confidence_score": item.get("confidence_score"),
+                        "detailed_analysis": item.get("detailed_analysis"),
+                        "financial_metrics": item.get("financial_metrics"),
+                        "technical_indicators": item.get("technical_indicators"),
+                        "market_sentiment": item.get("market_sentiment"),
+                        "news_analysis": item.get("news_analysis"),
+                        "agents_results": item.get("agents_results"),
+                        "result_created_at": item.get("result_created_at")
+                    }
+                }
+            else:
+                # 简化的响应（向后兼容）
+                history_item = HistoryItem(
+                    task_id=item["task_id"],
+                    ticker=item["symbol"],
+                    date=item["created_at"][:10] if item["created_at"] else "",
+                    created_at=item["created_at"],
+                    status=normalized_status,
+                    summary=item.get("summary", ""),  # 现在从数据库获取实际摘要
+                    analysts=item.get("analysts", ["market", "social", "news", "fundamentals"]),
+                    research_depth=item.get("research_depth", 3)
+                )
+
             history_items.append(history_item)
 
         # 构造分页信息
@@ -134,7 +165,7 @@ async def get_analysis_history(
             "total_pages": total_pages
         }
 
-        paginated_response = PaginatedResponse[HistoryItem](
+        paginated_response = PaginatedResponse(
             items=history_items,
             pagination=pagination
         )

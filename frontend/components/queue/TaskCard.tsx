@@ -164,7 +164,7 @@ function TaskCardComponent({ task }: TaskCardProps) {
             </Link>
           )}
           {task.status === 'success' && (
-            <Link href={`/history`} className="flex-1">
+            <Link href={`/live/${task.id}`} className="flex-1">
               <Button variant="outline" className="w-full">
                 <ExternalLink className="h-4 w-4 mr-2" />
                 查看报告
