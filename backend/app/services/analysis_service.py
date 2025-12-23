@@ -205,6 +205,18 @@ class AnalysisService:
                 "market_sentiment": result.market_sentiment,
                 "news_analysis": result.news_analysis,
                 "agents_results": result.agents_results,
+                # 添加解析后的字段
+                "company_of_interest": result.company_of_interest,
+                "trade_date": result.trade_date.isoformat() if result.trade_date else None,
+                "market_report": result.market_report,
+                "sentiment_report": result.sentiment_report,
+                "news_report": result.news_report,
+                "fundamentals_report": result.fundamentals_report,
+                "investment_plan": result.investment_plan,
+                "trader_investment_plan": result.trader_investment_plan,
+                "final_trade_decision": result.final_trade_decision,
+                "investment_debate_state": result.investment_debate_state,
+                "risk_debate_state": result.risk_debate_state,
                 "created_at": result.created_at.isoformat()
             }
 
@@ -569,6 +581,22 @@ class AnalysisService:
         db = SessionLocal()
 
         try:
+            # 解析detailed_analysis字段并提取特定字段
+            detailed_analysis = result_data.get("detailed_analysis", {})
+
+            # 从detailed_analysis中提取字段
+            company_of_interest = detailed_analysis.get("company_of_interest") if isinstance(detailed_analysis, dict) else None
+            trade_date = detailed_analysis.get("trade_date") if isinstance(detailed_analysis, dict) else None
+            market_report = detailed_analysis.get("market_report") if isinstance(detailed_analysis, dict) else None
+            sentiment_report = detailed_analysis.get("sentiment_report") if isinstance(detailed_analysis, dict) else None
+            news_report = detailed_analysis.get("news_report") if isinstance(detailed_analysis, dict) else None
+            fundamentals_report = detailed_analysis.get("fundamentals_report") if isinstance(detailed_analysis, dict) else None
+            investment_plan = detailed_analysis.get("investment_plan") if isinstance(detailed_analysis, dict) else None
+            trader_investment_plan = detailed_analysis.get("trader_investment_plan") if isinstance(detailed_analysis, dict) else None
+            final_trade_decision = detailed_analysis.get("final_trade_decision") if isinstance(detailed_analysis, dict) else None
+            investment_debate_state = detailed_analysis.get("investment_debate_state") if isinstance(detailed_analysis, dict) else None
+            risk_debate_state = detailed_analysis.get("risk_debate_state") if isinstance(detailed_analysis, dict) else None
+
             # 保存分析结果到数据库
             result = AnalysisResult(
                 task_id=task_id,
@@ -582,6 +610,18 @@ class AnalysisService:
                 market_sentiment=result_data.get("market_sentiment"),
                 news_analysis=result_data.get("news_analysis"),
                 agents_results=result_data.get("agents_results"),
+                # 添加解析后的字段
+                company_of_interest=company_of_interest,
+                trade_date=trade_date,
+                market_report=market_report,
+                sentiment_report=sentiment_report,
+                news_report=news_report,
+                fundamentals_report=fundamentals_report,
+                investment_plan=investment_plan,
+                trader_investment_plan=trader_investment_plan,
+                final_trade_decision=final_trade_decision,
+                investment_debate_state=investment_debate_state,
+                risk_debate_state=risk_debate_state,
                 created_at=datetime.now()
             )
             db.add(result)

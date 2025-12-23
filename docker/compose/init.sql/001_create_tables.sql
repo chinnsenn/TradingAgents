@@ -87,6 +87,18 @@ CREATE TABLE IF NOT EXISTS analysis_results (
     market_sentiment JSONB,
     news_analysis JSONB,
     agents_results JSONB,
+    -- 新增解析字段
+    company_of_interest VARCHAR(100),
+    trade_date DATE,
+    market_report TEXT,
+    sentiment_report TEXT,
+    news_report TEXT,
+    fundamentals_report TEXT,
+    investment_plan TEXT,
+    trader_investment_plan TEXT,
+    final_trade_decision TEXT,
+    investment_debate_state JSONB,
+    risk_debate_state JSONB,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

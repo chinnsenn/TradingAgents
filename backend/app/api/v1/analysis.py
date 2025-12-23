@@ -281,6 +281,18 @@ async def get_analysis_result(task_id: str):
             "market_sentiment": result.get("market_sentiment", {}),
             "news_analysis": result.get("news_analysis", {}),
             "agents_results": result.get("agents_results", {}),
+            # 添加解析后的字段
+            "company_of_interest": result.get("company_of_interest", ""),
+            "trade_date": result.get("trade_date", ""),
+            "market_report": result.get("market_report", ""),
+            "sentiment_report": result.get("sentiment_report", ""),
+            "news_report": result.get("news_report", ""),
+            "fundamentals_report": result.get("fundamentals_report", ""),
+            "investment_plan": result.get("investment_plan", ""),
+            "trader_investment_plan": result.get("trader_investment_plan", ""),
+            "final_trade_decision": result.get("final_trade_decision", ""),
+            "investment_debate_state": result.get("investment_debate_state", {}),
+            "risk_debate_state": result.get("risk_debate_state", {}),
         }
 
         return SuccessResponse(

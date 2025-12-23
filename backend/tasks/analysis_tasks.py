@@ -208,33 +208,8 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
             meta={"current": 90, "total": 100, "status": "保存结果"}
         )
 
-        # 保存分析结果到数据库
-        with db:
-            # 创建分析结果
-            analysis_result = AnalysisResult(
-                task_id=task_id,
-                summary=result["summary"],
-                recommendation=result["recommendation"],
-                risk_level=result["risk_level"],
-                confidence_score=result["confidence_score"],
-                detailed_analysis=result["detailed_analysis"],
-                financial_metrics=result["financial_metrics"],
-                technical_indicators=result["technical_indicators"],
-                market_sentiment=result["market_sentiment"],
-                news_analysis=result["news_analysis"],
-                agents_results=result["agents_results"]
-            )
-            db.add(analysis_result)
-            db.commit()
-
-            # 更新任务状态为已完成
-            task = db.query(AnalysisTask).filter(AnalysisTask.task_id == task_id).first()
-            if task:
-                task.status = AnalysisStatus.COMPLETED
-                task.progress = 100
-                task.current_step = "分析完成"
-                task.completed_at = datetime.now()
-                db.commit()
+        # 使用AnalysisService保存分析结果，这样会自动解析detailed_analysis字段
+        analysis_service.save_analysis_result(task_id, result)
 
         # 发布任务完成消息
         websocket_publisher.publish_task_complete(
