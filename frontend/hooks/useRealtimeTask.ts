@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { useWebSocket } from './useWebSocket';
 import { WebSocketMessage } from '@/lib/websocket/connection';
 import { AnalysisTask, AnalysisProgress, AnalysisLog } from '@/types/analysis';
-import { getTaskStatus, getTaskResult, transformTaskResponse, getWebSocketToken } from '@/lib/api/analysis';
+import { getTaskStatus, getTaskResult, transformTaskResponse, getWebSocketToken, AnalysisResultResponse } from '@/lib/api/analysis';
 import { useQuery } from '@tanstack/react-query';
 
 export interface UseRealtimeTaskOptions {
@@ -164,14 +164,47 @@ export function useRealtimeTask(options: UseRealtimeTaskOptions): UseRealtimeTas
       });
     });
 
-    const unsubscribeComplete = subscribe('task_complete', (message: WebSocketMessage) => {
+    const unsubscribeComplete = subscribe('task_complete', async (message: WebSocketMessage) => {
       console.log('✅ 任务完成:', message);
-      // 使用 WebSocket 数据更新本地状态
-      const completedTask = message.data as unknown as AnalysisTask;
-      setLocalTask(completedTask);
-      // 任务完成时也可以调用 refetchTask 来获取完整结果
-      refetchTask();
-      onTaskComplete?.(completedTask);
+
+      // 获取完整任务结果
+      try {
+        const result = await getTaskResult(taskId);
+        console.log('📄 获取到完整任务结果:', result);
+
+        // 使用结果更新本地任务状态
+        setLocalTask(prev => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            status: 'success',
+            progress: 100,
+            recommendation: result.recommendation,
+            risk_level: result.risk_level,
+            confidence_score: result.confidence_score,
+            detailed_analysis: result.detailed_analysis,
+            agents_results: result.agents_results,
+            // 如果有日志数据，添加到任务中
+            logs: result.logs as unknown as AnalysisLog[] || [],
+          };
+        });
+
+        // 同步更新 logs 状态
+        if (result.logs && Array.isArray(result.logs) && result.logs.length > 0) {
+          setLogs(result.logs as unknown as AnalysisLog[]);
+          onLogUpdate?.(result.logs as unknown as AnalysisLog[]);
+        }
+      } catch (err) {
+        console.error('获取任务结果失败:', err);
+        // 即使失败也要更新状态
+        setLocalTask(prev => {
+          if (!prev) return prev;
+          return { ...prev, status: 'success', progress: 100 };
+        });
+      }
+
+      // 调用回调
+      onTaskComplete?.(message.data as unknown as AnalysisTask);
     });
 
     const unsubscribeError = subscribe('task_error', (message: WebSocketMessage) => {
@@ -211,12 +244,29 @@ export function useRealtimeTask(options: UseRealtimeTaskOptions): UseRealtimeTas
       getTaskResult(taskId).then(result => {
         if (result) {
           console.log('📄 获取到任务结果:', result);
+          // 同步结果数据到本地状态
+          setLocalTask(prev => {
+            if (!prev) return prev;
+            return {
+              ...prev,
+              recommendation: result.recommendation || prev.recommendation,
+              risk_level: result.risk_level || prev.risk_level,
+              confidence_score: result.confidence_score || prev.confidence_score,
+              detailed_analysis: result.detailed_analysis || prev.detailed_analysis,
+              agents_results: result.agents_results || prev.agents_results,
+            };
+          });
+          // 如果有日志数据，同步到 logs 状态
+          if (result.logs && Array.isArray(result.logs) && result.logs.length > 0) {
+            setLogs(result.logs as unknown as AnalysisLog[]);
+            onLogUpdate?.(result.logs as unknown as AnalysisLog[]);
+          }
         }
       }).catch(err => {
         console.error('获取任务结果失败:', err);
       });
     }
-  }, [task, taskId]);
+  }, [task, taskId, onLogUpdate]);
 
   return {
     task,

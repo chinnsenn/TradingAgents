@@ -14,6 +14,7 @@ import { Badge } from '@/components/ui/badge'
 const TaskOverview = lazy(() => import('@/components/live/TaskOverview').then(module => ({ default: module.TaskOverview })))
 const ProgressChart = lazy(() => import('@/components/live/ProgressChart').then(module => ({ default: module.ProgressChart })))
 const LogViewer = lazy(() => import('@/components/live/LogViewer').then(module => ({ default: module.LogViewer })))
+const AnalysisResult = lazy(() => import('@/components/live/AnalysisResult').then(module => ({ default: module.AnalysisResult })))
 
 // 加载中占位组件
 function ComponentSkeleton() {
@@ -192,6 +193,13 @@ export default function LiveTaskPage() {
           )}
         </Suspense>
       </div>
+
+      {/* 分析结果（任务完成后显示） */}
+      {task?.status === 'success' && (
+        <Suspense fallback={<ComponentSkeleton />}>
+          <AnalysisResult task={task} />
+        </Suspense>
+      )}
     </div>
   )
 }

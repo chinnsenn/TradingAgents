@@ -39,7 +39,13 @@ export interface AnalysisTask {
   config: AnalysisConfig
   summary?: string
   error?: string
+  // 任务结果字段
   recommendation?: string  // 最终交易建议
+  risk_level?: string      // 风险等级
+  confidence_score?: number // 置信度
+  detailed_analysis?: Record<string, unknown>  // 详细分析
+  agents_results?: Record<string, unknown>     // 各智能体结果
+  logs?: AnalysisLog[]      // 历史日志（任务完成后）
 }
 
 /**
