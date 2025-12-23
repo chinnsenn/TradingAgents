@@ -12,6 +12,34 @@ def migrate_existing_data():
     """
     迁移现有数据，解析detailed_analysis字段并填充到新字段中
     """
+    # 字段名映射，处理可能的字段名变化
+    FIELD_MAPPINGS = {
+        'company_of_interest': ['company_of_interest'],
+        'trade_date': ['trade_date'],
+        'market_report': ['market_report', 'market_analysis'],
+        'sentiment_report': ['sentiment_report', 'sentiment_analysis'],
+        'news_report': ['news_report', 'news_analysis'],
+        'fundamentals_report': ['fundamentals_report', 'fundamental_analysis'],
+        'investment_plan': ['investment_plan', 'investment_strategy'],
+        'trader_investment_plan': ['trader_investment_plan', 'trader_investment_decision', 'trader_decision'],
+        'final_trade_decision': ['final_trade_decision', 'trade_decision', 'final_decision'],
+        'investment_debate_state': ['investment_debate_state', 'invest_debate_state'],
+        'risk_debate_state': ['risk_debate_state', 'risk_assessment_state'],
+    }
+
+    def get_field_value(data_dict, field_name):
+        """
+        从数据字典中获取字段值，支持多种可能的字段名
+        """
+        if not isinstance(data_dict, dict):
+            return None
+
+        possible_names = FIELD_MAPPINGS.get(field_name, [field_name])
+        for name in possible_names:
+            if name in data_dict:
+                return data_dict[name]
+        return None
+
     db = SessionLocal()
 
     try:
@@ -34,18 +62,18 @@ def migrate_existing_data():
                     continue
 
             if isinstance(detailed_analysis, dict):
-                # 从detailed_analysis中提取字段并更新到新字段
-                result.company_of_interest = detailed_analysis.get("company_of_interest")
-                result.trade_date = detailed_analysis.get("trade_date")
-                result.market_report = detailed_analysis.get("market_report")
-                result.sentiment_report = detailed_analysis.get("sentiment_report")
-                result.news_report = detailed_analysis.get("news_report")
-                result.fundamentals_report = detailed_analysis.get("fundamentals_report")
-                result.investment_plan = detailed_analysis.get("investment_plan")
-                result.trader_investment_plan = detailed_analysis.get("trader_investment_plan")
-                result.final_trade_decision = detailed_analysis.get("final_trade_decision")
-                result.investment_debate_state = detailed_analysis.get("investment_debate_state")
-                result.risk_debate_state = detailed_analysis.get("risk_debate_state")
+                # 从detailed_analysis中提取字段并更新到新字段，使用灵活的字段名映射
+                result.company_of_interest = get_field_value(detailed_analysis, 'company_of_interest')
+                result.trade_date = get_field_value(detailed_analysis, 'trade_date')
+                result.market_report = get_field_value(detailed_analysis, 'market_report')
+                result.sentiment_report = get_field_value(detailed_analysis, 'sentiment_report')
+                result.news_report = get_field_value(detailed_analysis, 'news_report')
+                result.fundamentals_report = get_field_value(detailed_analysis, 'fundamentals_report')
+                result.investment_plan = get_field_value(detailed_analysis, 'investment_plan')
+                result.trader_investment_plan = get_field_value(detailed_analysis, 'trader_investment_plan')
+                result.final_trade_decision = get_field_value(detailed_analysis, 'final_trade_decision')
+                result.investment_debate_state = get_field_value(detailed_analysis, 'investment_debate_state')
+                result.risk_debate_state = get_field_value(detailed_analysis, 'risk_debate_state')
 
                 migrated_count += 1
                 print(f"已迁移记录: {result.task_id}")
