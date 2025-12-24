@@ -164,6 +164,11 @@ interface AnalysisReports {
   investment_plan?: string;          // 投资计划 (Markdown)
   trader_investment_plan?: string;   // 交易员投资计划 (Markdown)
   final_trade_decision?: string;     // 最终交易决策 (Markdown)
+  recommendation?: string;           // 投资建议
+  risk_level?: string;               // 风险等级: "low" | "medium" | "high"
+  confidence_score?: number;         // 置信度 0.0-1.0
+  company_of_interest?: string;      // 目标公司代码
+  trade_date?: string;               // 交易日期 ISO 8601
 }
 ```
 
@@ -179,6 +184,7 @@ interface HistoryItem {
   summary: string;                   // 最终决策摘要
   analysts: AnalystType[];
   research_depth: number;
+  recommendation?: string;           // 投资建议
 }
 ```
 
@@ -307,8 +313,8 @@ interface PaginatedResponse<T> {
     "updated_at": "2025-12-15T10:05:00Z",
     "progress": {
       "stage": "research_team",
-      "progress": 0.45,
-      "current_agent": "Bull Researcher",
+      "progress": 45,
+      "current_step": "Bull Researcher 正在分析",
       "agent_status": {
         "Market Analyst": "completed",
         "Social Analyst": "completed",
@@ -323,7 +329,9 @@ interface PaginatedResponse<T> {
         "Safe Analyst": "pending",
         "Portfolio Manager": "pending"
       }
-    }
+    },
+    "request_params": null,            // 请求参数 JSON
+    "message": "任务状态: running"
   }
 }
 ```
@@ -346,16 +354,41 @@ interface PaginatedResponse<T> {
     "status": "success",
     "completed_at": "2025-12-15T10:30:00Z",
     "final_decision": "建议买入 AAPL，目标价 $200",
-    "summary": "经过全面的多维度分析...",
-    "reports": {
-      "market_report": "# 市场分析报告\n...",
-      "sentiment_report": "# 社交情绪报告\n...",
-      "news_report": "# 新闻分析报告\n...",
-      "fundamentals_report": "# 基本面分析报告\n...",
-      "investment_plan": "# 投资计划\n...",
-      "trader_investment_plan": "# 交易员投资计划\n...",
-      "final_trade_decision": "# 最终交易决策\n..."
-    }
+    "summary": "经过全面的多维度分析，...",
+    "recommendation": "STRONG_BUY",           // 投资建议
+    "risk_level": "medium",                    // 风险等级
+    "confidence_score": 0.85,                  // 置信度 0-1
+    "company_of_interest": "AAPL",             // 目标公司
+    "trade_date": "2025-12-20T00:00:00Z",      // 交易日期
+    "market_report": "# 市场分析报告\n...",    // Markdown
+    "sentiment_report": "# 社交情绪报告\n...", // Markdown
+    "news_report": "# 新闻分析报告\n...",      // Markdown
+    "fundamentals_report": "# 基本面报告\n...", // Markdown
+    "investment_plan": "# 投资计划\n...",      // Markdown
+    "trader_investment_plan": "# 交易计划\n...", // Markdown
+    "investment_debate_state": {               // 投资辩论状态
+      "bull_history": "...",
+      "bear_history": "...",
+      "history": "...",
+      "current_response": "...",
+      "judge_decision": "BUY",
+      "count": 3
+    },
+    "risk_debate_state": {                     // 风险辩论状态
+      "risky_history": "...",
+      "safe_history": "...",
+      "neutral_history": "...",
+      "history": "...",
+      "latest_speaker": "Safe Analyst",
+      "current_risky_response": "...",
+      "judge_decision": "中等风险",
+      "count": 3
+    },
+    "messages": [                              // 消息历史
+      {"role": "user", "content": "分析 AAPL"},
+      {"role": "assistant", "content": "好的，开始分析..."}
+    ],
+    "created_at": "2025-12-15T10:00:00Z"
   }
 }
 ```
@@ -392,10 +425,12 @@ interface PaginatedResponse<T> {
         "created_at": "2025-12-15T10:00:00Z",
         "updated_at": "2025-12-15T10:05:00Z",
         "started_at": "2025-12-15T10:00:05Z",
+        "completed_at": null,
+        "recommendation": null,                  // 投资建议（完成后有值）
         "progress": {
           "stage": "research_team",
-          "progress": 0.45,
-          "current_agent": "Bull Researcher",
+          "progress": 45,
+          "current_step": "Bull Researcher 正在分析",
           "agent_status": {
             "Market Analyst": "completed",
             "Social Analyst": "completed",
@@ -452,6 +487,7 @@ interface PaginatedResponse<T> {
         "created_at": "2025-12-15T10:00:00Z",
         "status": "success",
         "summary": "建议买入 AAPL，目标价 $200",
+        "recommendation": "STRONG_BUY",           // 投资建议
         "analysts": ["market", "social", "news", "fundamentals"],
         "research_depth": 3
       }
@@ -1432,8 +1468,8 @@ type WSMessageType =
 ```typescript
 interface ProgressPayload {
   stage: TaskStage;
-  progress: number;               // 0.0 - 1.0
-  current_agent?: AgentName;      // 当前执行的agent名称
+  progress: number;               // 0 - 100
+  current_step?: string;          // 当前执行步骤描述
   agent_status: Record<AgentName, AgentStatus>;
 }
 
@@ -1443,8 +1479,8 @@ interface ProgressPayload {
   "task_id": "task_123456789",
   "payload": {
     "stage": "research_team",
-    "progress": 0.45,
-    "current_agent": "Bull Researcher",
+    "progress": 45,
+    "current_step": "Bull Researcher 正在分析",
     "agent_status": {
       "Market Analyst": "completed",
       "Social Analyst": "completed",
@@ -1553,10 +1589,16 @@ interface CompletePayload {
   "payload": {
     "final_decision": "建议买入 AAPL，目标价 $200",
     "summary": "经过全面的多维度分析...",
+    "recommendation": "STRONG_BUY",
+    "risk_level": "medium",
+    "confidence_score": 0.85,
     "reports": {
       "market_report": "# 市场分析报告\n...",
       "sentiment_report": "# 社交情绪报告\n...",
-      // ... 其他报告
+      "news_report": "# 新闻分析报告\n...",
+      "fundamentals_report": "# 基本面报告\n...",
+      "investment_plan": "# 投资计划\n...",
+      "trader_investment_plan": "# 交易计划\n..."
     }
   }
 }
@@ -1825,6 +1867,7 @@ curl "http://localhost:8000/api/v1/history?page=1&limit=20&status=success"
         "created_at": "2025-12-15T10:00:00Z",
         "status": "success",
         "summary": "建议买入 AAPL，目标价 $200",
+        "recommendation": "STRONG_BUY",
         "analysts": ["market", "social", "news", "fundamentals"],
         "research_depth": 3
       }
