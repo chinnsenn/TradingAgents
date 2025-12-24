@@ -304,7 +304,13 @@ class AnalysisService:
         finally:
             db.close()
 
-    def get_analysis_history(self, symbol: Optional[str] = None, limit: int = 20, offset: int = 0) -> Dict[str, Any]:
+    def get_analysis_history(
+        self,
+        symbol: Optional[str] = None,
+        limit: int = 20,
+        offset: int = 0,
+        include_reports: bool = False
+    ) -> Dict[str, Any]:
         """获取分析历史"""
         db = SessionLocal()
         try:
@@ -318,7 +324,7 @@ class AnalysisService:
             history = []
             for task in tasks:
                 result = db.query(AnalysisResult).filter(AnalysisResult.task_id == task.task_id).first()
-                history.append({
+                item = {
                     "task_id": task.task_id,
                     "symbol": task.symbol,
                     "analysis_type": task.analysis_type,
@@ -329,7 +335,11 @@ class AnalysisService:
                     "request_params": task.request_params or {},
                     "summary": result.summary if result else "",
                     "recommendation": result.recommendation if result else None,
-                })
+                }
+                # 如果需要完整报告数据，额外查询并附加
+                if include_reports and result:
+                    item["full_report"] = result.full_report
+                history.append(item)
 
             return {"total": total, "items": history}
 
@@ -396,6 +406,15 @@ class AnalysisService:
             total = query.count()
             tasks = query.offset(offset).limit(limit).all()
 
+            # 状态值转换：数据库大写枚举 → API 小写字符串
+            status_mapping = {
+                AnalysisStatus.COMPLETED.value: "success",
+                AnalysisStatus.FAILED.value: "failed",
+                AnalysisStatus.PENDING.value: "pending",
+                AnalysisStatus.PROCESSING.value: "running",
+                AnalysisStatus.CANCELLED.value: "cancelled",
+            }
+
             task_list = []
             for task in tasks:
                 result = db.query(AnalysisResult).filter(AnalysisResult.task_id == task.task_id).first()
@@ -405,7 +424,7 @@ class AnalysisService:
                     "task_id": task.task_id,
                     "symbol": task.symbol,
                     "analysis_type": task.analysis_type,
-                    "status": task.status,
+                    "status": status_mapping.get(task.status, task.status.lower()),
                     "progress": task.progress,
                     "created_at": task.created_at.isoformat() if task.created_at else "",
                     "updated_at": task.updated_at.isoformat() if task.updated_at else "",

@@ -2,8 +2,18 @@
  * 分析任务 API 接口
  */
 
-import { get, post, PaginatedResponse } from './client'
-import type { AnalysisTask, HistoryRecord, AnalystType, AnalysisStage } from '@/types/analysis'
+import { get, post, PaginatedResponse } from "./client";
+import type {
+  AnalysisTask,
+  AnalysisTaskResponse,
+  AnalysisResultResponse,
+  AnalysisConfig,
+  AnalystType,
+  AnalysisStage,
+  TaskProgress,
+  HistoryItem,
+  AnalysisStatus,
+} from "@/types/analysis";
 
 // ==================== 请求参数类型 ====================
 
@@ -11,89 +21,42 @@ import type { AnalysisTask, HistoryRecord, AnalystType, AnalysisStage } from '@/
  * 启动分析请求参数
  */
 export interface StartAnalysisRequest {
-  ticker: string
-  date: string
-  analysts: AnalystType[]
-  research_depth: number
+  ticker: string;
+  date: string;
+  analysts: AnalystType[];
+  research_depth: number;
 }
 
 /**
  * 任务列表查询参数
  */
 export interface TasksQueryParams {
-  page?: number
-  limit?: number
-  ticker?: string
-  status?: string
-  date_from?: string
-  date_to?: string
+  page?: number;
+  limit?: number;
+  ticker?: string;
+  status?: string;
+  date_from?: string;
+  date_to?: string;
 }
 
 /**
  * 历史记录查询参数
  */
 export interface HistoryQueryParams {
-  page?: number
-  limit?: number
-  ticker?: string
-  status?: string
-  date_from?: string
-  date_to?: string
-  include_reports?: boolean
-}
-
-// ==================== API 响应类型 ====================
-
-/**
- * 分析任务响应（后端格式）
- */
-export interface AnalysisTaskResponse {
-  task_id: string
-  config?: {
-    ticker: string
-    date: string
-    analysts: string[]
-    research_depth: number
-  }
-  status: string
-  created_at: string
-  updated_at?: string
-  started_at?: string
-  completed_at?: string
-  progress?: number | null
-  current_step?: string | null
-  current_agent?: string | null
-  recommendation?: string  // 最终交易建议
-}
-
-/**
- * 分析结果响应
- */
-export interface AnalysisResultResponse {
-  task_id: string
-  ticker: string
-  created_at: string
-  summary: string
-  recommendation: string
-  risk_level: string
-  confidence_score: number
-  detailed_analysis: Record<string, unknown>
-  financial_metrics: Record<string, unknown>
-  technical_indicators: Record<string, unknown>
-  market_sentiment: Record<string, unknown>
-  news_analysis: Record<string, unknown>
-  agents_results: Record<string, unknown>
+  page?: number;
+  limit?: number;
+  ticker?: string;
+  status?: string;
+  date_from?: string;
+  date_to?: string;
 }
 
 /**
  * 取消任务响应
  */
 export interface CancelTaskResponse {
-  task_id: string
-  cancelled: boolean
-  status: string
-  message: string
-  cancelled_at: string
+  task_id: string;
+  status: string;
 }
 
 // ==================== API 方法 ====================
@@ -101,180 +64,220 @@ export interface CancelTaskResponse {
 /**
  * 启动分析任务
  */
-export async function startAnalysis(request: StartAnalysisRequest): Promise<AnalysisTaskResponse> {
-  return post<AnalysisTaskResponse>('/api/v1/analysis/start', request)
+export async function startAnalysis(
+  request: StartAnalysisRequest,
+): Promise<AnalysisTaskResponse> {
+  return post<AnalysisTaskResponse>("/api/v1/analysis/start", request);
 }
 
 /**
  * 获取任务状态
  */
-export async function getTaskStatus(taskId: string): Promise<AnalysisTaskResponse> {
-  return get<AnalysisTaskResponse>(`/api/v1/analysis/status/${taskId}`)
+export async function getTaskStatus(
+  taskId: string,
+): Promise<AnalysisTaskResponse> {
+  return get<AnalysisTaskResponse>(`/api/v1/analysis/status/${taskId}`);
 }
 
 /**
  * 获取分析结果
  */
-export async function getTaskResult(taskId: string): Promise<AnalysisResultResponse> {
-  return get<AnalysisResultResponse>(`/api/v1/analysis/result/${taskId}`)
+export async function getTaskResult(
+  taskId: string,
+): Promise<AnalysisResultResponse> {
+  return get<AnalysisResultResponse>(`/api/v1/analysis/result/${taskId}`);
 }
 
 /**
  * 取消分析任务
  */
 export async function cancelTask(taskId: string): Promise<CancelTaskResponse> {
-  return post<CancelTaskResponse>(`/api/v1/analysis/stop/${taskId}`)
+  return post<CancelTaskResponse>(`/api/v1/analysis/stop/${taskId}`);
 }
 
 /**
  * 获取 WebSocket 连接令牌
  */
-export async function getWebSocketToken(taskId: string): Promise<{ token: string }> {
-  return get<{ token: string }>(`/api/v1/analysis/token/${taskId}`)
+export async function getWebSocketToken(
+  taskId: string,
+): Promise<{ token: string }> {
+  return get<{ token: string }>(`/api/v1/analysis/token/${taskId}`);
 }
 
 /**
  * 获取所有任务列表
  */
-export async function getTasks(params?: TasksQueryParams): Promise<PaginatedResponse<AnalysisTaskResponse>> {
-  return get<PaginatedResponse<AnalysisTaskResponse>>('/api/v1/analysis/tasks', params as Record<string, string | number | undefined>)
+export async function getTasks(
+  params?: TasksQueryParams,
+): Promise<PaginatedResponse<AnalysisTaskResponse>> {
+  return get<PaginatedResponse<AnalysisTaskResponse>>(
+    "/api/v1/analysis/tasks",
+    params as Record<string, string | number | undefined>,
+  );
 }
 
 /**
  * 获取历史记录
  */
-export async function getHistory(params?: HistoryQueryParams): Promise<PaginatedResponse<HistoryRecord>> {
-  const response = await get<any>('/api/v1/analysis/history', params as Record<string, string | number | undefined>)
+export async function getHistory(
+  params?: HistoryQueryParams,
+): Promise<PaginatedResponse<HistoryItem>> {
+  return get<PaginatedResponse<HistoryItem>>(
+    "/api/v1/analysis/history",
+    params as Record<string, string | number | undefined>,
+  );
+}
 
-  // 如果包含报告数据，需要将 report_data 转换为 reports 格式
-  if (params?.include_reports && response.data?.items) {
-    response.data.items = response.data.items.map((item: any) => {
-      // 如果后端返回了 report_data，将其转换为前端期望的 reports 格式
-      if (item.report_data) {
-        return {
-          ...item,
-          recommendation: item.recommendation || item.report_data.recommendation,  // 保留 recommendation 字段
-          reports: {
-            // 将后端的 report_data 映射到前端的 reports 格式
-            market_report: item.report_data.detailed_analysis?.market_report || item.report_data.detailed_analysis || undefined,
-            sentiment_report: item.report_data.market_sentiment || undefined,
-            news_report: item.report_data.news_analysis || undefined,
-            fundamentals_report: item.report_data.financial_metrics || undefined,
-            investment_plan: item.report_data.investment_plan || undefined,
-            trader_investment_plan: undefined, // 后端未提供此项
-            final_trade_decision: item.recommendation || item.report_data.recommendation,  // 使用 recommendation 作为最终决策
-          }
-        }
-      }
-      return item
-    })
+// ==================== 类型守卫函数 ====================
+
+/**
+ * 验证对象是否为有效的任务响应
+ */
+function isTaskResponseData(data: unknown): data is AnalysisTaskResponse {
+  if (!data || typeof data !== "object") {
+    return false;
   }
 
-  return response as PaginatedResponse<HistoryRecord>
+  const response = data as Record<string, unknown>;
+  return (
+    typeof response.task_id === "string" &&
+    typeof response.status === "string" &&
+    typeof response.created_at === "string"
+  );
+}
+
+/**
+ * 验证对象是否为有效的任务进度对象
+ */
+function isTaskProgressData(data: unknown): data is TaskProgress {
+  if (!data || typeof data !== "object") {
+    return false;
+  }
+
+  const progress = data as Record<string, unknown>;
+  return (
+    typeof progress.stage === "string" &&
+    typeof progress.progress === "number" &&
+    typeof progress.agent_status === "object" &&
+    progress.agent_status !== null
+  );
+}
+
+/**
+ * 验证状态字符串是否有效
+ */
+function isValidStatus(status: string): status is AnalysisStatus {
+  return ["pending", "running", "success", "failed", "cancelled"].includes(
+    status,
+  );
+}
+
+/**
+ * 验证分析师类型字符串数组
+ */
+function parseAnalysts(analysts: string[] | undefined): AnalystType[] {
+  if (!analysts || !Array.isArray(analysts)) {
+    return [];
+  }
+
+  const validAnalysts: AnalystType[] = [];
+  for (const analyst of analysts) {
+    if (["market", "social", "news", "fundamentals"].includes(analyst)) {
+      validAnalysts.push(analyst as AnalystType);
+    }
+  }
+  return validAnalysts;
 }
 
 // ==================== 数据转换工具 ====================
 
 /**
- * 验证任务响应数据的完整性
+ * 根据状态字符串获取默认进度值
  */
-export function validateTaskResponse(response: any): response is AnalysisTaskResponse {
-  if (!response) {
-    console.error('任务响应为空');
-    return false;
+function getProgressByStatus(status: string): number {
+  switch (status) {
+    case "pending":
+      return 0;
+    case "running":
+      return 50;
+    case "success":
+      return 100;
+    case "failed":
+      return 100;
+    case "cancelled":
+      return 0;
+    default:
+      return 0;
   }
-
-  // 验证必需字段
-  const requiredFields = ['task_id', 'status', 'created_at'];
-  for (const field of requiredFields) {
-    if (!(field in response)) {
-      console.error(`任务响应缺少必需字段: ${field}`);
-      return false;
-    }
-  }
-
-  // 验证字段类型
-  if (typeof (response as AnalysisTaskResponse).task_id !== 'string') {
-    console.error('任务ID必须是字符串');
-    return false;
-  }
-
-  if (typeof (response as AnalysisTaskResponse).status !== 'string') {
-    console.error('任务状态必须是字符串');
-    return false;
-  }
-
-  if (response.progress !== undefined && response.progress !== null && typeof response.progress !== 'number') {
-    console.error('任务进度必须是数字');
-    return false;
-  }
-
-  return true;
 }
 
 /**
  * 将后端任务响应转换为前端任务格式
  */
-export function transformTaskResponse(response: AnalysisTaskResponse): AnalysisTask {
-  // 验证响应数据
-  if (!validateTaskResponse(response)) {
-    console.error('任务响应数据验证失败，使用默认值', response);
-    // 返回默认值以避免应用崩溃
+export function transformTaskResponse(
+  response: AnalysisTaskResponse,
+): AnalysisTask {
+  // 直接验证必需字段，避免类型守卫导致的 never 类型问题
+  const responseObj = response as unknown as Record<string, unknown>;
+  const hasRequiredFields =
+    typeof responseObj.task_id === "string" &&
+    typeof responseObj.status === "string" &&
+    typeof responseObj.created_at === "string";
+
+  if (!hasRequiredFields) {
+    console.error("任务响应数据验证失败，使用默认值", response);
     return {
-      id: (response as AnalysisTaskResponse).task_id || '',
-      ticker: '',
-      date: '',
-      status: 'failed',
+      id: responseObj.task_id?.toString() || "",
+      ticker: "",
+      date: "",
+      status: "failed",
       progress: 0,
-      createdAt: new Date().toISOString(),
+      createdAt: responseObj.created_at?.toString() || new Date().toISOString(),
       config: {
-        ticker: '',
-        date: '',
+        ticker: "",
+        date: "",
         analysts: [],
+        research_depth: 3,
         researchDepth: 3,
-        llmProvider: 'openai',
       },
     };
   }
 
+  const progressData = response.progress;
+  let progressValue = 0;
+  let stageValue: AnalysisStage | undefined;
+  let currentAgentValue: string | undefined;
+
+  if (isTaskProgressData(progressData)) {
+    progressValue = progressData.progress;
+    stageValue = progressData.stage;
+    currentAgentValue = progressData.current_step;
+  } else {
+    progressValue = getProgressByStatus(response.status);
+  }
+
+  const statusValue = isValidStatus(response.status)
+    ? response.status
+    : "failed";
+
   return {
     id: response.task_id,
-    ticker: response.config?.ticker || '',
-    date: response.config?.date || '',
-    status: response.status as AnalysisTask['status'],
-    progress: response.progress ?? getProgressByStatus(response.status),
-    stage: response.current_step as AnalysisStage | undefined,
-    currentAgent: response.current_agent || undefined,
+    ticker: response.config?.ticker || "",
+    date: response.config?.date || "",
+    status: statusValue,
+    progress: progressValue,
+    stage: stageValue,
+    currentAgent: currentAgentValue,
     createdAt: response.created_at,
     startedAt: response.started_at,
     completedAt: response.completed_at,
     recommendation: response.recommendation,
     config: {
-      ticker: response.config?.ticker || '',
-      date: response.config?.date || '',
-      analysts: (response.config?.analysts || []) as AnalystType[],
+      ticker: response.config?.ticker || "",
+      date: response.config?.date || "",
+      analysts: parseAnalysts(response.config?.analysts),
+      research_depth: response.config?.research_depth || 3,
       researchDepth: response.config?.research_depth || 3,
-      llmProvider: 'openai', // 默认值
     },
-  }
-}
-
-/**
- * 根据状态获取进度百分比
- */
-function getProgressByStatus(status: string): number {
-  switch (status) {
-    case 'pending':
-      return 0
-    case 'running':
-      return 50
-    case 'success':
-      return 100
-    case 'failed':
-      return 100
-    case 'cancelled':
-      return 0
-    default:
-      return 0
-  }
+  };
 }
