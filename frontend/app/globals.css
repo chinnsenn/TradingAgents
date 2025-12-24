@@ -6,319 +6,347 @@
 
 /* CSS 变量定义 - 浅色模式为主 */
 @layer base {
-  :root {
-    /* 基础颜色 - 浅色背景 */
-    --background: 255 255 255;
-    --foreground: 15 23 42;
+    :root {
+        /* 基础颜色 - 浅色背景 */
+        --background: 255 255 255;
+        --foreground: 15 23 42;
 
-    /* 品牌主色 - 蓝色 */
-    --primary: 37 99 235;
-    --primary-foreground: 255 255 255;
+        /* 品牌主色 - 蓝色 */
+        --primary: 37 99 235;
+        --primary-foreground: 255 255 255;
 
-    /* 次要颜色 */
-    --secondary: 241 245 249;
-    --secondary-foreground: 15 23 42;
+        /* 次要颜色 */
+        --secondary: 241 245 249;
+        --secondary-foreground: 15 23 42;
 
-    /* 卡片和面板 */
-    --card: 255 255 255;
-    --card-foreground: 15 23 42;
+        /* 卡片和面板 */
+        --card: 255 255 255;
+        --card-foreground: 15 23 42;
 
-    /* 输入框 */
-    --input: 226 232 240;
-    --ring: 37 99 235;
+        /* 输入框 */
+        --input: 226 232 240;
+        --ring: 37 99 235;
 
-    /* 边框 */
-    --border: 226 232 240;
+        /* 边框 */
+        --border: 226 232 240;
 
-    /* 语义颜色 */
-    --success: 34 197 94;
-    --success-foreground: 255 255 255;
-    --warning: 249 115 22;
-    --warning-foreground: 255 255 255;
-    --destructive: 239 68 68;
-    --destructive-foreground: 255 255 255;
-    --info: 59 130 246;
-    --info-foreground: 255 255 255;
+        /* 语义颜色 */
+        --success: 34 197 94;
+        --success-foreground: 255 255 255;
+        --warning: 249 115 22;
+        --warning-foreground: 255 255 255;
+        --destructive: 239 68 68;
+        --destructive-foreground: 255 255 255;
+        --info: 59 130 246;
+        --info-foreground: 255 255 255;
 
-    /* 玻璃拟态效果 - 浅色适配 */
-    --glass-bg: rgba(0, 0, 0, 0.05);
-    --glass-border: rgba(0, 0, 0, 0.1);
-    --glass-hover: rgba(0, 0, 0, 0.1);
+        /* 玻璃拟态效果 - 浅色适配 */
+        --glass-bg: rgba(0, 0, 0, 0.05);
+        --glass-border: rgba(0, 0, 0, 0.1);
+        --glass-hover: rgba(0, 0, 0, 0.1);
 
-    /* 字体变量 */
-    --font-sans: var(--font-inter);
-    --font-mono: var(--font-jetbrains-mono);
+        /* 字体变量 */
+        --font-sans: var(--font-inter);
+        --font-mono: var(--font-jetbrains-mono);
 
-    /* 圆角 */
-    --radius: 0.5rem;
+        /* 圆角 */
+        --radius: 0.5rem;
 
-    /* 阴影 */
-    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-    --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        /* 阴影 */
+        --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+        --shadow-md:
+            0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        --shadow-lg:
+            0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        --shadow-xl:
+            0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
 
-    /* 渐变背景 - 浅色 */
-    --gradient-bg: linear-gradient(135deg, rgb(248, 250, 252) 0%, rgb(241, 245, 249) 100%);
-  }
+        /* 渐变背景 - 浅色 */
+        --gradient-bg: linear-gradient(
+            135deg,
+            rgb(248, 250, 252) 0%,
+            rgb(241, 245, 249) 100%
+        );
+    }
 
-  /* 深色模式变量覆盖 */
-  .dark {
-    /* 基础颜色 - 深色背景 */
-    --background: 8 12 16;
-    --foreground: 248 250 252;
+    /* 深色模式变量覆盖 */
+    .dark {
+        /* 基础颜色 - 深色背景 */
+        --background: 8 12 16;
+        --foreground: 248 250 252;
 
-    /* 品牌主色 - 蓝色 */
-    --primary: 37 99 235;
-    --primary-foreground: 248 250 252;
+        /* 品牌主色 - 蓝色 */
+        --primary: 37 99 235;
+        --primary-foreground: 248 250 252;
 
-    /* 次要颜色 */
-    --secondary: 30 41 59;
-    --secondary-foreground: 248 250 252;
+        /* 次要颜色 */
+        --secondary: 30 41 59;
+        --secondary-foreground: 248 250 252;
 
-    /* 卡片和面板 */
-    --card: 15 23 42;
-    --card-foreground: 248 250 252;
+        /* 卡片和面板 */
+        --card: 15 23 42;
+        --card-foreground: 248 250 252;
 
-    /* 输入框 */
-    --input: 30 41 59;
-    --ring: 37 99 235;
+        /* 输入框 */
+        --input: 30 41 59;
+        --ring: 37 99 235;
 
-    /* 边框 */
-    --border: 51 65 85;
+        /* 边框 */
+        --border: 51 65 85;
 
-    /* 语义颜色 */
-    --success: 34 197 94;
-    --success-foreground: 255 255 255;
-    --warning: 249 115 22;
-    --warning-foreground: 255 255 255;
-    --destructive: 239 68 68;
-    --destructive-foreground: 255 255 255;
-    --info: 59 130 246;
-    --info-foreground: 255 255 255;
+        /* 语义颜色 */
+        --success: 34 197 94;
+        --success-foreground: 255 255 255;
+        --warning: 249 115 22;
+        --warning-foreground: 255 255 255;
+        --destructive: 239 68 68;
+        --destructive-foreground: 255 255 255;
+        --info: 59 130 246;
+        --info-foreground: 255 255 255;
 
-    /* 玻璃拟态效果 - 适配深色 */
-    --glass-bg: rgba(255, 255, 255, 0.1);
-    --glass-border: rgba(255, 255, 255, 0.2);
-    --glass-hover: rgba(255, 255, 255, 0.2);
+        /* 玻璃拟态效果 - 适配深色 */
+        --glass-bg: rgba(255, 255, 255, 0.1);
+        --glass-border: rgba(255, 255, 255, 0.2);
+        --glass-hover: rgba(255, 255, 255, 0.2);
 
-    /* 渐变背景 - 深色 */
-    --gradient-bg: linear-gradient(135deg, rgb(8, 12, 16) 0%, rgb(15, 23, 42) 100%);
-  }
+        /* 渐变背景 - 深色 */
+        --gradient-bg: linear-gradient(
+            135deg,
+            rgb(8, 12, 16) 0%,
+            rgb(15, 23, 42) 100%
+        );
+    }
 }
 
 /* Tailwind 配置 */
 @theme inline {
-  --color-background: rgb(var(--background));
-  --color-foreground: rgb(var(--foreground));
-  --color-primary: rgb(var(--primary));
-  --color-primary-foreground: rgb(var(--primary-foreground));
-  --color-secondary: rgb(var(--secondary));
-  --color-secondary-foreground: rgb(var(--secondary-foreground));
-  --color-card: rgb(var(--card));
-  --color-card-foreground: rgb(var(--card-foreground));
-  --color-muted: rgb(var(--muted));
-  --color-muted-foreground: rgb(var(--muted-foreground));
-  --color-accent: rgb(var(--accent));
-  --color-accent-foreground: rgb(var(--accent-foreground));
-  --color-destructive: rgb(var(--destructive));
-  --color-destructive-foreground: rgb(var(--destructive-foreground));
-  --color-border: rgb(var(--border));
-  --color-input: rgb(var(--input));
-  --color-ring: rgb(var(--ring));
+    --color-background: rgb(var(--background));
+    --color-foreground: rgb(var(--foreground));
+    --color-primary: rgb(var(--primary));
+    --color-primary-foreground: rgb(var(--primary-foreground));
+    --color-secondary: rgb(var(--secondary));
+    --color-secondary-foreground: rgb(var(--secondary-foreground));
+    --color-card: rgb(var(--card));
+    --color-card-foreground: rgb(var(--card-foreground));
+    --color-muted: rgb(var(--muted));
+    --color-muted-foreground: rgb(var(--muted-foreground));
+    --color-accent: rgb(var(--accent));
+    --color-accent-foreground: rgb(var(--accent-foreground));
+    --color-destructive: rgb(var(--destructive));
+    --color-destructive-foreground: rgb(var(--destructive-foreground));
+    --color-border: rgb(var(--border));
+    --color-input: rgb(var(--input));
+    --color-ring: rgb(var(--ring));
 
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono);
+    --font-sans: var(--font-sans);
+    --font-mono: var(--font-mono);
 
-  --border-radius: var(--radius);
+    --border-radius: var(--radius);
 }
 
 /* 基础样式重置 */
 @layer base {
-  * {
-    @apply border-border;
-  }
+    * {
+        @apply border-border;
+    }
 
-  body {
-    @apply bg-background text-foreground;
-    font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
-    background: var(--gradient-bg);
-    min-height: 100vh;
-  }
+    body {
+        @apply bg-background text-foreground;
+        font-family:
+            var(--font-sans),
+            system-ui,
+            -apple-system,
+            sans-serif;
+        background: var(--gradient-bg);
+        min-height: 100vh;
+    }
 
-  /* 代码字体 */
-  code, pre, .font-mono {
-    font-family: var(--font-mono), 'SF Mono', 'Monaco', 'Inconsolata', monospace;
-  }
+    /* 代码字体 */
+    code,
+    pre,
+    .font-mono {
+        font-family:
+            var(--font-mono), "SF Mono", "Monaco", "Inconsolata", monospace;
+    }
 }
 
 /* 玻璃拟态效果工具类 */
 @layer utilities {
-  /* 基础玻璃效果 */
-  .glass {
-    @apply backdrop-blur-md;
-    background: var(--glass-bg);
-    border: 1px solid var(--glass-border);
-    box-shadow: var(--shadow-lg);
-  }
-
-  /* 玻璃卡片 */
-  .glass-card {
-    @apply backdrop-blur-md rounded-xl;
-    background: var(--glass-bg);
-    border: 1px solid var(--glass-border);
-    box-shadow: var(--shadow-lg);
-    transition: all 0.2s ease-in-out;
-  }
-
-  .glass-card:hover {
-    background: var(--glass-hover);
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-xl);
-  }
-
-  /* 玻璃按钮 */
-  .glass-button {
-    @apply backdrop-blur-md rounded-lg border font-medium transition-all duration-200;
-    background: var(--glass-bg);
-    border-color: var(--glass-border);
-    color: var(--foreground);
-  }
-
-  .glass-button:hover {
-    background: var(--glass-hover);
-    transform: translateY(-1px);
-    box-shadow: var(--shadow-md);
-  }
-
-  .glass-button:active {
-    transform: translateY(0);
-  }
-
-  /* 发光效果 */
-  .glow-blue {
-    box-shadow: 0 0 20px rgba(37, 99, 235, 0.3);
-  }
-
-  .glow-blue:hover {
-    box-shadow: 0 0 30px rgba(37, 99, 235, 0.5);
-  }
-
-  /* 脉冲动画 */
-  .pulse-blue {
-    animation: pulse-blue 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  }
-
-  @keyframes pulse-blue {
-    0%, 100% {
-      opacity: 1;
-      box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.7);
+    /* 隐藏滚动条 */
+    .scrollbar-hide {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
     }
-    50% {
-      opacity: 0.8;
-      box-shadow: 0 0 0 10px rgba(37, 99, 235, 0);
+    .scrollbar-hide::-webkit-scrollbar {
+        display: none;
     }
-  }
 
-  /* 渐变文字 */
-  .gradient-text {
-    @apply bg-gradient-to-r from-blue-400 to-blue-600 bg-clip-text text-transparent;
-  }
+    /* 基础玻璃效果 */
+    .glass {
+        @apply backdrop-blur-md;
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        box-shadow: var(--shadow-lg);
+    }
 
-  /* 状态颜色 */
-  .status-success {
-    @apply text-green-400;
-  }
+    /* 玻璃卡片 */
+    .glass-card {
+        @apply backdrop-blur-md rounded-xl;
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        box-shadow: var(--shadow-lg);
+        transition: all 0.2s ease-in-out;
+    }
 
-  .status-warning {
-    @apply text-orange-400;
-  }
+    .glass-card:hover {
+        background: var(--glass-hover);
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-xl);
+    }
 
-  .status-error {
-    @apply text-red-400;
-  }
+    /* 玻璃按钮 */
+    .glass-button {
+        @apply backdrop-blur-md rounded-lg border font-medium transition-all duration-200;
+        background: var(--glass-bg);
+        border-color: var(--glass-border);
+        color: var(--foreground);
+    }
 
-  .status-info {
-    @apply text-blue-400;
-  }
+    .glass-button:hover {
+        background: var(--glass-hover);
+        transform: translateY(-1px);
+        box-shadow: var(--shadow-md);
+    }
 
-  /* 滚动条样式 */
-  .scrollbar-thin {
-    scrollbar-width: thin;
-    scrollbar-color: rgb(var(--border)) transparent;
-  }
+    .glass-button:active {
+        transform: translateY(0);
+    }
 
-  .scrollbar-thin::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
+    /* 发光效果 */
+    .glow-blue {
+        box-shadow: 0 0 20px rgba(37, 99, 235, 0.3);
+    }
 
-  .scrollbar-thin::-webkit-scrollbar-track {
-    background: transparent;
-  }
+    .glow-blue:hover {
+        box-shadow: 0 0 30px rgba(37, 99, 235, 0.5);
+    }
 
-  .scrollbar-thin::-webkit-scrollbar-thumb {
-    background-color: rgb(var(--border));
-    border-radius: 3px;
-  }
+    /* 脉冲动画 */
+    .pulse-blue {
+        animation: pulse-blue 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
 
-  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-    background-color: rgb(var(--muted-foreground));
-  }
+    @keyframes pulse-blue {
+        0%,
+        100% {
+            opacity: 1;
+            box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.7);
+        }
+        50% {
+            opacity: 0.8;
+            box-shadow: 0 0 0 10px rgba(37, 99, 235, 0);
+        }
+    }
+
+    /* 渐变文字 */
+    .gradient-text {
+        @apply bg-gradient-to-r from-blue-400 to-blue-600 bg-clip-text text-transparent;
+    }
+
+    /* 状态颜色 */
+    .status-success {
+        @apply text-green-400;
+    }
+
+    .status-warning {
+        @apply text-orange-400;
+    }
+
+    .status-error {
+        @apply text-red-400;
+    }
+
+    .status-info {
+        @apply text-blue-400;
+    }
+
+    /* 滚动条样式 */
+    .scrollbar-thin {
+        scrollbar-width: thin;
+        scrollbar-color: rgb(var(--border)) transparent;
+    }
+
+    .scrollbar-thin::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+
+    .scrollbar-thin::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+        background-color: rgb(var(--border));
+        border-radius: 3px;
+    }
+
+    .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+        background-color: rgb(var(--muted-foreground));
+    }
 }
 
 /* 响应式设计 */
 @layer components {
-  /* 容器 */
-  .container {
-    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
-  }
+    /* 容器 */
+    .container {
+        @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+    }
 
-  /* 响应式网格 */
-  .grid-responsive {
-    @apply grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6;
-  }
+    /* 响应式网格 */
+    .grid-responsive {
+        @apply grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6;
+    }
 
-  .grid-responsive-2 {
-    @apply grid grid-cols-1 lg:grid-cols-2 gap-6;
-  }
+    .grid-responsive-2 {
+        @apply grid grid-cols-1 lg:grid-cols-2 gap-6;
+    }
 }
 
 /* 动画效果 */
 @layer components {
-  /* 页面转场动画 */
-  .page-transition {
-    animation: fadeIn 0.3s ease-in-out;
-  }
-
-  @keyframes fadeIn {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
+    /* 页面转场动画 */
+    .page-transition {
+        animation: fadeIn 0.3s ease-in-out;
     }
-    to {
-      opacity: 1;
-      transform: translateY(0);
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
     }
-  }
 
-  /* 卡片悬停动画 */
-  .card-hover {
-    @apply transition-all duration-200 hover:-translate-y-1 hover:shadow-xl;
-  }
+    /* 卡片悬停动画 */
+    .card-hover {
+        @apply transition-all duration-200 hover:-translate-y-1 hover:shadow-xl;
+    }
 
-  /* 按钮点击反馈 */
-  .button-press {
-    @apply active:scale-95 transition-transform duration-100;
-  }
+    /* 按钮点击反馈 */
+    .button-press {
+        @apply active:scale-95 transition-transform duration-100;
+    }
 }
 
 /* 打印样式 */
 @media print {
-  .glass,
-  .glass-card,
-  .glass-button {
-    @apply bg-white text-black border-black;
-    backdrop-filter: none;
-  }
+    .glass,
+    .glass-card,
+    .glass-button {
+        @apply bg-white text-black border-black;
+        backdrop-filter: none;
+    }
 }
