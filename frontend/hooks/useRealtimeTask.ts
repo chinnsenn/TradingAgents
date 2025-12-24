@@ -3,7 +3,7 @@
  * 通过 WebSocket 实时监听任务状态更新
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { useWebSocket } from "./useWebSocket";
 import type {
   WebSocketMessage,
@@ -18,6 +18,11 @@ import type {
   AnalysisProgress,
   AnalysisLog,
   TaskProgress,
+  DebatePanelData,
+  ReportsPanelData,
+  MessagesPanelData,
+  AgentProgressGrid,
+  AgentStatusMap,
 } from "@/types/analysis";
 import {
   getTaskStatus,
@@ -43,6 +48,12 @@ export interface UseRealtimeTaskReturn {
   isConnected: boolean;
   error: string | null;
   refetch: () => void;
+  // 新增：任务完成后加载的详情数据
+  debateData: DebatePanelData | null;
+  reportsData: ReportsPanelData | null;
+  messagesData: MessagesPanelData | null;
+  agentProgress: AgentProgressGrid | null;
+  isDetailsLoading: boolean;
 }
 
 const WEBSOCKET_URL =
@@ -162,6 +173,38 @@ function buildAnalysisProgress(
   };
 }
 
+/**
+ * 解析辩论历史文本为数组
+ */
+function parseHistoryToItems(
+  history: string,
+): Array<{ speaker: string; content: string }> {
+  if (!history) return [];
+  const items: Array<{ speaker: string; content: string }> = [];
+  // 简单分割：Speaker: Content 格式
+  const lines = history.split("\n").filter((line) => line.trim());
+  for (const line of lines) {
+    const colonIndex = line.indexOf(":");
+    if (colonIndex > 0) {
+      items.push({
+        speaker: line.slice(0, colonIndex).trim(),
+        content: line.slice(colonIndex + 1).trim(),
+      });
+    } else {
+      items.push({ speaker: "Unknown", content: line.trim() });
+    }
+  }
+  return items;
+}
+
+// ==================== 常量定义 ====================
+
+const LOG_UPDATE_THROTTLE_MS = 100; // 日志更新节流 100ms
+const MAX_LOGS = 1000; // 最多保留 1000 条日志
+const LOG_BUFFER_SIZE = 100; // 日志缓冲区大小
+const TASK_UPDATE_THROTTLE_MS = 500; // 任务状态更新节流 500ms
+const FALLBACK_POLL_INTERVAL = 30000; // WebSocket 断开时降级轮询 30 秒
+
 // ==================== 主 Hook ====================
 
 export function useRealtimeTask(
@@ -176,8 +219,65 @@ export function useRealtimeTask(
     onLogUpdate,
   } = options;
 
+  // 使用 useRef 存储回调，稳定依赖
+  const onTaskUpdateRef = useRef(onTaskUpdate);
+  const onTaskCompleteRef = useRef(onTaskComplete);
+  const onTaskErrorRef = useRef(onTaskError);
+  const onLogUpdateRef = useRef(onLogUpdate);
+
+  // 同步更新 ref
+  useEffect(() => {
+    onTaskUpdateRef.current = onTaskUpdate;
+  }, [onTaskUpdate]);
+  useEffect(() => {
+    onTaskCompleteRef.current = onTaskComplete;
+  }, [onTaskComplete]);
+  useEffect(() => {
+    onTaskErrorRef.current = onTaskError;
+  }, [onTaskError]);
+  useEffect(() => {
+    onLogUpdateRef.current = onLogUpdate;
+  }, [onLogUpdate]);
+
   const [logs, setLogs] = useState<AnalysisLog[]>([]);
   const [error, setError] = useState<string | null>(null);
+
+  // 新增：详情数据状态
+  const [debateData, setDebateData] = useState<DebatePanelData | null>(null);
+  const [reportsData, setReportsData] = useState<ReportsPanelData | null>(null);
+  const [messagesData, setMessagesData] = useState<MessagesPanelData | null>(
+    null,
+  );
+  const [agentProgress, setAgentProgress] = useState<AgentProgressGrid | null>(
+    null,
+  );
+  // 使用 ref 追踪详情加载状态，避免 useEffect 依赖问题
+  const detailsLoadedRef = useRef(false);
+  const [isDetailsLoading, setIsDetailsLoading] = useState(false);
+
+  // 节流和去重 Refs
+  const lastLogUpdateRef = useRef<number>(0);
+  const pendingRefetchRef = useRef<boolean>(false);
+  const logBufferRef = useRef<AnalysisLog[]>([]);
+
+  // 任务状态节流 Refs
+  const pendingTaskUpdateRef = useRef<Partial<AnalysisTask> | null>(null);
+  const taskUpdateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const isWebSocketConnectedRef = useRef(false);
+  const lastResultLoadedRef = useRef<{ status: string; taskId: string } | null>(
+    null,
+  );
+
+  // 重置状态当 taskId 变化时
+  useEffect(() => {
+    detailsLoadedRef.current = false;
+    setDebateData(null);
+    setReportsData(null);
+    setMessagesData(null);
+    setAgentProgress(null);
+    setLogs([]);
+    logBufferRef.current = [];
+  }, [taskId]);
 
   // 获取初始任务数据
   const { data: taskResponse, refetch: refetchTask } = useQuery({
@@ -199,22 +299,47 @@ export function useRealtimeTask(
 
   const task = localTask;
 
-  // 设置定时刷新
+  // 任务状态节流更新函数
+  const queueTaskUpdate = useCallback((update: Partial<AnalysisTask>) => {
+    pendingTaskUpdateRef.current = {
+      ...pendingTaskUpdateRef.current,
+      ...update,
+    };
+
+    if (taskUpdateTimeoutRef.current) {
+      clearTimeout(taskUpdateTimeoutRef.current);
+    }
+
+    taskUpdateTimeoutRef.current = setTimeout(() => {
+      setLocalTask((prev) => {
+        if (!prev) return prev;
+        const merged = { ...prev, ...pendingTaskUpdateRef.current };
+        pendingTaskUpdateRef.current = null;
+        return merged;
+      });
+    }, TASK_UPDATE_THROTTLE_MS);
+  }, []);
+
+  // 设置定时刷新（WebSocket 断开时的降级策略）
   useEffect(() => {
     if (!task || !enabled) return;
 
-    let interval: NodeJS.Timeout | null = null;
+    let fallbackInterval: NodeJS.Timeout | null = null;
 
-    // 如果任务还在运行，每5秒刷新一次
+    // 仅在 WebSocket 未连接且任务运行时，使用降级轮询
     if (task.status === "running" || task.status === "pending") {
-      interval = setInterval(() => {
-        refetchTask();
-      }, 5000);
+      // 如果 WebSocket 未连接，每 30 秒降级轮询一次
+      fallbackInterval = setInterval(() => {
+        if (!isWebSocketConnectedRef.current) {
+          console.log("🔄 WebSocket 断开，使用降级轮询获取任务状态");
+          refetchTask();
+        }
+      }, FALLBACK_POLL_INTERVAL);
     }
 
     return () => {
-      if (interval) {
-        clearInterval(interval);
+      if (fallbackInterval) {
+        clearInterval(fallbackInterval);
       }
     };
   }, [task, enabled, refetchTask]);
@@ -248,17 +373,23 @@ export function useRealtimeTask(
     }
   }, [taskId, enabled]);
 
-  const { isConnected, subscribe, connect } = useWebSocket({
+  const { isConnected, subscribe, connect, disconnect } = useWebSocket({
     url: wsToken
       ? `${WEBSOCKET_URL}/${taskId}?token=${wsToken}`
       : `${WEBSOCKET_URL}/${taskId}`,
     autoConnect: false, // 手动控制连接
     onConnect: () => {
       console.log("🔌 已连接到任务 WebSocket:", taskId);
+      isWebSocketConnectedRef.current = true;
       setError(null);
+    },
+    onDisconnect: () => {
+      console.log("❌ WebSocket 连接断开:", taskId);
+      isWebSocketConnectedRef.current = false;
     },
     onError: (err) => {
       console.error("WebSocket 连接错误:", err);
+      isWebSocketConnectedRef.current = false;
       setError("连接错误，请检查网络");
     },
   });
@@ -274,50 +405,57 @@ export function useRealtimeTask(
   useEffect(() => {
     if (!taskId) return;
 
-    // 任务更新
+    // 使用 ref 存储当前任务配置，避免闭包问题
+    const taskRef = { current: task };
+    const taskConfigRef = { current: task?.config };
+
+    // 任务更新（节流写入）
     const unsubscribeUpdate = subscribe(
       "task_update",
       (message: WebSocketMessage) => {
         console.log("📡 收到任务更新:", message);
         if (isTaskUpdatePayload(message.payload)) {
-          const updatedTask: AnalysisTask = {
+          // 使用节流队列更新，避免高频重渲染
+          queueTaskUpdate({
+            id: message.payload.task_id,
+            status: message.payload.status as AnalysisTask["status"],
+            progress: message.payload.progress ?? 0,
+            currentAgent: message.payload.current_agent,
+          });
+          // 使用 ref 调用回调
+          onTaskUpdateRef.current?.({
             id: message.payload.task_id,
             status: message.payload.status as AnalysisTask["status"],
             progress: message.payload.progress ?? 0,
             currentAgent: message.payload.current_agent,
             // 保留现有任务的配置信息
-            ticker: task?.ticker || "",
-            date: task?.date || "",
-            createdAt: task?.createdAt || new Date().toISOString(),
-            config: task?.config || {
+            ticker: taskConfigRef.current?.ticker || "",
+            date: taskConfigRef.current?.date || "",
+            createdAt: taskRef.current?.createdAt || new Date().toISOString(),
+            config: taskConfigRef.current || {
               ticker: "",
               date: "",
               analysts: [],
               research_depth: 3,
               researchDepth: 3,
             },
-          };
-          setLocalTask(updatedTask);
-          onTaskUpdate?.(updatedTask);
+          });
         }
       },
     );
 
-    // 进度更新
+    // 进度更新（节流写入）
     const unsubscribeProgress = subscribe(
       "task_progress",
       (message: WebSocketMessage) => {
         console.log("📊 收到进度更新:", message);
         const payload = message.payload;
         if (isProgressPayload(payload)) {
-          setLocalTask((prev) => {
-            if (!prev) return prev;
-            return {
-              ...prev,
-              progress: payload.progress,
-              stage: payload.stage,
-              currentAgent: payload.current_step,
-            };
+          // 使用节流队列更新
+          queueTaskUpdate({
+            progress: payload.progress,
+            stage: payload.stage,
+            currentAgent: payload.current_step,
           });
         }
       },
@@ -329,7 +467,7 @@ export function useRealtimeTask(
       async (message: WebSocketMessage) => {
         console.log("✅ 任务完成:", message);
         if (isCompletePayload(message.payload)) {
-          // 获取完整任务结果
+          // 立即更新状态（任务完成是重要节点，不节流）
           try {
             const result = await getTaskResult(taskId);
             console.log("📄 获取到完整任务结果:", result);
@@ -354,7 +492,7 @@ export function useRealtimeTask(
           }
         }
         // 回调使用本地状态中的任务数据
-        onTaskComplete?.(localTask as AnalysisTask);
+        onTaskCompleteRef.current?.(localTask as AnalysisTask);
       },
     );
 
@@ -367,16 +505,22 @@ export function useRealtimeTask(
           const errorMsg = message.payload.message || "任务执行出错";
           setError(errorMsg);
           refetchTask();
-          onTaskError?.(localTask as AnalysisTask, errorMsg);
+          onTaskErrorRef.current?.(localTask as AnalysisTask, errorMsg);
         }
       },
     );
 
-    // 日志更新
+    // 日志更新（带节流和缓冲区）
     const unsubscribeLog = subscribe(
       "log_update",
       (message: WebSocketMessage) => {
-        console.log("📝 收到日志更新:", message);
+        // 节流：跳过频繁的日志更新
+        const now = Date.now();
+        if (now - lastLogUpdateRef.current < LOG_UPDATE_THROTTLE_MS) {
+          return;
+        }
+        lastLogUpdateRef.current = now;
+
         if (isLogPayload(message.payload)) {
           const newLog: AnalysisLog = {
             timestamp: message.payload.timestamp,
@@ -385,11 +529,23 @@ export function useRealtimeTask(
             content: message.payload.content,
             tool_call: message.payload.tool_call?.name,
           };
-          setLogs((prev) => {
-            const newLogs = [...prev, newLog];
-            onLogUpdate?.(newLogs);
-            return newLogs;
-          });
+
+          // 先添加到缓冲区
+          logBufferRef.current.push(newLog);
+
+          // 当缓冲区满或日志较少时批量更新状态
+          if (logBufferRef.current.length >= 10) {
+            setLogs((prev) => {
+              // 限制日志数组大小
+              const mergedLogs = [...prev, ...logBufferRef.current];
+              logBufferRef.current = [];
+
+              if (mergedLogs.length > MAX_LOGS) {
+                return mergedLogs.slice(-MAX_LOGS);
+              }
+              return mergedLogs;
+            });
+          }
         }
       },
     );
@@ -405,16 +561,58 @@ export function useRealtimeTask(
     taskId,
     subscribe,
     refetchTask,
-    onTaskUpdate,
-    onTaskComplete,
-    onTaskError,
-    onLogUpdate,
-    task,
+    // 移除 task 和 localTask 依赖，避免每次状态更新都重新订阅
+    // onTaskUpdate, onTaskComplete, onTaskError, onLogUpdate 回调通过 useRef 稳定
   ]);
 
-  // 当任务完成或失败时，获取最终结果
+  // 定时刷新缓冲区中的日志
+  useEffect(() => {
+    const flushInterval = setInterval(() => {
+      if (logBufferRef.current.length > 0) {
+        setLogs((prev) => {
+          const mergedLogs = [...prev, ...logBufferRef.current];
+          logBufferRef.current = [];
+
+          if (mergedLogs.length > MAX_LOGS) {
+            return mergedLogs.slice(-MAX_LOGS);
+          }
+          return mergedLogs;
+        });
+      }
+    }, 1000); // 每秒刷新一次缓冲区
+
+    return () => clearInterval(flushInterval);
+  }, []);
+
+  // 任务完成后断开 WebSocket 连接
   useEffect(() => {
     if (task && (task.status === "success" || task.status === "failed")) {
+      // 延迟断开，让最后的更新完成
+      const disconnectTimeout = setTimeout(() => {
+        disconnect();
+      }, 1000);
+
+      return () => clearTimeout(disconnectTimeout);
+    }
+  }, [task?.status, disconnect]);
+
+  // 当任务完成或失败时，获取最终结果（使用 ref 避免重复加载）
+  useEffect(() => {
+    const currentStatus = task?.status;
+    const shouldLoad =
+      currentStatus === "success" || currentStatus === "failed";
+
+    // 避免重复加载相同状态
+    if (
+      shouldLoad &&
+      lastResultLoadedRef.current?.taskId === taskId &&
+      lastResultLoadedRef.current?.status === currentStatus
+    ) {
+      return;
+    }
+
+    if (shouldLoad && task) {
+      lastResultLoadedRef.current = { status: currentStatus, taskId };
       getTaskResult(taskId)
         .then((result) => {
           if (result) {
@@ -435,7 +633,114 @@ export function useRealtimeTask(
           console.error("获取任务结果失败:", err);
         });
     }
-  }, [task, taskId, onLogUpdate]);
+  }, [taskId]); // 只依赖 taskId，避免 task 对象变化触发
+
+  // ==================== 任务完成后加载详情数据 ====================
+  useEffect(() => {
+    // 使用 ref 追踪加载状态，避免重复加载
+    if (!task || task.status !== "success" || detailsLoadedRef.current) {
+      return;
+    }
+
+    const loadDetails = async () => {
+      detailsLoadedRef.current = true;
+      setIsDetailsLoading(true);
+      try {
+        const result = await getTaskResult(taskId);
+        console.log("📄 加载详情数据:", result);
+
+        // 构建辩论数据
+        if (result.investment_debate_state || result.risk_debate_state) {
+          const debate: DebatePanelData = {};
+          if (result.investment_debate_state) {
+            debate.investment = {
+              bull: parseHistoryToItems(
+                result.investment_debate_state.bull_history,
+              ),
+              bear: parseHistoryToItems(
+                result.investment_debate_state.bear_history,
+              ),
+              judge: result.investment_debate_state.judge_decision,
+              count: result.investment_debate_state.count,
+            };
+          }
+          if (result.risk_debate_state) {
+            debate.risk = {
+              risky: parseHistoryToItems(
+                result.risk_debate_state.risky_history,
+              ),
+              safe: parseHistoryToItems(result.risk_debate_state.safe_history),
+              neutral: parseHistoryToItems(
+                result.risk_debate_state.neutral_history,
+              ),
+              judge: result.risk_debate_state.judge_decision,
+              count: result.risk_debate_state.count,
+            };
+          }
+          setDebateData(debate);
+        }
+
+        // 构建报告数据
+        const reports: ReportsPanelData["reports"] = [];
+        if (result.market_report) {
+          reports.push({
+            type: "market",
+            title: "市场分析报告",
+            content: result.market_report,
+          });
+        }
+        if (result.sentiment_report) {
+          reports.push({
+            type: "sentiment",
+            title: "情绪分析报告",
+            content: result.sentiment_report,
+          });
+        }
+        if (result.news_report) {
+          reports.push({
+            type: "news",
+            title: "新闻分析报告",
+            content: result.news_report,
+          });
+        }
+        if (result.fundamentals_report) {
+          reports.push({
+            type: "fundamentals",
+            title: "基本面分析报告",
+            content: result.fundamentals_report,
+          });
+        }
+        if (result.investment_plan) {
+          reports.push({
+            type: "investment",
+            title: "投资计划",
+            content: result.investment_plan,
+          });
+        }
+        if (result.trader_investment_plan) {
+          reports.push({
+            type: "trader",
+            title: "交易员投资计划",
+            content: result.trader_investment_plan,
+          });
+        }
+        if (reports.length > 0) {
+          setReportsData({ reports });
+        }
+
+        // 构建消息数据
+        if (result.messages && result.messages.length > 0) {
+          setMessagesData({ messages: result.messages });
+        }
+      } catch (err) {
+        console.error("加载详情数据失败:", err);
+      } finally {
+        setIsDetailsLoading(false);
+      }
+    };
+
+    loadDetails();
+  }, [task?.status, taskId]);
 
   return {
     task,
@@ -443,7 +748,24 @@ export function useRealtimeTask(
     logs,
     isConnected,
     error,
-    refetch: refetchTask,
+    refetch: async () => {
+      // 请求去重：跳过进行中的请求
+      if (pendingRefetchRef.current) {
+        return;
+      }
+      pendingRefetchRef.current = true;
+      try {
+        await refetchTask();
+      } finally {
+        pendingRefetchRef.current = false;
+      }
+    },
+    // 新增返回值
+    debateData,
+    reportsData,
+    messagesData,
+    agentProgress,
+    isDetailsLoading,
   };
 }
 

@@ -310,3 +310,94 @@ export interface CostEstimate {
   estimatedCost: number;
   currency: string;
 }
+
+// ==================== 新增：Agent 进度类型 ====================
+
+/**
+ * 单个 Agent 进度项
+ */
+export interface AgentProgressItem {
+  name: AgentName;
+  status: AgentStatus;
+  progress: number;
+  icon?: string;
+}
+
+/**
+ * Agent 进度网格数据
+ */
+export interface AgentProgressGrid {
+  agents: AgentProgressItem[];
+  totalCompleted: number;
+  totalCount: number;
+}
+
+// ==================== 新增：辩论历史类型 ====================
+
+/**
+ * 辩论历史项
+ */
+export interface DebateHistoryItem {
+  speaker: string;
+  content: string;
+  timestamp?: string;
+}
+
+/**
+ * 辩论面板数据
+ */
+export interface DebatePanelData {
+  investment?: {
+    bull: DebateHistoryItem[];
+    bear: DebateHistoryItem[];
+    judge: string;
+    count: number;
+  };
+  risk?: {
+    risky: DebateHistoryItem[];
+    safe: DebateHistoryItem[];
+    neutral: DebateHistoryItem[];
+    judge: string;
+    count: number;
+  };
+}
+
+// ==================== 新增：报告类型 ====================
+
+/**
+ * 单个报告项
+ */
+export interface ReportItem {
+  type: string;
+  title: string;
+  content: string;
+}
+
+/**
+ * 报告面板数据
+ */
+export interface ReportsPanelData {
+  reports: ReportItem[];
+}
+
+// ==================== 新增：消息历史类型 ====================
+
+/**
+ * 消息面板数据
+ */
+export interface MessagesPanelData {
+  messages: ChatMessage[];
+}
+
+// ==================== 新增：任务统计类型 ====================
+
+/**
+ * 任务统计信息
+ */
+export interface TaskStats {
+  startedAt?: string;
+  completedAt?: string;
+  duration?: string;
+  estimatedCost?: number;
+  config?: AnalysisConfig;
+}
