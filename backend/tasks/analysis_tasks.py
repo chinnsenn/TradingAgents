@@ -24,6 +24,52 @@ class NonRetryableError(Exception):
     pass
 
 
+def get_current_stage(final_state: dict) -> str:
+    """
+    根据 final_state 中的 chunk key 判断当前分析阶段
+
+    阶段映射（参考 technical_architecture.md）：
+    - analyst_team: 分析师团队 (market_report, sentiment_report, news_report, fundamentals_report)
+    - research_team: 研究团队 (investment_debate_state)
+    - trading_team: 交易团队 (trader_investment_plan)
+    - risk_management: 风控管理 (risk_debate_state, 无 judge_decision)
+    - portfolio_management: 组合管理 (risk_debate_state, 有 judge_decision)
+    """
+    if not final_state:
+        return "analyst_team"
+
+    # 检查分析师团队阶段
+    analyst_reports = ["market_report", "sentiment_report", "news_report", "fundamentals_report"]
+    has_any_analyst_report = any(report in final_state for report in analyst_reports)
+    all_analyst_reports_complete = all(report in final_state for report in analyst_reports)
+
+    if has_any_analyst_report:
+        # 如果所有报告都完成，进入研究团队阶段
+        if all_analyst_reports_complete:
+            return "research_team"
+        return "analyst_team"
+
+    # 检查研究团队阶段
+    if "investment_debate_state" in final_state:
+        debate_state = final_state["investment_debate_state"]
+        if debate_state.get("judge_decision"):
+            return "trading_team"
+        return "research_team"
+
+    # 检查交易团队阶段
+    if "trader_investment_plan" in final_state:
+        return "risk_management"
+
+    # 检查风控/组合管理阶段
+    if "risk_debate_state" in final_state:
+        risk_state = final_state["risk_debate_state"]
+        if risk_state.get("judge_decision"):
+            return "portfolio_management"
+        return "risk_management"
+
+    return "analyst_team"
+
+
 @celery_app.task(
     bind=True,
     autoretry_for=(
@@ -91,19 +137,6 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
             meta={"current": 10, "total": 100, "status": "初始化分析任务"}
         )
 
-        # 通过 HTTP 调用 TradingAgents 服务
-        websocket_publisher.publish_task_progress(
-            task_id=task_id,
-            progress=20,
-            stage="连接服务",
-            status="连接 TradingAgents 服务"
-        )
-
-        current_task.update_state(
-            state="PROGRESS",
-            meta={"current": 20, "total": 100, "status": "连接 TradingAgents 服务"}
-        )
-
         # 获取当前日期
         analysis_date = datetime.now().strftime('%Y-%m-%d')
 
@@ -115,14 +148,14 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
         websocket_publisher.publish_task_progress(
             task_id=task_id,
             progress=30,
-            stage="发送请求",
-            status="发送分析请求到 TradingAgents"
+            stage="analyst_team",
+            status="正在调用 TradingAgents 服务"
         )
 
         # 更新任务进度
         current_task.update_state(
             state="PROGRESS",
-            meta={"current": 30, "total": 100, "status": "发送分析请求到 TradingAgents"}
+            meta={"current": 30, "total": 100, "status": "正在调用 TradingAgents 服务"}
         )
 
         # 发送 HTTP 请求
@@ -166,13 +199,21 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
         if not final_state or not processed_signal:
             raise RetryableError("TradingAgents 返回的数据格式错误")
 
+        # 根据 final_state 确定当前分析阶段并更新数据库
+        current_stage = get_current_stage(final_state)
+
         # 发布 WebSocket 进度更新
         websocket_publisher.publish_task_progress(
             task_id=task_id,
             progress=80,
-            stage="处理结果",
+            stage=current_stage,
             status="处理分析结果"
         )
+
+        # 同步更新数据库 current_step
+        if task:
+            task.current_step = current_stage
+            db.commit()
 
         # 更新任务进度
         current_task.update_state(
@@ -198,14 +239,14 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
         websocket_publisher.publish_task_progress(
             task_id=task_id,
             progress=90,
-            stage="保存结果",
-            status="保存结果"
+            stage=current_stage,
+            status="保存分析结果"
         )
 
         # 更新任务进度
         current_task.update_state(
             state="PROGRESS",
-            meta={"current": 90, "total": 100, "status": "保存结果"}
+            meta={"current": 90, "total": 100, "status": "保存分析结果"}
         )
 
         # 使用AnalysisService保存分析结果，这样会自动解析detailed_analysis字段
