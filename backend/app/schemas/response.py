@@ -84,3 +84,74 @@ class PaginatedResponse(BaseModel, Generic[T]):
     """分页响应"""
     items: List[T]
     pagination: Dict[str, Union[int, str]]
+
+
+# ==================== 规范化表 Schema ====================
+
+class ReportItem(BaseModel):
+    """单条报告项"""
+    report_type: str  # MARKET, SENTIMENT, NEWS, FUNDAMENTALS, INVESTMENT, TRADER
+    title: Optional[str] = None
+    content: str
+    metadata: Optional[Dict[str, Any]] = None
+
+
+class DebateStateItem(BaseModel):
+    """辩论状态项"""
+    debate_type: str  # INVESTMENT, RISK
+    bull_history: Optional[str] = None
+    bear_history: Optional[str] = None
+    history: Optional[str] = None
+    current_response: Optional[str] = None
+    judge_decision: Optional[str] = None
+    count: Optional[int] = None
+    risky_history: Optional[str] = None
+    safe_history: Optional[str] = None
+    neutral_history: Optional[str] = None
+    latest_speaker: Optional[str] = None
+
+
+class MessageItem(BaseModel):
+    """消息项"""
+    message_index: int
+    role: str
+    content: str
+    timestamp: Optional[datetime] = None
+
+
+class AnalysisResultDetail(BaseModel):
+    """完整的分析结果详情（规范化格式）"""
+    # 来自 analysis_results
+    id: int
+    task_id: str
+    summary: Optional[str] = None
+    recommendation: Optional[str] = None
+    risk_level: Optional[str] = None
+    confidence_score: Optional[float] = None
+    company_of_interest: Optional[str] = None
+    trade_date: Optional[datetime] = None
+    created_at: datetime
+
+    # 来自 analysis_reports (规范化)
+    reports: List[ReportItem] = []
+
+    # 来自 analysis_debate_states_v2 (规范化)
+    debate_states: List[DebateStateItem] = []
+
+    # 来自 analysis_messages (规范化)
+    messages: List[MessageItem] = []
+
+    # 兼容字段：合并后的格式（前端过渡期使用）
+    market_report: Optional[str] = None
+    sentiment_report: Optional[str] = None
+    news_report: Optional[str] = None
+    fundamentals_report: Optional[str] = None
+    investment_plan: Optional[str] = None
+    trader_investment_plan: Optional[str] = None
+    investment_debate_state: Optional[DebateStateItem] = None
+    risk_debate_state: Optional[DebateStateItem] = None
+    final_trade_decision: Optional[str] = None
+    agents_results: Optional[Dict[str, Any]] = None  # 保留 JSON 兼容
+
+    class Config:
+        from_attributes = True

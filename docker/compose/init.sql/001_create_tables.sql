@@ -45,40 +45,26 @@ CREATE TABLE IF NOT EXISTS stock_indicators (
     date TIMESTAMP NOT NULL,
     indicator_name VARCHAR(50) NOT NULL,
     indicator_value DECIMAL(15,4),
-    indicator_data TEXT, -- JSON格式存储复杂指标数据
+    indicator_data TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- ========================================
--- 分析任务相关表
+-- 分析任务相关表 (规范化结构)
 -- ========================================
 
--- 分析任务表
+-- 枚举类型
 CREATE TYPE analysis_type AS ENUM ('basic', 'comprehensive', 'deep');
 CREATE TYPE analysis_status AS ENUM ('pending', 'processing', 'completed', 'failed', 'cancelled');
 
--- 新增枚举类型（Phase 1: 重构分析结果表）
-CREATE TYPE analysis_data_type AS ENUM (
-    'detailed_analysis',
-    'financial_metrics',
-    'technical_indicators',
-    'market_sentiment',
-    'news_analysis',
-    'market_report',
-    'sentiment_report',
-    'news_report',
-    'fundamentals_report',
-    'investment_plan',
-    'trader_investment_plan'
-);
-CREATE TYPE debate_type AS ENUM ('investment', 'risk');
-
+-- 分析任务表
 CREATE TABLE IF NOT EXISTS analysis_tasks (
     id SERIAL PRIMARY KEY,
     task_id VARCHAR(100) NOT NULL UNIQUE,
+    celery_task_id VARCHAR(100),
     symbol VARCHAR(20) NOT NULL,
-    analysis_type analysis_type NOT NULL,
-    status analysis_status DEFAULT 'pending',
+    analysis_type VARCHAR(20) NOT NULL,
+    status VARCHAR(20) DEFAULT 'pending',
     request_params JSONB,
     progress INTEGER DEFAULT 0,
     current_step VARCHAR(100),
@@ -89,7 +75,7 @@ CREATE TABLE IF NOT EXISTS analysis_tasks (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 分析结果表（规范化精简版）
+-- 分析结果表
 CREATE TABLE IF NOT EXISTS analysis_results (
     id SERIAL PRIMARY KEY,
     task_id VARCHAR(100) NOT NULL UNIQUE,
@@ -97,84 +83,72 @@ CREATE TABLE IF NOT EXISTS analysis_results (
     recommendation TEXT,
     risk_level VARCHAR(20),
     confidence_score DECIMAL(5,2),
-    -- 基础业务字段
     company_of_interest VARCHAR(100),
-    trade_date DATE,
+    trade_date TIMESTAMP,
     final_trade_decision TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- ========================================
--- 新增规范化表（Phase 1: 重构分析结果表）
--- ========================================
-
--- 详细数据表
-CREATE TABLE IF NOT EXISTS analysis_detailed_data (
+-- 分析报告表 (规范化)
+CREATE TABLE IF NOT EXISTS analysis_reports (
     id SERIAL PRIMARY KEY,
-    result_id INTEGER NOT NULL,
-    data_type analysis_data_type NOT NULL,
-    data_content JSONB,
-    data_text TEXT,
+    result_id INTEGER NOT NULL REFERENCES analysis_results(id) ON DELETE CASCADE,
+    report_type VARCHAR(50) NOT NULL,
+    title TEXT,
+    content TEXT NOT NULL,
+    report_metadata JSONB,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_result FOREIGN KEY (result_id)
-        REFERENCES analysis_results(id) ON DELETE CASCADE,
-    CONSTRAINT uq_result_data_type UNIQUE (result_id, data_type)
+    UNIQUE(result_id, report_type)
 );
 
--- 智能体结果表
-CREATE TABLE IF NOT EXISTS analysis_agent_results (
-    id SERIAL PRIMARY KEY,
-    result_id INTEGER NOT NULL UNIQUE,
-    agents_results JSONB NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_result_agent FOREIGN KEY (result_id)
-        REFERENCES analysis_results(id) ON DELETE CASCADE
-);
-
--- 辩论状态表
+-- 辩论状态表 (规范化)
 CREATE TABLE IF NOT EXISTS analysis_debate_states (
     id SERIAL PRIMARY KEY,
-    result_id INTEGER NOT NULL,
-    debate_type debate_type NOT NULL,
-    debate_state JSONB NOT NULL,
+    result_id INTEGER NOT NULL REFERENCES analysis_results(id) ON DELETE CASCADE,
+    debate_type VARCHAR(20) NOT NULL,
+    bull_history TEXT,
+    bear_history TEXT,
+    history TEXT,
+    current_response TEXT,
+    judge_decision TEXT,
+    count INTEGER,
+    risky_history TEXT,
+    safe_history TEXT,
+    neutral_history TEXT,
+    latest_speaker VARCHAR(50),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_result_debate FOREIGN KEY (result_id)
-        REFERENCES analysis_results(id) ON DELETE CASCADE,
-    CONSTRAINT uq_result_debate_type UNIQUE (result_id, debate_type)
+    UNIQUE(result_id, debate_type)
 );
 
--- 分析历史记录表（用于快速查询）
-CREATE TABLE IF NOT EXISTS analysis_history (
+-- 消息表 (规范化)
+CREATE TABLE IF NOT EXISTS analysis_messages (
     id SERIAL PRIMARY KEY,
-    symbol VARCHAR(20) NOT NULL,
-    analysis_type analysis_type NOT NULL,
-    status analysis_status NOT NULL,
-    summary TEXT,
-    recommendation TEXT,
-    risk_level VARCHAR(20),
-    duration_seconds INTEGER,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    result_id INTEGER NOT NULL REFERENCES analysis_results(id) ON DELETE CASCADE,
+    message_index INTEGER NOT NULL,
+    role VARCHAR(50) NOT NULL,
+    content TEXT NOT NULL,
+    timestamp TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(result_id, message_index)
 );
 
 -- ========================================
 -- 系统配置表
 -- ========================================
 
--- 系统配置表
 CREATE TABLE IF NOT EXISTS system_config (
     id SERIAL PRIMARY KEY,
     config_key VARCHAR(100) NOT NULL UNIQUE,
     config_value TEXT NOT NULL,
-    config_type VARCHAR(20) DEFAULT 'string', -- string, number, boolean, json
+    config_type VARCHAR(20) DEFAULT 'string',
     description TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 系统日志表
 CREATE TABLE IF NOT EXISTS system_logs (
     id SERIAL PRIMARY KEY,
-    level VARCHAR(20) NOT NULL, -- DEBUG, INFO, WARNING, ERROR, CRITICAL
+    level VARCHAR(20) NOT NULL,
     source VARCHAR(100),
     message TEXT NOT NULL,
     details JSONB,
@@ -182,10 +156,9 @@ CREATE TABLE IF NOT EXISTS system_logs (
 );
 
 -- ========================================
--- 用户管理表（预留）
+-- 用户管理表 (预留)
 -- ========================================
 
--- 用户表（预留，后续扩展）
 CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,
     username VARCHAR(50) NOT NULL UNIQUE,
@@ -198,7 +171,6 @@ CREATE TABLE IF NOT EXISTS users (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 用户会话表（预留，后续扩展）
 CREATE TABLE IF NOT EXISTS user_sessions (
     id SERIAL PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -206,4 +178,86 @@ CREATE TABLE IF NOT EXISTS user_sessions (
     expires_at TIMESTAMP NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     revoked_at TIMESTAMP
+);
+
+-- ========================================
+-- API Keys 表 (预留)
+-- ========================================
+
+CREATE TABLE IF NOT EXISTS api_keys (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    name VARCHAR(100) NOT NULL,
+    key_hash VARCHAR(255) NOT NULL,
+    key_prefix VARCHAR(10) NOT NULL,
+    permissions JSONB,
+    rate_limit INTEGER DEFAULT 1000,
+    expires_at TIMESTAMP,
+    last_used_at TIMESTAMP,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- ========================================
+-- LLM 配置表
+-- ========================================
+
+CREATE TABLE IF NOT EXISTS llm_providers (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(50) NOT NULL UNIQUE,
+    display_name VARCHAR(100) NOT NULL,
+    api_base VARCHAR(255),
+    is_default BOOLEAN DEFAULT FALSE,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS llm_configs (
+    id SERIAL PRIMARY KEY,
+    provider_id INTEGER NOT NULL REFERENCES llm_providers(id) ON DELETE CASCADE,
+    model_name VARCHAR(100) NOT NULL,
+    display_name VARCHAR(100),
+    temperature DECIMAL(3,2) DEFAULT 0.7,
+    max_tokens INTEGER DEFAULT 4096,
+    context_window INTEGER DEFAULT 16384,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- ========================================
+-- 预算限制表
+-- ========================================
+
+CREATE TABLE IF NOT EXISTS budget_limits (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    budget_type VARCHAR(20) NOT NULL,
+    budget_limit DECIMAL(15,2) NOT NULL,
+    current_usage DECIMAL(15,2) DEFAULT 0,
+    period_type VARCHAR(20) DEFAULT 'monthly',
+    period_start TIMESTAMP,
+    period_end TIMESTAMP,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- ========================================
+-- 使用日志表
+-- ========================================
+
+CREATE TABLE IF NOT EXISTS usage_logs (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    api_key_id INTEGER REFERENCES api_keys(id) ON DELETE SET NULL,
+    endpoint VARCHAR(100) NOT NULL,
+    request_params JSONB,
+    response_status INTEGER,
+    tokens_used INTEGER,
+    cost DECIMAL(15,6) DEFAULT 0,
+    ip_address VARCHAR(50),
+    user_agent TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
