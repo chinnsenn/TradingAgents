@@ -1,6 +1,7 @@
-'use client';
+"use client";
 
 import { useState } from "react";
+import Markdown from "react-markdown";
 import { cn } from "@/lib/utils";
 import type { DebatePanelData } from "@/types/analysis";
 import { ChevronDown, ChevronUp, MessageSquare, Gavel } from "lucide-react";
@@ -14,7 +15,9 @@ interface DebatePanelProps {
 }
 
 export function DebatePanel({ data, isLoading, className }: DebatePanelProps) {
-  const [expandedSection, setExpandedSection] = useState<string | null>("investment");
+  const [expandedSection, setExpandedSection] = useState<string | null>(
+    "investment",
+  );
 
   const toggleSection = (section: string) => {
     setExpandedSection(expandedSection === section ? null : section);
@@ -205,8 +208,29 @@ function DebateSubsection({
       <div className="space-y-2">
         {items.map((item, index) => (
           <div key={index} className="text-sm">
-            <span className="font-medium text-muted-foreground">{item.speaker}:</span>
-            <p className="mt-0.5">{item.content}</p>
+            <span className="font-medium text-muted-foreground">
+              {item.speaker}:
+            </span>
+            <Markdown
+              className="prose prose-sm dark:prose-invert mt-1"
+              components={{
+                pre: ({ children }) => (
+                  <pre className="bg-secondary/30 rounded-lg p-2 overflow-auto max-h-32">
+                    {children}
+                  </pre>
+                ),
+                code: ({ children, className }) =>
+                  className ? (
+                    <code className={className}>{children}</code>
+                  ) : (
+                    <code className="bg-secondary/50 px-1 py-0.5 rounded text-xs font-mono">
+                      {children}
+                    </code>
+                  ),
+              }}
+            >
+              {item.content}
+            </Markdown>
           </div>
         ))}
       </div>

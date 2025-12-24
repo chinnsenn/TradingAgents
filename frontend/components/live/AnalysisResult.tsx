@@ -1,48 +1,50 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { AnalysisTask } from '@/types/analysis'
-import { FileText, Brain } from 'lucide-react'
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AnalysisTask } from "@/types/analysis";
+import { FileText, Brain } from "lucide-react";
+import Markdown from "react-markdown";
 
 interface AnalysisResultProps {
-  task: AnalysisTask
+  task: AnalysisTask;
 }
 
 // 安全地截断长文本
 function truncateText(text: string, maxLength: number = 2000): string {
-  if (text.length <= maxLength) return text
-  return text.slice(0, maxLength) + '... (内容过长，已截断)'
+  if (text.length <= maxLength) return text;
+  return text.slice(0, maxLength) + "... (内容过长，已截断)";
 }
 
 // 安全地 stringify，限制大小
 function safeStringify(obj: unknown, maxLength: number = 5000): string {
   try {
-    const str = JSON.stringify(obj, null, 2)
-    return truncateText(str, maxLength)
+    const str = JSON.stringify(obj, null, 2);
+    return truncateText(str, maxLength);
   } catch {
-    return '无法序列化数据'
+    return "无法序列化数据";
   }
 }
 
 export function AnalysisResult({ task }: AnalysisResultProps) {
   // 任务未完成时不显示
-  if (task.status !== 'success') {
-    return null
+  if (task.status !== "success") {
+    return null;
   }
 
-  const { detailed_analysis, agents_results } = task
+  const { detailed_analysis, agents_results } = task;
 
   // 如果没有任何分析结果数据，不显示组件
   if (!detailed_analysis && !agents_results) {
-    return null
+    return null;
   }
 
   // 格式化智能体结果为可展示的条目
   const agentEntries = agents_results
     ? Object.entries(agents_results).filter(([, value]) => {
         // 过滤掉空值和非对象值
-        if (!value || typeof value === 'string' || typeof value === 'number') return false
-        return true
+        if (!value || typeof value === "string" || typeof value === "number")
+          return false;
+        return true;
       })
-    : []
+    : [];
 
   return (
     <div className="space-y-6">
@@ -58,8 +60,10 @@ export function AnalysisResult({ task }: AnalysisResultProps) {
           <CardContent>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {Object.entries(detailed_analysis).map(([key, value]) => {
-                if (!value) return null
-                const title = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
+                if (!value) return null;
+                const title = key
+                  .replace(/_/g, " ")
+                  .replace(/\b\w/g, (l) => l.toUpperCase());
                 return (
                   <div
                     key={key}
@@ -68,17 +72,34 @@ export function AnalysisResult({ task }: AnalysisResultProps) {
                     <h4 className="text-sm font-medium text-foreground/80 mb-2">
                       {title}
                     </h4>
-                    {typeof value === 'string' ? (
-                      <p className="text-sm text-muted-foreground whitespace-pre-wrap break-words">
+                    {typeof value === "string" ? (
+                      <Markdown
+                        className="prose prose-sm dark:prose-invert"
+                        components={{
+                          pre: ({ children }) => (
+                            <pre className="bg-secondary/30 rounded-lg p-3 overflow-auto max-h-40">
+                              {children}
+                            </pre>
+                          ),
+                          code: ({ children, className }) =>
+                            className ? (
+                              <code className={className}>{children}</code>
+                            ) : (
+                              <code className="bg-secondary/50 px-1 py-0.5 rounded text-xs font-mono">
+                                {children}
+                              </code>
+                            ),
+                        }}
+                      >
                         {truncateText(value, 2000)}
-                      </p>
-                    ) : typeof value === 'object' ? (
+                      </Markdown>
+                    ) : typeof value === "object" ? (
                       <pre className="text-xs text-muted-foreground overflow-auto max-h-40 break-all">
                         {safeStringify(value)}
                       </pre>
                     ) : null}
                   </div>
-                )
+                );
               })}
             </div>
           </CardContent>
@@ -97,7 +118,9 @@ export function AnalysisResult({ task }: AnalysisResultProps) {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {agentEntries.map(([key, value]) => {
-                const title = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
+                const title = key
+                  .replace(/_/g, " ")
+                  .replace(/\b\w/g, (l) => l.toUpperCase());
                 return (
                   <div
                     key={key}
@@ -108,22 +131,39 @@ export function AnalysisResult({ task }: AnalysisResultProps) {
                         {title}
                       </h4>
                     </div>
-                    {typeof value === 'string' ? (
-                      <p className="text-sm text-muted-foreground whitespace-pre-wrap break-words">
+                    {typeof value === "string" ? (
+                      <Markdown
+                        className="prose prose-sm dark:prose-invert"
+                        components={{
+                          pre: ({ children }) => (
+                            <pre className="bg-secondary/30 rounded-lg p-3 overflow-auto max-h-40">
+                              {children}
+                            </pre>
+                          ),
+                          code: ({ children, className }) =>
+                            className ? (
+                              <code className={className}>{children}</code>
+                            ) : (
+                              <code className="bg-secondary/50 px-1 py-0.5 rounded text-xs font-mono">
+                                {children}
+                              </code>
+                            ),
+                        }}
+                      >
                         {truncateText(value, 2000)}
-                      </p>
-                    ) : typeof value === 'object' ? (
+                      </Markdown>
+                    ) : typeof value === "object" ? (
                       <pre className="text-xs text-muted-foreground overflow-auto max-h-40 break-all">
                         {safeStringify(value)}
                       </pre>
                     ) : null}
                   </div>
-                )
+                );
               })}
             </div>
           </CardContent>
         </Card>
       )}
     </div>
-  )
+  );
 }

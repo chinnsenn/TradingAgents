@@ -1,6 +1,7 @@
-'use client';
+"use client";
 
 import { useState } from "react";
+import Markdown from "react-markdown";
 import { cn } from "@/lib/utils";
 import type { ReportItem } from "@/types/analysis";
 import { FileText, Copy, Check, ChevronRight } from "lucide-react";
@@ -14,7 +15,11 @@ interface ReportsPanelProps {
   className?: string;
 }
 
-export function ReportsPanel({ reports, isLoading, className }: ReportsPanelProps) {
+export function ReportsPanel({
+  reports,
+  isLoading,
+  className,
+}: ReportsPanelProps) {
   const [activeTab, setActiveTab] = useState<string>(reports[0]?.type || "");
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -111,7 +116,12 @@ export function ReportsPanel({ reports, isLoading, className }: ReportsPanelProp
                   : "hover:bg-background/50 text-muted-foreground",
               )}
             >
-              <span className={cn("px-1.5 py-0.5 rounded text-[10px]", getReportTypeColor(report.type))}>
+              <span
+                className={cn(
+                  "px-1.5 py-0.5 rounded text-[10px]",
+                  getReportTypeColor(report.type),
+                )}
+              >
                 {getReportTypeLabel(report.type)}
               </span>
             </button>
@@ -121,18 +131,35 @@ export function ReportsPanel({ reports, isLoading, className }: ReportsPanelProp
         {/* 报告内容 */}
         <div className="relative">
           <div className="max-h-96 overflow-y-auto p-4 bg-secondary/10 rounded-lg">
-            <div className="prose prose-sm dark:prose-invert max-w-none">
-              <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed">
-                {activeReport.content}
-              </pre>
-            </div>
+            <Markdown
+              className="prose prose-sm dark:prose-invert max-w-none"
+              components={{
+                pre: ({ children }) => (
+                  <pre className="bg-secondary/30 rounded-lg p-3 overflow-auto">
+                    {children}
+                  </pre>
+                ),
+                code: ({ children, className }) =>
+                  className ? (
+                    <code className={className}>{children}</code>
+                  ) : (
+                    <code className="bg-secondary/50 px-1.5 py-0.5 rounded text-sm font-mono">
+                      {children}
+                    </code>
+                  ),
+              }}
+            >
+              {activeReport.content}
+            </Markdown>
           </div>
 
           {/* 复制按钮 */}
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => copyToClipboard(activeReport.content, activeReport.type)}
+            onClick={() =>
+              copyToClipboard(activeReport.content, activeReport.type)
+            }
             className="absolute top-2 right-2 h-8 w-8 p-0"
           >
             {copiedId === activeReport.type ? (
