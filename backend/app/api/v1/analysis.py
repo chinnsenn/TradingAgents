@@ -151,7 +151,8 @@ async def get_analysis_history(
                     date=item["created_at"][:10] if item["created_at"] else "",
                     created_at=item["created_at"],
                     status=normalized_status,
-                    summary=item.get("summary", ""),  # 现在从数据库获取实际摘要
+                    summary=item.get("summary", ""),
+                    recommendation=item.get("recommendation"),
                     analysts=item.get("analysts", ["market", "social", "news", "fundamentals"]),
                     research_depth=item.get("research_depth", 3)
                 )
@@ -578,5 +579,3 @@ async def get_analysis_tasks(
             ),
             timestamp=datetime.now().isoformat()
         )
-
-

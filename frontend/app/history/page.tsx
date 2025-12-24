@@ -1,70 +1,76 @@
-'use client'
+"use client";
 
-import { MainLayout } from '@/components/layout/MainLayout'
-import { useState, useMemo } from 'react'
-import { Loader2, RefreshCw } from 'lucide-react'
-import { HistoryFilters } from '@/components/history/HistoryFilters'
-import { HistoryCard } from '@/components/history/HistoryCard'
-import { Button } from '@/components/ui/button'
-import { useHistoryQuery } from '@/hooks/useAnalysis'
+import { MainLayout } from "@/components/layout/MainLayout";
+import { useState, useMemo } from "react";
+import { Loader2, RefreshCw } from "lucide-react";
+import { HistoryFilters } from "@/components/history/HistoryFilters";
+import { HistoryCard } from "@/components/history/HistoryCard";
+import { Button } from "@/components/ui/button";
+import { useHistoryQuery } from "@/hooks/useAnalysis";
 
 export default function HistoryPage() {
-  const [searchQuery, setSearchQuery] = useState('')
-  const [statusFilter, setStatusFilter] = useState<'all' | 'success' | 'failed'>('all')
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "success" | "failed"
+  >("all");
 
   // 获取历史记录
-  const { data, isLoading, isError, error, refetch, isFetching } = useHistoryQuery({
-    status: statusFilter === 'all' ? undefined : statusFilter,
-    limit: 50,
-  })
+  const { data, isLoading, isError, error, refetch, isFetching } =
+    useHistoryQuery({
+      status: statusFilter === "all" ? undefined : statusFilter,
+      limit: 50,
+    });
 
   // 计算统计信息
   const stats = useMemo(() => {
-    const records = data?.items || []
-    const totalRecords = records.length
-    const successRecords = records.filter(r => r.status === 'success')
-    const avgDepth = successRecords.length > 0
-      ? successRecords.reduce((sum, r) => sum + r.research_depth, 0) / successRecords.length
-      : 3
+    const records = data?.items || [];
+    const totalRecords = records.length;
+    const successRecords = records.filter((r) => r.status === "success");
+    const avgDepth =
+      successRecords.length > 0
+        ? successRecords.reduce((sum, r) => sum + r.research_depth, 0) /
+          successRecords.length
+        : 3;
 
     return {
       total: data?.pagination?.total || totalRecords,
       success: successRecords.length,
-      failed: records.filter(r => r.status === 'failed').length,
+      failed: records.filter((r) => r.status === "failed").length,
       avgResearchDepth: avgDepth,
-    }
-  }, [data])
+    };
+  }, [data]);
 
   // 筛选和搜索记录
   const filteredRecords = useMemo(() => {
-    let records = data?.items || []
+    let records = data?.items || [];
 
     // 按搜索关键词筛选
     if (searchQuery) {
-      const query = searchQuery.toLowerCase()
-      records = records.filter(record => {
+      const query = searchQuery.toLowerCase();
+      records = records.filter((record) => {
         return (
           record.ticker.toLowerCase().includes(query) ||
           record.summary.toLowerCase().includes(query) ||
-          record.analysts.some(a => a.toLowerCase().includes(query)) ||
+          record.analysts.some((a) => a.toLowerCase().includes(query)) ||
           record.task_id.toLowerCase().includes(query)
-        )
-      })
+        );
+      });
     }
 
     // 按创建时间排序（最新的在前）
     return records.sort(
-      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-    )
-  }, [data, searchQuery])
+      (a, b) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+    );
+  }, [data, searchQuery]);
 
   const handleSearch = (query: string) => {
-    setSearchQuery(query)
-  }
+    setSearchQuery(query);
+  };
 
-  const handleStatusFilter = (status: 'all' | 'success' | 'failed') => {
-    setStatusFilter(status)
-  }
+  const handleStatusFilter = (status: "all" | "success" | "failed") => {
+    setStatusFilter(status);
+  };
 
   return (
     <MainLayout>
@@ -120,22 +126,26 @@ export default function HistoryPage() {
           ) : isError ? (
             <div className="glass-card p-12 text-center bg-red-500/10 border border-red-500/30">
               <div className="text-red-400 text-lg mb-2">加载失败</div>
-              <p className="text-muted-foreground mb-4">{(error as Error)?.message || '未知错误'}</p>
+              <p className="text-muted-foreground mb-4">
+                {(error as Error)?.message || "未知错误"}
+              </p>
               <Button variant="glass" size="sm" onClick={() => refetch()}>
                 重试
               </Button>
             </div>
           ) : filteredRecords.length === 0 ? (
             <div className="glass-card p-12 text-center">
-              <div className="text-muted-foreground/40 text-lg mb-2">暂无记录</div>
+              <div className="text-muted-foreground/40 text-lg mb-2">
+                暂无记录
+              </div>
               <p className="text-muted-foreground">
                 {searchQuery
-                  ? '没有找到符合搜索条件的记录'
-                  : '当前没有符合筛选条件的记录'}
+                  ? "没有找到符合搜索条件的记录"
+                  : "当前没有符合筛选条件的记录"}
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {filteredRecords.map((record) => (
                 <HistoryCard key={record.task_id} record={record} />
               ))}
@@ -144,5 +154,5 @@ export default function HistoryPage() {
         </div>
       </div>
     </MainLayout>
-  )
+  );
 }

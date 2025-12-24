@@ -1,44 +1,48 @@
-'use client'
+"use client";
 
-import { MainLayout } from '@/components/layout/MainLayout'
-import { useState, useMemo } from 'react'
-import { Loader2, RefreshCw } from 'lucide-react'
-import { QueueStats } from '@/components/queue/QueueStats'
-import { TaskCard } from '@/components/queue/TaskCard'
-import { QueueFilters } from '@/components/queue/QueueFilters'
-import { Button } from '@/components/ui/button'
-import { useTasksQuery } from '@/hooks/useAnalysis'
-import { AnalysisStatus } from '@/types/analysis'
+import { MainLayout } from "@/components/layout/MainLayout";
+import { useState, useMemo } from "react";
+import { Loader2, RefreshCw } from "lucide-react";
+import { QueueStats } from "@/components/queue/QueueStats";
+import { TaskCard } from "@/components/queue/TaskCard";
+import { QueueFilters } from "@/components/queue/QueueFilters";
+import { Button } from "@/components/ui/button";
+import { useTasksQuery } from "@/hooks/useAnalysis";
+import { AnalysisStatus } from "@/types/analysis";
 
 export default function QueuePage() {
   // 筛选器状态
-  const [selectedStatus, setSelectedStatus] = useState<AnalysisStatus | 'all'>('all')
+  const [selectedStatus, setSelectedStatus] = useState<AnalysisStatus | "all">(
+    "all",
+  );
 
   // 获取任务列表
-  const { data, isLoading, isError, error, refetch, isFetching } = useTasksQuery({
-    status: selectedStatus === 'all' ? undefined : selectedStatus,
-    limit: 50,
-  })
+  const { data, isLoading, isError, error, refetch, isFetching } =
+    useTasksQuery({
+      status: selectedStatus === "all" ? undefined : selectedStatus,
+      limit: 50,
+    });
 
   // 计算统计信息
   const stats = useMemo(() => {
-    const tasks = data?.items || []
+    const tasks = data?.items || [];
     return {
       total: data?.pagination?.total || tasks.length,
-      pending: tasks.filter(t => t.status === 'pending').length,
-      running: tasks.filter(t => t.status === 'running').length,
-      completed: tasks.filter(t => t.status === 'success').length,
-      failed: tasks.filter(t => t.status === 'failed').length,
-    }
-  }, [data])
+      pending: tasks.filter((t) => t.status === "pending").length,
+      running: tasks.filter((t) => t.status === "running").length,
+      completed: tasks.filter((t) => t.status === "success").length,
+      failed: tasks.filter((t) => t.status === "failed").length,
+    };
+  }, [data]);
 
   // 按创建时间排序（最新的在前）
   const sortedTasks = useMemo(() => {
-    const tasks = data?.items || []
+    const tasks = data?.items || [];
     return [...tasks].sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    )
-  }, [data])
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
+  }, [data]);
 
   return (
     <MainLayout>
@@ -96,15 +100,21 @@ export default function QueuePage() {
           ) : isError ? (
             <div className="glass-card p-12 text-center bg-red-500/10 border border-red-500/30">
               <div className="text-red-400 text-lg mb-2">加载失败</div>
-              <p className="text-muted-foreground mb-4">{(error as Error)?.message || '未知错误'}</p>
+              <p className="text-muted-foreground mb-4">
+                {(error as Error)?.message || "未知错误"}
+              </p>
               <Button variant="glass" size="sm" onClick={() => refetch()}>
                 重试
               </Button>
             </div>
           ) : sortedTasks.length === 0 ? (
             <div className="glass-card p-12 text-center">
-              <div className="text-muted-foreground/40 text-lg mb-2">暂无任务</div>
-              <p className="text-muted-foreground">当前没有符合筛选条件的任务</p>
+              <div className="text-muted-foreground/40 text-lg mb-2">
+                暂无任务
+              </div>
+              <p className="text-muted-foreground">
+                当前没有符合筛选条件的任务
+              </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -116,5 +126,5 @@ export default function QueuePage() {
         </div>
       </div>
     </MainLayout>
-  )
+  );
 }

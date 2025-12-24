@@ -76,6 +76,7 @@ class HistoryItem(BaseModel):
     created_at: str
     status: str
     summary: Optional[str] = None
+    recommendation: Optional[str] = None
     analysts: List[str]
     research_depth: int
 
