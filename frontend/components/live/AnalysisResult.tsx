@@ -7,17 +7,10 @@ interface AnalysisResultProps {
   task: AnalysisTask;
 }
 
-// 安全地截断长文本
-function truncateText(text: string, maxLength: number = 2000): string {
-  if (text.length <= maxLength) return text;
-  return text.slice(0, maxLength) + "... (内容过长，已截断)";
-}
-
-// 安全地 stringify，限制大小
-function safeStringify(obj: unknown, maxLength: number = 5000): string {
+// 安全地 stringify
+function safeStringify(obj: unknown): string {
   try {
-    const str = JSON.stringify(obj, null, 2);
-    return truncateText(str, maxLength);
+    return JSON.stringify(obj, null, 2);
   } catch {
     return "无法序列化数据";
   }
@@ -91,7 +84,7 @@ export function AnalysisResult({ task }: AnalysisResultProps) {
                             ),
                         }}
                       >
-                        {truncateText(value, 2000)}
+                        {value}
                       </Markdown>
                     ) : typeof value === "object" ? (
                       <pre className="text-xs text-muted-foreground overflow-auto max-h-40 break-all">
@@ -150,7 +143,7 @@ export function AnalysisResult({ task }: AnalysisResultProps) {
                             ),
                         }}
                       >
-                        {truncateText(value, 2000)}
+                        {value}
                       </Markdown>
                     ) : typeof value === "object" ? (
                       <pre className="text-xs text-muted-foreground overflow-auto max-h-40 break-all">
