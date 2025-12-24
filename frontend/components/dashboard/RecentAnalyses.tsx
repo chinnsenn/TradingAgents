@@ -1,207 +1,209 @@
-import Link from 'next/link'
-import { Clock, TrendingUp, CheckCircle, XCircle, Loader, ArrowRight } from 'lucide-react'
-import { GlassCard } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { useTasksQuery } from '@/hooks/useAnalysis'
+"use client";
 
-const getStatusInfo = (status: string) => {
-  switch (status) {
-    case 'success':
-      return {
-        icon: CheckCircle,
-        text: '成功',
-        variant: 'success' as const,
-        color: 'text-green-400',
-      }
-    case 'failed':
-      return {
-        icon: XCircle,
-        text: '失败',
-        variant: 'error' as const,
-        color: 'text-red-400',
-      }
-    case 'running':
-      return {
-        icon: Loader,
-        text: '运行中',
-        variant: 'info' as const,
-        color: 'text-blue-400 pulse-blue',
-      }
-    case 'pending':
-      return {
-        icon: Clock,
-        text: '等待中',
-        variant: 'warning' as const,
-        color: 'text-yellow-400',
-      }
-    default:
-      return {
-        icon: Clock,
-        text: '未知',
-        variant: 'secondary' as const,
-        color: 'text-muted-foreground',
-      }
-  }
+import Link from "next/link";
+import { GlassCard } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { useTasksQuery } from "@/hooks/useAnalysis";
+import { DashboardTaskCard, DashboardTaskCardSkeleton } from "./TaskCard";
+import { TaskQueuePanel, TaskQueuePanelSkeleton } from "./TaskQueuePanel";
+import { AnalysisTask } from "@/types/analysis";
+import { ArrowRight, BarChart3, TrendingUp } from "lucide-react";
+
+// ==================== 标题组件 ====================
+
+function SectionHeader({
+  title,
+  description,
+  href,
+  actionText,
+}: {
+  title: string;
+  description: string;
+  href?: string;
+  actionText?: string;
+}) {
+  return (
+    <div className="flex items-center justify-between">
+      <div>
+        <h2 className="text-2xl font-bold text-foreground">{title}</h2>
+        <p className="text-muted-foreground">{description}</p>
+      </div>
+      {href && actionText && (
+        <Link href={href}>
+          <Button variant="ghost" className="text-blue-400 hover:text-blue-300">
+            {actionText}
+            <ArrowRight className="h-4 w-4 ml-1" />
+          </Button>
+        </Link>
+      )}
+    </div>
+  );
 }
 
-export function RecentAnalyses() {
-  // 获取最近的任务数据（限制为3条）
-  const { data, isLoading } = useTasksQuery({
-    limit: 3,
-  })
+// ==================== 统计摘要卡片 ====================
 
-  // 提取任务列表
-  const recentTasks = data?.items || []
+function StatsSummary({
+  tasks,
+  isLoading,
+}: {
+  tasks: AnalysisTask[];
+  isLoading: boolean;
+}) {
+  if (isLoading) {
+    return <div className="h-32 bg-secondary/20 rounded-lg animate-pulse" />;
+  }
+
+  const today = new Date().toDateString();
+  const todayTasks = tasks.filter(
+    (t) => new Date(t.createdAt).toDateString() === today,
+  );
+  const completedToday = todayTasks.filter(
+    (t) => t.status === "success",
+  ).length;
+
   return (
-    <div className="space-y-6">
-      {/* 标题 */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold text-foreground">最近分析</h2>
-          <p className="text-muted-foreground">查看您的最新分析任务状态</p>
+    <GlassCard className="p-6 relative overflow-hidden group">
+      {/* 背景装饰 */}
+      <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-bl from-cyan-500/5 to-transparent rounded-full blur-3xl group-hover:from-cyan-500/10 transition-all duration-500" />
+
+      <div className="relative">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-cyan-500/20 to-cyan-600/20 flex items-center justify-center border border-cyan-500/30">
+            <BarChart3 className="w-5 h-5 text-cyan-400" />
+          </div>
+          <div>
+            <h3 className="text-lg font-semibold text-foreground">今日统计</h3>
+            <p className="text-sm text-muted-foreground">
+              {new Date().toLocaleDateString("zh-CN", {
+                month: "long",
+                day: "numeric",
+              })}
+            </p>
+          </div>
         </div>
-        <Link href="/history">
-          <Button variant="ghost" className="text-blue-400 hover:text-blue-300">
-            查看全部
-            <ArrowRight className="h-4 w-4 ml-1" />
+
+        <div className="grid grid-cols-2 gap-4">
+          <div className="p-3 rounded-lg bg-muted/30 border border-border/50">
+            <div className="text-3xl font-bold text-cyan-400 font-mono">
+              {todayTasks.length}
+            </div>
+            <div className="text-xs text-muted-foreground mt-1">今日分析</div>
+          </div>
+          <div className="p-3 rounded-lg bg-muted/30 border border-border/50">
+            <div className="text-3xl font-bold text-green-400 font-mono">
+              {todayTasks.length > 0
+                ? Math.round((completedToday / todayTasks.length) * 100)
+                : 0}
+              %
+            </div>
+            <div className="text-xs text-muted-foreground mt-1">成功率</div>
+          </div>
+        </div>
+
+        <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
+          <TrendingUp className="w-4 h-4 text-green-400" />
+          <span>完成了 {completedToday} 个分析任务</span>
+        </div>
+      </div>
+    </GlassCard>
+  );
+}
+
+// ==================== 空状态组件 ====================
+
+function EmptyState() {
+  return (
+    <GlassCard className="p-12 text-center relative overflow-hidden">
+      <div className="relative z-10">
+        <div className="w-16 h-16 rounded-full bg-gradient-to-br from-blue-500/20 to-blue-600/20 flex items-center justify-center mx-auto mb-4">
+          <TrendingUp className="w-8 h-8 text-blue-400" />
+        </div>
+        <div className="text-muted-foreground/60 text-lg mb-2">
+          暂无分析任务
+        </div>
+        <p className="text-muted-foreground mb-6">开始您的第一次股票分析</p>
+        <Link href="/">
+          <Button variant="glass" size="lg">
+            创建分析任务
           </Button>
         </Link>
       </div>
 
-      {/* 分析记录卡片 */}
-      {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {[...Array(3)].map((_, i) => (
-            <GlassCard key={i} variant="hover" className="p-6">
-              <div className="animate-pulse space-y-4">
-                <div className="h-4 bg-secondary/50 rounded w-3/4"></div>
-                <div className="h-8 bg-secondary/50 rounded"></div>
-                <div className="h-4 bg-secondary/50 rounded w-1/2"></div>
-              </div>
-            </GlassCard>
-          ))}
-        </div>
-      ) : recentTasks.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {recentTasks.map((task) => {
-            const statusInfo = getStatusInfo(task.status)
-            const createdAt = new Date(task.createdAt)
-            const timeStr = createdAt.toLocaleTimeString('zh-CN', { hour12: false })
-            const dateStr = createdAt.toLocaleDateString('zh-CN')
+      {/* 背景装饰 */}
+      <div className="absolute inset-0 bg-gradient-to-r from-blue-500/3 via-transparent to-cyan-500/3" />
+    </GlassCard>
+  );
+}
 
-            return (
-              <Link key={task.id} href={`/live/${task.id}`}>
-                <GlassCard
-                  variant="hover"
-                  className="p-6 relative overflow-hidden group cursor-pointer"
-                >
-                  {/* 状态指示器 */}
-                  <div className="absolute top-4 right-4">
-                    <div className={`flex items-center space-x-1 ${statusInfo.color}`}>
-                      <statusInfo.icon className={`h-4 w-4 ${task.status === 'running' ? 'animate-spin' : ''}`} />
-                      <span className="text-xs font-medium">{statusInfo.text}</span>
-                    </div>
-                  </div>
+// ==================== 主组件 ====================
 
-                  {/* 内容 */}
-                  <div className="space-y-4">
-                    {/* 股票代码 */}
-                    <div className="flex items-center space-x-3">
-                      <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
-                        <TrendingUp className="h-6 w-6 text-primary-foreground" />
-                      </div>
-                      <div>
-                        <h3 className="text-xl font-bold text-foreground font-mono">{task.ticker}</h3>
-                        <p className="text-sm text-muted-foreground">{dateStr} {timeStr}</p>
-                      </div>
-                    </div>
+export function RecentAnalyses() {
+  // 获取最近的任务数据（限制为6条，用于显示更多统计信息）
+  const { data, isLoading } = useTasksQuery({
+    limit: 6,
+  });
 
-                    {/* 分析摘要 */}
-                    <div className="space-y-2">
-                      <p className="text-sm text-muted-foreground">
-                        {task.summary || `分析${task.config?.analysts?.length || 0}位分析师配置`}
-                      </p>
-                    </div>
+  // 提取任务列表
+  const recentTasks: AnalysisTask[] = data?.items || [];
+  const displayTasks = recentTasks.slice(0, 3); // 只显示前3个
 
-                    {/* 进度条（仅运行中显示） */}
-                    {task.status === 'running' && task.progress > 0 && (
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-muted-foreground">进度</span>
-                          <span className="text-blue-400">{task.progress}%</span>
-                        </div>
-                        <div className="h-1 bg-secondary/50 rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-blue-500 transition-all duration-300"
-                            style={{ width: `${task.progress}%` }}
-                          />
-                        </div>
-                      </div>
-                    )}
+  return (
+    <div className="space-y-6">
+      {/* 标题 */}
+      <SectionHeader
+        title="最近分析"
+        description="查看您的最新分析任务状态"
+        href="/history"
+        actionText="查看全部"
+      />
 
-                    {/* 状态徽章 */}
-                    <div className="flex items-center justify-between">
-                      <Badge variant={statusInfo.variant} className="text-xs">
-                        {statusInfo.text}
-                      </Badge>
-                      {task.status === 'running' && task.currentAgent && (
-                        <div className="text-xs text-blue-400">
-                          {task.currentAgent}
-                        </div>
-                      )}
-                    </div>
-                  </div>
+      {/* 布局：左侧任务卡片 + 右侧面板 */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* 左侧：任务卡片列表 */}
+        <div className="lg:col-span-2 space-y-4">
+          {/* 任务卡片 */}
+          {recentTasks.length > 0 ? (
+            <div className="grid grid-cols-1 gap-4">
+              {displayTasks.map((task) => (
+                <DashboardTaskCard key={task.id} task={task} />
+              ))}
+            </div>
+          ) : isLoading ? (
+            <div className="space-y-4">
+              <DashboardTaskCardSkeleton />
+              <DashboardTaskCardSkeleton />
+              <DashboardTaskCardSkeleton />
+            </div>
+          ) : (
+            <EmptyState />
+          )}
 
-                  {/* 悬停效果 */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-blue-600/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
-                </GlassCard>
+          {/* 查看更多 */}
+          {recentTasks.length > 3 && (
+            <div className="text-center pt-2">
+              <Link href="/history">
+                <Button variant="ghost" className="text-muted-foreground">
+                  查看更多任务
+                  <ArrowRight className="w-4 h-4 ml-1" />
+                </Button>
               </Link>
-            )
-          })}
+            </div>
+          )}
         </div>
-      ) : (
-        <GlassCard className="p-12 text-center">
-          <div className="text-muted-foreground/40 text-lg mb-2">暂无分析任务</div>
-          <p className="text-muted-foreground mb-4">开始您的第一次股票分析</p>
-          <Link href="/">
-            <Button variant="glass">创建分析任务</Button>
-          </Link>
-        </GlassCard>
-      )}
 
-      {/* 任务队列快捷入口 */}
-      <GlassCard className="p-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-purple-500 to-purple-600 flex items-center justify-center">
-              <Clock className="h-6 w-6 text-primary-foreground" />
-            </div>
-            <div>
-              <h3 className="text-lg font-semibold text-foreground">任务队列</h3>
-              <p className="text-sm text-muted-foreground">查看和管理所有分析任务</p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-4">
-            {/* 运行中的任务数 */}
-            <div className="text-center">
-              <div className="text-2xl font-bold text-blue-400">
-                {data?.items?.filter(t => t.status === 'running').length || 0}
-              </div>
-              <div className="text-xs text-muted-foreground">运行中</div>
-            </div>
-            <Link href="/queue">
-              <Button variant="glass" className="relative overflow-hidden group">
-                <span className="relative z-10 flex items-center space-x-2">
-                  <span>查看队列</span>
-                  <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
-                </span>
-                <div className="absolute inset-0 bg-gradient-to-r from-purple-500/20 to-purple-600/20 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-              </Button>
-            </Link>
-          </div>
+        {/* 右侧：统计面板 */}
+        <div className="space-y-4">
+          {/* 任务队列面板 */}
+          {isLoading ? (
+            <TaskQueuePanelSkeleton />
+          ) : (
+            <TaskQueuePanel tasks={recentTasks} />
+          )}
+
+          {/* 今日统计 */}
+          <StatsSummary tasks={recentTasks} isLoading={isLoading} />
         </div>
-      </GlassCard>
+      </div>
     </div>
-  )
+  );
 }
