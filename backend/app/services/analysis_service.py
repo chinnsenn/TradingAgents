@@ -420,10 +420,18 @@ class AnalysisService:
                 result = db.query(AnalysisResult).filter(AnalysisResult.task_id == task.task_id).first()
                 recommendation = result.recommendation if result else None
 
+                # 从 request_params 构建 config
+                request_params = task.request_params or {}
+                config = {
+                    "ticker": task.symbol,
+                    "date": task.created_at.strftime("%Y-%m-%d") if task.created_at else "",
+                    "analysts": request_params.get("analysts", []),
+                    "research_depth": request_params.get("research_depth", 3)
+                }
+
                 task_list.append({
                     "task_id": task.task_id,
-                    "symbol": task.symbol,
-                    "analysis_type": task.analysis_type,
+                    "config": config,
                     "status": status_mapping.get(task.status, task.status.lower()),
                     "progress": task.progress,
                     "created_at": task.created_at.isoformat() if task.created_at else "",

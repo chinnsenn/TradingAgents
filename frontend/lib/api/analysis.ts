@@ -272,6 +272,7 @@ export function transformTaskResponse(
     startedAt: response.started_at,
     completedAt: response.completed_at,
     recommendation: response.recommendation,
+    progressDetail: isTaskProgressData(progressData) ? progressData : null,
     config: {
       ticker: response.config?.ticker || "",
       date: response.config?.date || "",

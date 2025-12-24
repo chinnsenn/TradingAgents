@@ -213,6 +213,8 @@ export interface AnalysisTask {
   detailed_analysis?: Record<string, unknown>;
   agents_results?: Record<string, unknown>;
   logs?: AnalysisLog[];
+  // 任务进度详情（从 API 的 progress 字段转换而来）
+  progressDetail?: TaskProgress | null;
 }
 
 /**
