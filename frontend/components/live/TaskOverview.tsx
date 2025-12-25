@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { AnalysisTask, AnalysisStatus } from "@/types/analysis";
 import { formatDateTime } from "@/lib/utils";
 import { ANALYST_TEAMS, ANALYST_COLORS } from "@/config/constants/analysis";
+import { Card } from "@/components/ui/card";
 import {
   Activity,
   TrendingUp,
@@ -114,7 +115,7 @@ export function TaskOverview({ task }: TaskOverviewProps) {
 
   // ==================== 渲染区块 ====================
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-card/80 via-card/60 to-card/40 backdrop-blur-xl border border-border/60 shadow-xl">
+    <Card className="glass-card">
       {/* 顶部装饰条 */}
       <div
         className={`absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r ${statusConfig.gradient}`}
@@ -439,6 +440,6 @@ export function TaskOverview({ task }: TaskOverviewProps) {
           </div>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

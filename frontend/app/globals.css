@@ -41,7 +41,7 @@
         --info-foreground: 255 255 255;
 
         /* 玻璃拟态效果 - 浅色适配 */
-        --glass-bg: rgba(0, 0, 0, 0.05);
+        --glass-bg: rgba(0, 0, 0, 0);
         --glass-border: rgba(0, 0, 0, 0.1);
         --glass-hover: rgba(0, 0, 0, 0.1);
 
@@ -105,9 +105,9 @@
         --info-foreground: 255 255 255;
 
         /* 玻璃拟态效果 - 适配深色 */
-        --glass-bg: rgba(255, 255, 255, 0.1);
-        --glass-border: rgba(255, 255, 255, 0.2);
-        --glass-hover: rgba(255, 255, 255, 0.2);
+        --glass-bg: rgba(255, 255, 255, 0);
+        --glass-border: rgba(255, 255, 255, 0.1);
+        --glass-hover: rgba(255, 255, 255, 0.1);
 
         /* 渐变背景 - 深色 */
         --gradient-bg: linear-gradient(
