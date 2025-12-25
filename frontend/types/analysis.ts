@@ -242,6 +242,8 @@ export interface AnalysisTaskResponse {
     date: string;
     analysts: string[];
     research_depth: number;
+    llm_provider?: string;
+    estimated_cost?: string;
   };
   status: string;
   created_at: string;

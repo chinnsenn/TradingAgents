@@ -34,6 +34,8 @@ class AnalysisConfig(BaseModel):
     date: str
     analysts: List[str]
     research_depth: int
+    llm_provider: Optional[str] = None
+    estimated_cost: Optional[str] = None
 
 
 class TaskProgress(BaseModel):

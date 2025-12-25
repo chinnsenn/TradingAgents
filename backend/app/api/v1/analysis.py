@@ -214,9 +214,21 @@ async def get_analysis_status(task_id: str):
         # progress保持为整数（百分比）以兼容前端
         progress_value = status_info.get("progress", 0)
         current_step = status_info.get("current_step", "")
+        request_params = status_info.get("request_params", {})
+
+        # 构建 config
+        config = AnalysisConfig(
+            ticker=status_info.get("symbol", ""),
+            date=status_info.get("created_at", "")[:10] if status_info.get("created_at") else "",
+            analysts=request_params.get("analysts", []),
+            research_depth=request_params.get("research_depth", 3),
+            llm_provider=request_params.get("llm_provider"),
+            estimated_cost=request_params.get("estimated_cost")
+        )
 
         analysis_task = AnalysisTask(
             task_id=status_info["task_id"],
+            config=config,
             status=normalized_status,
             progress=progress_value if isinstance(progress_value, int) else None,  # 确保progress是整数或None
             created_at=status_info.get("created_at", datetime.now().isoformat()),  # 从数据库获取实际时间

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import type { TaskStats } from "@/types/analysis";
 import { Clock, DollarSign, Calendar, Timer } from "lucide-react";
@@ -12,12 +12,23 @@ interface TaskStatsCardProps {
 }
 
 export function TaskStatsCard({ stats, className }: TaskStatsCardProps) {
+  // 使用 state 存储当前时间，避免 useMemo 中调用 Date.now()
+  const [now, setNow] = useState<number>(Date.now());
+
+  useEffect(() => {
+    // 每秒更新一次时间，实现实时耗时显示
+    const interval = setInterval(() => {
+      setNow(Date.now());
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
   const duration = useMemo(() => {
-    if (!stats.startedAt) return "--";
+    if (!stats.startedAt) return "等待开始";
     const startTime = new Date(stats.startedAt).getTime();
     const endTime = stats.completedAt
       ? new Date(stats.completedAt).getTime()
-      : Date.now();
+      : now;
     const diff = endTime - startTime;
 
     if (diff < 0) return "--";
@@ -29,7 +40,7 @@ export function TaskStatsCard({ stats, className }: TaskStatsCardProps) {
     if (hours > 0) return `${hours}h ${minutes % 60}m`;
     if (minutes > 0) return `${minutes}m ${seconds % 60}s`;
     return `${seconds}s`;
-  }, [stats.startedAt, stats.completedAt]);
+  }, [stats.startedAt, stats.completedAt, now]);
 
   const formatTime = (time?: string): string => {
     if (!time) return "--";

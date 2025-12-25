@@ -199,7 +199,7 @@ function getProgressByStatus(status: string): number {
     case "pending":
       return 0;
     case "running":
-      return 50;
+      return 25; // 初始进度设为 25%，让用户看到任务正在进行
     case "success":
       return 100;
     case "failed":
@@ -258,7 +258,7 @@ export function transformTaskResponse(
 
   const statusValue = isValidStatus(response.status)
     ? response.status
-    : "failed";
+    : "pending";
 
   return {
     id: response.task_id,
@@ -279,6 +279,10 @@ export function transformTaskResponse(
       analysts: parseAnalysts(response.config?.analysts),
       research_depth: response.config?.research_depth || 3,
       researchDepth: response.config?.research_depth || 3,
+      llmProvider: response.config?.llm_provider || "",
+      estimatedCost: response.config?.estimated_cost
+        ? parseFloat(response.config.estimated_cost)
+        : undefined,
     },
   };
 }
