@@ -64,11 +64,6 @@ const MessagesPanel = lazy(() =>
     default: module.MessagesPanel,
   })),
 );
-const TaskStatsCard = lazy(() =>
-  import("@/components/live/TaskStatsCard").then((module) => ({
-    default: module.TaskStatsCard,
-  })),
-);
 
 // 加载中占位组件
 function ComponentSkeleton({ className }: { className?: string }) {
@@ -259,16 +254,6 @@ export default function LiveTaskPage() {
             <div className="lg:col-span-1 space-y-6">
               <Suspense fallback={<ComponentSkeleton />}>
                 <TaskOverview task={task} />
-              </Suspense>
-
-              <Suspense fallback={<CardSkeleton />}>
-                <TaskStatsCard
-                  stats={{
-                    startedAt: task?.startedAt,
-                    completedAt: task?.completedAt,
-                    estimatedCost: task?.config?.estimatedCost,
-                  }}
-                />
               </Suspense>
             </div>
 
