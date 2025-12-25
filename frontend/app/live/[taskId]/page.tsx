@@ -270,28 +270,6 @@ export default function LiveTaskPage() {
                   }}
                 />
               </Suspense>
-
-              <Suspense fallback={<CardSkeleton />}>
-                <div className="glass-card p-4">
-                  <h3 className="text-sm font-medium mb-3 flex items-center gap-2">
-                    配置信息
-                  </h3>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">分析团队</span>
-                      <span>{task.config?.analysts?.join(", ") || "--"}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">研究深度</span>
-                      <span>{task.config?.researchDepth || 3}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">LLM 提供商</span>
-                      <span>{task.config?.llmProvider || "--"}</span>
-                    </div>
-                  </div>
-                </div>
-              </Suspense>
             </div>
 
             {/* 右侧滚动区域 - 详情内容 */}
