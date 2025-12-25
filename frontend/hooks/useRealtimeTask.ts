@@ -175,17 +175,46 @@ function buildAnalysisProgress(
 
 /**
  * 解析辩论历史文本为数组
+ * 正确处理 Markdown 格式，确保标题等元素被正确渲染
  */
 function parseHistoryToItems(
   history: string,
 ): Array<{ speaker: string; content: string }> {
   if (!history) return [];
   const items: Array<{ speaker: string; content: string }> = [];
-  // 简单分割：Speaker: Content 格式
   const lines = history.split("\n").filter((line) => line.trim());
+
+  // 已知的 speaker 模式列表
+  const speakerPatterns = [
+    "Bull Analyst:",
+    "Bear Analyst:",
+    "Risk Analyst:",
+    "Safe Analyst:",
+    "Neutral Analyst:",
+    "Unknown:",
+  ];
+
   for (const line of lines) {
-    const colonIndex = line.indexOf(":");
-    if (colonIndex > 0) {
+    // 检查是否匹配已知的 speaker 模式
+    let matchedSpeaker = null;
+    let content = line;
+
+    for (const pattern of speakerPatterns) {
+      if (line.startsWith(pattern)) {
+        matchedSpeaker = pattern.replace(":", "").trim();
+        content = line.slice(pattern.length).trim();
+        break;
+      }
+    }
+
+    if (matchedSpeaker) {
+      items.push({
+        speaker: matchedSpeaker,
+        content: content,
+      });
+    } else if (line.includes(":")) {
+      // 兜底：使用原有的按第一个 `:` 分割逻辑
+      const colonIndex = line.indexOf(":");
       items.push({
         speaker: line.slice(0, colonIndex).trim(),
         content: line.slice(colonIndex + 1).trim(),

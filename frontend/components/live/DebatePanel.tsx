@@ -1,13 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { cn } from "@/lib/utils";
 import type { DebatePanelData } from "@/types/analysis";
 import { ChevronDown, ChevronUp, MessageSquare, Gavel } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MarkdownRenderer } from "@/components/ui/MarkdownRenderer";
 
 interface DebatePanelProps {
   data: DebatePanelData | null;
@@ -212,27 +211,10 @@ function DebateSubsection({
             <span className="font-medium text-muted-foreground">
               {item.speaker}:
             </span>
-            <Markdown
-              remarkPlugins={[remarkGfm]}
-              className="prose prose-sm dark:prose-invert mt-1"
-              components={{
-                pre: ({ children }) => (
-                  <pre className="bg-secondary/30 rounded-lg p-2 overflow-auto max-h-32">
-                    {children}
-                  </pre>
-                ),
-                code: ({ children, className }) =>
-                  className ? (
-                    <code className={className}>{children}</code>
-                  ) : (
-                    <code className="bg-secondary/50 px-1 py-0.5 rounded text-xs font-mono">
-                      {children}
-                    </code>
-                  ),
-              }}
-            >
-              {item.content}
-            </Markdown>
+            <MarkdownRenderer
+              className="mt-1"
+              content={item.content.replace(/^["']+|["']+$/g, "").trim()}
+            />
           </div>
         ))}
       </div>

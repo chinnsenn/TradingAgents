@@ -67,6 +67,25 @@ export function MarkdownRenderer({
             {children}
           </blockquote>
         ),
+        // 标题样式
+        h1: ({ children }) => (
+          <h1 className="text-lg font-bold mt-4 mb-2">{children}</h1>
+        ),
+        h2: ({ children }) => (
+          <h2 className="text-base font-bold mt-3 mb-2">{children}</h2>
+        ),
+        h3: ({ children }) => (
+          <h3 className="text-sm font-semibold mt-2 mb-1">{children}</h3>
+        ),
+        h4: ({ children }) => (
+          <h4 className="text-sm font-medium mt-2 mb-1">{children}</h4>
+        ),
+        h5: ({ children }) => (
+          <h5 className="text-sm font-medium mt-2 mb-1">{children}</h5>
+        ),
+        h6: ({ children }) => (
+          <h6 className="text-sm font-medium mt-2 mb-1">{children}</h6>
+        ),
       }}
     >
       {content}
