@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AnalysisTask } from "@/types/analysis";
 import { FileText, Brain } from "lucide-react";
-import Markdown from "react-markdown";
+import { MarkdownRenderer } from "@/components/ui/MarkdownRenderer";
 
 interface AnalysisResultProps {
   task: AnalysisTask;
@@ -66,26 +66,7 @@ export function AnalysisResult({ task }: AnalysisResultProps) {
                       {title}
                     </h4>
                     {typeof value === "string" ? (
-                      <Markdown
-                        className="prose prose-sm dark:prose-invert"
-                        components={{
-                          pre: ({ children }) => (
-                            <pre className="bg-secondary/30 rounded-lg p-3 overflow-auto max-h-40">
-                              {children}
-                            </pre>
-                          ),
-                          code: ({ children, className }) =>
-                            className ? (
-                              <code className={className}>{children}</code>
-                            ) : (
-                              <code className="bg-secondary/50 px-1 py-0.5 rounded text-xs font-mono">
-                                {children}
-                              </code>
-                            ),
-                        }}
-                      >
-                        {value}
-                      </Markdown>
+                      <MarkdownRenderer content={value} />
                     ) : typeof value === "object" ? (
                       <pre className="text-xs text-muted-foreground overflow-auto max-h-40 break-all">
                         {safeStringify(value)}
@@ -125,26 +106,7 @@ export function AnalysisResult({ task }: AnalysisResultProps) {
                       </h4>
                     </div>
                     {typeof value === "string" ? (
-                      <Markdown
-                        className="prose prose-sm dark:prose-invert"
-                        components={{
-                          pre: ({ children }) => (
-                            <pre className="bg-secondary/30 rounded-lg p-3 overflow-auto max-h-40">
-                              {children}
-                            </pre>
-                          ),
-                          code: ({ children, className }) =>
-                            className ? (
-                              <code className={className}>{children}</code>
-                            ) : (
-                              <code className="bg-secondary/50 px-1 py-0.5 rounded text-xs font-mono">
-                                {children}
-                              </code>
-                            ),
-                        }}
-                      >
-                        {value}
-                      </Markdown>
+                      <MarkdownRenderer content={value} />
                     ) : typeof value === "object" ? (
                       <pre className="text-xs text-muted-foreground overflow-auto max-h-40 break-all">
                         {safeStringify(value)}

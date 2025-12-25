@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { cn } from "@/lib/utils";
 import type { DebatePanelData } from "@/types/analysis";
 import { ChevronDown, ChevronUp, MessageSquare, Gavel } from "lucide-react";
@@ -212,6 +213,7 @@ function DebateSubsection({
               {item.speaker}:
             </span>
             <Markdown
+              remarkPlugins={[remarkGfm]}
               className="prose prose-sm dark:prose-invert mt-1"
               components={{
                 pre: ({ children }) => (

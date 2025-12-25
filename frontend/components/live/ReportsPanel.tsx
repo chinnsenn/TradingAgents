@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Markdown from "react-markdown";
+import { MarkdownRenderer } from "@/components/ui/MarkdownRenderer";
 import { cn } from "@/lib/utils";
 import type { ReportItem } from "@/types/analysis";
 import { FileText, Copy, Check, ChevronRight } from "lucide-react";
@@ -131,26 +131,7 @@ export function ReportsPanel({
         {/* 报告内容 */}
         <div className="relative">
           <div className="max-h-96 overflow-y-auto p-4 bg-secondary/10 rounded-lg">
-            <Markdown
-              className="prose prose-sm dark:prose-invert max-w-none"
-              components={{
-                pre: ({ children }) => (
-                  <pre className="bg-secondary/30 rounded-lg p-3 overflow-auto">
-                    {children}
-                  </pre>
-                ),
-                code: ({ children, className }) =>
-                  className ? (
-                    <code className={className}>{children}</code>
-                  ) : (
-                    <code className="bg-secondary/50 px-1.5 py-0.5 rounded text-sm font-mono">
-                      {children}
-                    </code>
-                  ),
-              }}
-            >
-              {activeReport.content}
-            </Markdown>
+            <MarkdownRenderer content={activeReport.content} />
           </div>
 
           {/* 复制按钮 */}

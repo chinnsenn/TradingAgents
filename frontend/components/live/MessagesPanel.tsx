@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import type { ChatMessage } from "@/types/analysis";
 import { MessageSquare, User, Bot, Settings } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import Markdown from "react-markdown";
+import { MarkdownRenderer } from "@/components/ui/MarkdownRenderer";
 
 interface MessagesPanelProps {
   messages: ChatMessage[];
@@ -118,26 +118,7 @@ export function MessagesPanel({
                     {getRoleLabel(message.role)}
                   </span>
                 </div>
-                <Markdown
-                  className="prose prose-sm dark:prose-invert"
-                  components={{
-                    pre: ({ children }) => (
-                      <pre className="bg-secondary/30 rounded-lg p-2 overflow-auto max-h-32">
-                        {children}
-                      </pre>
-                    ),
-                    code: ({ children, className }) =>
-                      className ? (
-                        <code className={className}>{children}</code>
-                      ) : (
-                        <code className="bg-secondary/50 px-1 py-0.5 rounded text-xs font-mono">
-                          {children}
-                        </code>
-                      ),
-                  }}
-                >
-                  {message.content}
-                </Markdown>
+                <MarkdownRenderer content={message.content} />
               </div>
             </div>
           ))}
