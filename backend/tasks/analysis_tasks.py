@@ -7,6 +7,7 @@ from worker import celery_app
 from app.services.analysis_service import analysis_service
 from app.core.database import SessionLocal
 from app.models.analysis import AnalysisTask, AnalysisResult, AnalysisStatus, AnalysisType
+from app.core.state_machine import StateMachine
 from app.utils.websocket_publisher import websocket_publisher
 import traceback
 import requests
@@ -101,19 +102,31 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
     # 这确保了 Worker 进程能使用正确的 Redis 配置
     websocket_publisher.reinitialize()
 
-    # 创建数据库会话
-    db = SessionLocal()
+    # 初始化状态机
+    sm = StateMachine(task_id)
 
     try:
-        # 获取任务记录并更新状态为运行中
-        task = db.query(AnalysisTask).filter(AnalysisTask.task_id == task_id).first()
-        if task:
-            task.status = AnalysisStatus.PROCESSING
-            task.started_at = datetime.now()
-            task.progress = 10
-            task.current_step = "analyst_team"
-            db.commit()
-            db.refresh(task)
+        # ==================== 检查点 1: 初始化 ====================
+        sm.create_checkpoint("initializing", {
+            "symbol": symbol,
+            "analysis_type": analysis_type
+        })
+
+        # 创建数据库会话
+        db = SessionLocal()
+
+        try:
+            # 获取任务记录并更新状态为运行中
+            task = db.query(AnalysisTask).filter(AnalysisTask.task_id == task_id).first()
+            if task:
+                task.status = AnalysisStatus.PROCESSING
+                task.started_at = datetime.now()
+                task.progress = 10
+                task.current_step = "analyst_team"
+                db.commit()
+                db.refresh(task)
+        finally:
+            db.close()
 
         # 发布 WebSocket 任务状态更新
         websocket_publisher.publish_task_update(
@@ -143,6 +156,13 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
         # 构建请求
         tradingagents_url = os.getenv("TRADINGAGENTS_URL", "http://tradingagents:8001")
         request_url = f"{tradingagents_url}/analyze"
+
+        # ==================== 检查点 2: 调用服务前 ====================
+        sm.create_checkpoint("calling_service", {
+            "symbol": symbol,
+            "analysis_date": analysis_date,
+            "url": request_url
+        })
 
         # 发布 WebSocket 进度更新
         websocket_publisher.publish_task_progress(
@@ -199,6 +219,13 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
         if not final_state or not processed_signal:
             raise RetryableError("TradingAgents 返回的数据格式错误")
 
+        # ==================== 检查点 3: 服务调用成功 ====================
+        sm.create_checkpoint("service_called", {
+            "response_size": len(response.text),
+            "has_final_state": final_state is not None,
+            "processed_signal": processed_signal
+        })
+
         # 根据 final_state 确定当前分析阶段并更新数据库
         current_stage = get_current_stage(final_state)
 
@@ -211,9 +238,14 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
         )
 
         # 同步更新数据库 current_step
-        if task:
-            task.current_step = current_stage
-            db.commit()
+        db = SessionLocal()
+        try:
+            task = db.query(AnalysisTask).filter(AnalysisTask.task_id == task_id).first()
+            if task:
+                task.current_step = current_stage
+                db.commit()
+        finally:
+            db.close()
 
         # 更新任务进度
         current_task.update_state(
@@ -249,8 +281,18 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
             meta={"current": 90, "total": 100, "status": "保存分析结果"}
         )
 
+        # ==================== 检查点 4: 保存结果前 ====================
+        sm.create_checkpoint("saving_result", {
+            "result_summary": result.get("summary", "")[:100]
+        })
+
         # 使用AnalysisService保存分析结果，这样会自动解析detailed_analysis字段
         analysis_service.save_analysis_result(task_id, result)
+
+        # ==================== 检查点 5: 任务完成 ====================
+        sm.create_checkpoint("completed", {
+            "completed_at": datetime.now().isoformat()
+        })
 
         # 发布任务完成消息
         websocket_publisher.publish_task_complete(
@@ -258,6 +300,9 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
             result=result,
             message="分析任务已完成"
         )
+
+        # 标记任务完成（清除检查点）
+        sm.complete()
 
         # 返回成功结果
         return {"status": "completed", "result": result}
@@ -275,6 +320,9 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
             error_type="network_error"
         )
 
+        # 标记失败（保留检查点以便重试时恢复）
+        sm.mark_failed(error_message)
+
         raise RetryableError(error_message)
 
     except Exception as e:
@@ -288,17 +336,11 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
             error_type="unknown_error"
         )
 
-        # 更新数据库中的任务状态
-        with db:
-            task = db.query(AnalysisTask).filter(AnalysisTask.task_id == task_id).first()
-            if task:
-                task.status = AnalysisStatus.FAILED
-                task.error_message = error_message
-                task.current_step = "分析失败"
-                db.commit()
+        # 标记失败（清除检查点）
+        sm.mark_failed(error_message)
 
         raise e
 
     finally:
-        # 关闭数据库会话
-        db.close()
+        # 关闭状态机
+        sm.close()

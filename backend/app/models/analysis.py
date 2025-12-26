@@ -49,6 +49,7 @@ class AnalysisTask(Base):
     progress = Column(Integer, default=0)
     current_step = Column(String(100), nullable=True)
     error_message = Column(Text, nullable=True)
+    checkpoint_data = Column(JSON, nullable=True)  # 检查点数据，用于断点续传
     started_at = Column(DateTime, nullable=True)
     completed_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=func.now())
@@ -163,5 +164,3 @@ class AnalysisMessage(Base):
         Index("idx_analysis_messages_result_id", "result_id"),
         Index("idx_analysis_messages_role", "role"),
     )
-
-

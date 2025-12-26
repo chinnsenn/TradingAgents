@@ -18,6 +18,7 @@ from app.core.cache import (
     get_cached_analysis_result,
     invalidate_analysis_cache
 )
+from app.core.state_machine import StateMachine
 
 
 class AnalysisService:
@@ -348,20 +349,20 @@ class AnalysisService:
 
     def cancel_analysis_task(self, task_id: str) -> bool:
         """取消分析任务"""
-        db = SessionLocal()
         try:
+            # 使用状态机标记任务取消
+            sm = StateMachine(task_id)
+            try:
+                sm.mark_cancelled(reason="user_cancelled")
+            finally:
+                sm.close()
+
+            # 撤销 Celery 任务
             self.celery_app.control.revoke(task_id, terminate=True)
-            task = db.query(AnalysisTask).filter(AnalysisTask.task_id == task_id).first()
-            if task:
-                task.status = AnalysisStatus.CANCELLED.value
-                task.completed_at = datetime.now()
-                db.commit()
+
             return True
         except Exception as e:
-            db.rollback()
             raise Exception(f"取消分析任务失败: {str(e)}")
-        finally:
-            db.close()
 
     def get_all_tasks(
         self,
