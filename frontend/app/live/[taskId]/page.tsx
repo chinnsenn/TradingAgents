@@ -292,6 +292,21 @@ export default function LiveTaskPage() {
                             : 0,
                     }))}
                   />
+                ) : task.status === "running" ? (
+                  <Card className="glass-card p-4">
+                    <p className="text-sm text-muted-foreground mb-2">
+                      正在执行分析任务...
+                    </p>
+                    <div className="h-2 bg-secondary/30 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-primary/50 transition-all duration-500"
+                        style={{ width: `${task.progress}%` }}
+                      />
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      进度: {task.progress}%
+                    </p>
+                  </Card>
                 ) : (
                   <Card className="glass-card p-4">
                     <p className="text-sm text-muted-foreground">

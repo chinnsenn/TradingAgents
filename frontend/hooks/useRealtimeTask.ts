@@ -403,9 +403,7 @@ export function useRealtimeTask(
   }, [taskId, enabled]);
 
   const { isConnected, subscribe, connect, disconnect } = useWebSocket({
-    url: wsToken
-      ? `${WEBSOCKET_URL}/${taskId}?token=${wsToken}`
-      : `${WEBSOCKET_URL}/${taskId}`,
+    url: wsToken ? `${WEBSOCKET_URL}/${taskId}?token=${wsToken}` : undefined, // token 未准备好时不创建连接
     autoConnect: false, // 手动控制连接
     onConnect: () => {
       console.log("🔌 已连接到任务 WebSocket:", taskId);
@@ -423,7 +421,7 @@ export function useRealtimeTask(
     },
   });
 
-  // 当令牌可用时，尝试连接
+  // 当 token 准备好后才尝试连接
   useEffect(() => {
     if (enabled && taskId && wsToken) {
       connect();
@@ -480,11 +478,17 @@ export function useRealtimeTask(
         console.log("📊 收到进度更新:", message);
         const payload = message.payload;
         if (isProgressPayload(payload)) {
-          // 使用节流队列更新
+          // 使用节流队列更新，同时同步 agent_status
           queueTaskUpdate({
             progress: payload.progress,
             stage: payload.stage,
             currentAgent: payload.current_step,
+            progressDetail: {
+              progress: payload.progress,
+              stage: payload.stage,
+              agent_status: payload.agent_status,
+              current_step: payload.current_step,
+            },
           });
         }
       },

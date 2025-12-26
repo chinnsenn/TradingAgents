@@ -3,8 +3,13 @@
  * 提供 WebSocket 连接的 React 状态管理
  */
 
-import { useEffect, useState, useRef, useCallback } from 'react';
-import { getWebSocketConnection, WebSocketMessage, WebSocketEventType, WebSocketConnection } from '@/lib/websocket/connection';
+import { useEffect, useState, useRef, useCallback } from "react";
+import {
+  createWebSocketConnection,
+  WebSocketMessage,
+  WebSocketEventType,
+  WebSocketConnection,
+} from "@/lib/websocket/connection";
 
 export interface UseWebSocketOptions {
   url?: string;
@@ -22,10 +27,15 @@ export interface UseWebSocketReturn {
   disconnect: () => void;
   reconnect: () => Promise<void>;
   send: (message: Record<string, unknown>) => void;
-  subscribe: (eventType: WebSocketEventType, callback: (message: WebSocketMessage) => void) => () => void;
+  subscribe: (
+    eventType: WebSocketEventType,
+    callback: (message: WebSocketMessage) => void,
+  ) => () => void;
 }
 
-export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketReturn {
+export function useWebSocket(
+  options: UseWebSocketOptions = {},
+): UseWebSocketReturn {
   const {
     url,
     autoConnect = false,
@@ -66,10 +76,10 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
     setError(null);
 
     try {
-      if (!connectionRef.current) {
-        connectionRef.current = getWebSocketConnection(url);
+      if (!connectionRef.current && url) {
+        connectionRef.current = createWebSocketConnection(url);
       }
-      await connectionRef.current.connect();
+      await connectionRef.current?.connect();
       setIsConnected(true);
       setIsConnecting(false);
       onConnectRef.current?.();
@@ -105,15 +115,18 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
     }
   }, []);
 
-  const subscribe = useCallback((
-    eventType: WebSocketEventType,
-    callback: (message: WebSocketMessage) => void
-  ) => {
-    if (connectionRef.current) {
-      return connectionRef.current.subscribe(eventType, callback);
-    }
-    return () => {};
-  }, []);
+  const subscribe = useCallback(
+    (
+      eventType: WebSocketEventType,
+      callback: (message: WebSocketMessage) => void,
+    ) => {
+      if (connectionRef.current) {
+        return connectionRef.current.subscribe(eventType, callback);
+      }
+      return () => {};
+    },
+    [],
+  );
 
   // 监听连接状态变化
   useEffect(() => {
@@ -136,10 +149,10 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
 
     const establishConnection = async () => {
       try {
-        if (!connectionRef.current) {
-          connectionRef.current = getWebSocketConnection(url);
+        if (!connectionRef.current && url) {
+          connectionRef.current = createWebSocketConnection(url);
         }
-        await connectionRef.current.connect();
+        await connectionRef.current?.connect();
         setIsConnected(true);
         onConnectRef.current?.();
       } catch (err) {

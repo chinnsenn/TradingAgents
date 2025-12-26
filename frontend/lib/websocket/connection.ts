@@ -297,26 +297,21 @@ export class WebSocketConnection {
   }
 }
 
-// ==================== 全局连接管理 ====================
-
-let globalConnection: WebSocketConnection | null = null;
+// ==================== 连接工厂 ====================
 
 /**
- * 获取 WebSocket 连接实例
+ * 创建独立的 WebSocket 连接实例
+ * 每个任务使用自己的连接，避免全局单例导致的连接冲突
  */
-export function getWebSocketConnection(url?: string): WebSocketConnection {
-  if (!globalConnection && url) {
-    globalConnection = new WebSocketConnection(url);
-  }
-  return globalConnection!;
+export function createWebSocketConnection(url: string): WebSocketConnection {
+  return new WebSocketConnection(url);
 }
 
 /**
- * 关闭全局 WebSocket 连接
+ * 关闭连接（保留用于向后兼容）
  */
-export function closeWebSocketConnection(): void {
-  if (globalConnection) {
-    globalConnection.disconnect();
-    globalConnection = null;
-  }
+export function closeWebSocketConnection(
+  connection: WebSocketConnection,
+): void {
+  connection.disconnect();
 }
