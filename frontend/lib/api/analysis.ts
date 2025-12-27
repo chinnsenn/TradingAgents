@@ -167,9 +167,14 @@ function isTaskProgressData(data: unknown): data is TaskProgress {
  * 验证状态字符串是否有效
  */
 function isValidStatus(status: string): status is AnalysisStatus {
-  return ["pending", "running", "success", "failed", "cancelled"].includes(
-    status,
-  );
+  return [
+    "pending",
+    "running",
+    "progress",
+    "success",
+    "failed",
+    "cancelled",
+  ].includes(status);
 }
 
 /**
@@ -200,6 +205,8 @@ function getProgressByStatus(status: string): number {
       return 0;
     case "running":
       return 25; // 初始进度设为 25%，让用户看到任务正在进行
+    case "progress":
+      return 50; // progress 状态显示 50%
     case "success":
       return 100;
     case "failed":

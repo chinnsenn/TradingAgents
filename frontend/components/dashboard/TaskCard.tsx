@@ -55,6 +55,13 @@ const STATUS_CONFIG: Record<
     bgColor: "bg-yellow-500/20",
     label: "等待中",
   },
+  // 🆕 添加 progress 状态（与 running 相同）
+  progress: {
+    icon: Loader,
+    color: "text-blue-400",
+    bgColor: "bg-blue-500/20",
+    label: "运行中",
+  },
   cancelled: {
     icon: XCircle,
     color: "text-gray-400",

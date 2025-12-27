@@ -2,11 +2,27 @@
 FastAPI应用入口点
 """
 import os
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1 import stocks, analysis, system, llm
-from app.api.ws import router as ws_router
+from app.api.ws import router as ws_router, redis_manager
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """应用生命周期管理：启动时初始化 Redis 监听器"""
+    # 启动时：初始化并启动 Redis 订阅监听
+    print("🚀 启动 Redis 订阅监听器...")
+    redis_manager.init_redis()
+    print("✅ Redis 初始化完成，开始启动监听...")
+    await redis_manager.start_listening()
+    print("✅ Redis 订阅监听器已启动")
+    yield
+    # 关闭时：停止监听
+    print("🛑 停止 Redis 订阅监听器...")
+    await redis_manager.stop_listening()
+    print("✅ Redis 订阅监听器已停止")
 
 # 创建FastAPI应用实例
 app = FastAPI(
@@ -15,6 +31,7 @@ app = FastAPI(
     version="1.0.0",
     docs_url="/docs",
     redoc_url="/redoc",
+    lifespan=lifespan,  # 添加生命周期管理
 )
 
 # 配置CORS中间件

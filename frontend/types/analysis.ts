@@ -10,6 +10,7 @@
 export type AnalysisStatus =
   | "pending"
   | "running"
+  | "progress" // 🆕 添加 progress 状态（任务进行中）
   | "success"
   | "failed"
   | "cancelled";

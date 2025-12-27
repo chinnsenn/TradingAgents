@@ -102,6 +102,22 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
     # 这确保了 Worker 进程能使用正确的 Redis 配置
     websocket_publisher.reinitialize()
 
+    # 🆕 任务开始时立即发布初始状态（不依赖后续逻辑）
+    print(f"📡 [Task {task_id}] 发布任务启动消息")
+    websocket_publisher.publish_task_update(
+        task_id=task_id,
+        status="running",
+        current_agent="initializing",
+        progress=5,
+        ticker=symbol
+    )
+    websocket_publisher.publish_task_progress(
+        task_id=task_id,
+        progress=5,
+        stage="initializing",
+        status="正在初始化分析任务..."
+    )
+
     # 初始化状态机
     sm = StateMachine(task_id)
 

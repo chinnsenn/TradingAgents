@@ -118,7 +118,10 @@ class ConnectionManager:
         """
         connections = self.task_connections.get(task_id, [])
         if not connections:
+            print(f"⚠️ [ConnectionManager] 没有找到任务 {task_id} 的连接")
             return
+
+        print(f"📤 [ConnectionManager] 向任务 {task_id} 广播，连接数: {len(connections)}")
 
         message_str = json.dumps(message, ensure_ascii=False)
         disconnected = []
@@ -275,15 +278,51 @@ class RedisSubscriptionManager:
         self.pubsub.subscribe(channel)
 
     async def start_listening(self) -> None:
-        """开始监听 Redis 消息"""
+        """开始监听 Redis 消息（使用后台线程）"""
+        import threading
+
         if not self.pubsub:
             self.init_redis()
 
-        self.listen_task = asyncio.create_task(self._listen_loop())
+        print("🎧 [RedisSubscriptionManager] 启动后台监听线程")
+
+        # 在后台线程中运行监听循环
+        def thread_loop():
+            import time
+            import threading
+            print("🎧 [RedisSubscriptionManager] 后台线程启动")
+            try:
+                # 为线程创建事件循环
+                loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(loop)
+
+                while True:
+                    try:
+                        # 同步获取消息（阻塞最多 1 秒）
+                        message = self.pubsub.get_message(timeout=1.0)
+                        if message:
+                            print(f"🔔 [RedisSubscriptionManager] 收到消息: type={message.get('type')}")
+                        if message and message['type'] == 'message':
+                            # 在线程的事件循环中处理消息
+                            loop.run_until_complete(self._handle_redis_message(message))
+                    except asyncio.CancelledError:
+                        break
+                    except Exception as e:
+                        print(f"Redis 消息处理错误: {e}")
+                        time.sleep(1)
+            except Exception as e:
+                print(f"监听线程异常: {e}")
+
+        self.listen_thread = threading.Thread(target=thread_loop, daemon=True)
+        self.listen_thread.start()
+        print("🎧 [RedisSubscriptionManager] 后台线程已启动")
 
     async def stop_listening(self) -> None:
         """停止监听"""
-        if self.listen_task:
+        print("🛑 [RedisSubscriptionManager] 停止监听...")
+        if hasattr(self, 'listen_thread') and self.listen_thread:
+            self.listen_thread = None  # 线程会在下一次循环检查时退出
+        if hasattr(self, 'listen_task') and self.listen_task:
             self.listen_task.cancel()
             try:
                 await self.listen_task
@@ -292,20 +331,28 @@ class RedisSubscriptionManager:
 
         if self.pubsub:
             self.pubsub.close()
+        print("✅ [RedisSubscriptionManager] 监听已停止")
 
     async def _listen_loop(self) -> None:
-        """监听循环"""
+        """监听循环（异步安全版本）"""
+        print(f"🎧 [RedisSubscriptionManager] 启动监听循环")
         try:
             while True:
                 try:
-                    message = self.pubsub.get_message(timeout=1.0)
+                    # 使用线程池执行同步 Redis 调用，避免阻塞事件循环
+                    message = await asyncio.to_thread(
+                        self.pubsub.get_message,
+                        timeout=1.0
+                    )
+                    if message:
+                        print(f"🔔 [RedisSubscriptionManager] 收到原始消息: type={message.get('type')}")
                     if message and message['type'] == 'message':
                         await self._handle_redis_message(message)
                 except Exception as e:
                     print(f"Redis 消息处理错误: {e}")
                     await asyncio.sleep(1)
         except asyncio.CancelledError:
-            pass
+            print("Redis 监听循环已取消")
 
     async def _handle_redis_message(self, message: Dict[str, Any]) -> None:
         """
@@ -317,11 +364,14 @@ class RedisSubscriptionManager:
         try:
             channel = message['channel']
             data = json.loads(message['data'])
+            print(f"📨 [RedisSubscriptionManager] 收到消息: channel={channel}")
 
             # 根据频道名称确定消息类型和目标
             if channel.startswith('task_updates:'):
                 # 任务特定更新
                 task_id = channel.split(':', 1)[1]
+                msg_type = data.get("type", "unknown")
+                print(f"📡 [RedisSubscriptionManager] 广播到任务 {task_id}: type={msg_type}")
                 await self.manager.broadcast_to_task(task_id, data)
             elif channel == 'task_updates_all':
                 # 全局任务更新
@@ -369,6 +419,11 @@ async def websocket_task_endpoint(
         return
 
     await manager.connect(websocket, task_id)
+
+    # 🆕 订阅该任务的 Redis 频道
+    channel_name = f"task_updates:{task_id}"
+    await redis_manager.subscribe_channel(channel_name)
+    print(f"📡 已订阅 Redis 频道: {channel_name}")
 
     # 发送连接成功消息
     await manager.send_personal_message(

@@ -31,6 +31,8 @@ interface HistoryCardProps {
 const STATUS_CONFIG = {
   pending: { color: "warning" as const, text: "等待中", icon: Clock },
   running: { color: "info" as const, text: "运行中", icon: Clock },
+  // 🆕 添加 progress 状态（与 running 相同）
+  progress: { color: "info" as const, text: "运行中", icon: Clock },
   success: { color: "success" as const, text: "成功", icon: CheckCircle },
   failed: { color: "error" as const, text: "失败", icon: XCircle },
   cancelled: { color: "secondary" as const, text: "已取消", icon: XCircle },

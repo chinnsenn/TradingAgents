@@ -48,12 +48,20 @@ export interface UseRealtimeTaskReturn {
   isConnected: boolean;
   error: string | null;
   refetch: () => void;
-  // 新增：任务完成后加载的详情数据
+  // 任务完成后加载的详情数据
   debateData: DebatePanelData | null;
   reportsData: ReportsPanelData | null;
   messagesData: MessagesPanelData | null;
   agentProgress: AgentProgressGrid | null;
   isDetailsLoading: boolean;
+  // 降级轮询和诊断状态
+  lastMessageTime: number;
+  isPolling: boolean;
+  diagnostics: {
+    wsConnected: boolean;
+    messageCount: number;
+    reconnectAttempts: number;
+  };
 }
 
 const WEBSOCKET_URL =
@@ -231,8 +239,10 @@ function parseHistoryToItems(
 const LOG_UPDATE_THROTTLE_MS = 100; // 日志更新节流 100ms
 const MAX_LOGS = 1000; // 最多保留 1000 条日志
 const LOG_BUFFER_SIZE = 100; // 日志缓冲区大小
-const TASK_UPDATE_THROTTLE_MS = 500; // 任务状态更新节流 500ms
-const FALLBACK_POLL_INTERVAL = 30000; // WebSocket 断开时降级轮询 30 秒
+const TASK_UPDATE_THROTTLE_MS = 200; // 任务状态更新节流 200ms（从 500ms 优化）
+const FALLBACK_POLL_INTERVAL = 2000; // WebSocket 断开时降级轮询 2 秒（从 30s 优化）
+const FALLBACK_POLL_TIMEOUT = 5000; // WebSocket 无消息 5 秒后启动降级轮询
+const CRITICAL_UPDATE_THROTTLE_MS = 0; // 关键更新无节流
 
 // ==================== 主 Hook ====================
 
@@ -297,6 +307,15 @@ export function useRealtimeTask(
     null,
   );
 
+  // 🆕 降级轮询状态
+  const [lastMessageTime, setLastMessageTime] = useState<number>(Date.now());
+  const [isPolling, setIsPolling] = useState(false);
+  const [diagnostics, setDiagnostics] = useState({
+    wsConnected: false,
+    messageCount: 0,
+    reconnectAttempts: 0,
+  });
+
   // 重置状态当 taskId 变化时
   useEffect(() => {
     detailsLoadedRef.current = false;
@@ -313,16 +332,28 @@ export function useRealtimeTask(
     queryKey: ["task", taskId],
     queryFn: () => getTaskStatus(taskId),
     enabled: enabled && !!taskId,
+    staleTime: 30000, // 30 秒内视为新鲜数据，减少重复请求
+    gcTime: 5 * 60 * 1000, // 缓存 5 分钟
+    refetchOnWindowFocus: false, // 页面聚焦时不强制刷新
   });
 
   // 使用本地状态来合并 WebSocket 和 API 数据
   const [localTask, setLocalTask] = useState<AnalysisTask | null>(null);
 
-  // 当 API 响应更新时，同步到本地状态
+  // 当 API 响应更新时，同步到本地状态（保留已有的配置信息）
   useEffect(() => {
     if (taskResponse) {
       const transformedTask = transformTaskResponse(taskResponse);
-      setLocalTask(transformedTask);
+      setLocalTask((prev) => {
+        if (!prev) return transformedTask;
+        // 保留 prev 的配置信息，只用 API 数据更新进度等动态字段
+        return {
+          ...transformedTask,
+          ticker: prev.ticker || transformedTask.ticker,
+          date: prev.date || transformedTask.date,
+          config: prev.config.ticker ? prev.config : transformedTask.config,
+        };
+      });
     }
   }, [taskResponse]);
 
@@ -357,7 +388,7 @@ export function useRealtimeTask(
 
     // 仅在 WebSocket 未连接且任务运行时，使用降级轮询
     if (task.status === "running" || task.status === "pending") {
-      // 如果 WebSocket 未连接，每 30 秒降级轮询一次
+      // 如果 WebSocket 未连接，每 2 秒降级轮询一次（优化后）
       fallbackInterval = setInterval(() => {
         if (!isWebSocketConnectedRef.current) {
           console.log("🔄 WebSocket 断开，使用降级轮询获取任务状态");
@@ -372,6 +403,43 @@ export function useRealtimeTask(
       }
     };
   }, [task, enabled, refetchTask]);
+
+  // 🆕 智能降级轮询：WebSocket 连接但 5 秒无消息时启动轮询
+  useEffect(() => {
+    if (!task || !enabled) return;
+    // 使用 ref 代替 isConnected，避免块作用域问题
+    if (!isWebSocketConnectedRef.current || task.status !== "running") {
+      setIsPolling(false);
+      return;
+    }
+
+    const checkInterval = setInterval(() => {
+      const timeSinceLastMessage = Date.now() - lastMessageTime;
+
+      // 5 秒无消息且任务运行中，启动轮询
+      if (timeSinceLastMessage > FALLBACK_POLL_TIMEOUT && !isPolling) {
+        console.warn("⚠️ WebSocket 无消息超过 5 秒，启动降级轮询");
+        setIsPolling(true);
+      }
+    }, 1000);
+
+    return () => clearInterval(checkInterval);
+  }, [task, enabled, lastMessageTime, isPolling]);
+
+  // 🆕 降级轮询逻辑
+  useEffect(() => {
+    if (!isPolling || !task || task.status !== "running") {
+      setIsPolling(false);
+      return;
+    }
+
+    const pollInterval = setInterval(() => {
+      console.log("🔄 降级轮询获取任务状态...");
+      refetchTask();
+    }, FALLBACK_POLL_INTERVAL);
+
+    return () => clearInterval(pollInterval);
+  }, [isPolling, task, refetchTask]);
 
   // 计算进度
   const progress: AnalysisProgress | null = task
@@ -432,40 +500,55 @@ export function useRealtimeTask(
   useEffect(() => {
     if (!taskId) return;
 
-    // 使用 ref 存储当前任务配置，避免闭包问题
-    const taskRef = { current: task };
-    const taskConfigRef = { current: task?.config };
-
     // 任务更新（节流写入）
     const unsubscribeUpdate = subscribe(
       "task_update",
       (message: WebSocketMessage) => {
         console.log("📡 收到任务更新:", message);
+        // 🆕 更新消息时间和诊断
+        setLastMessageTime(Date.now());
+        setIsPolling(false);
+        setDiagnostics((prev) => ({
+          ...prev,
+          messageCount: prev.messageCount + 1,
+        }));
+
         if (isTaskUpdatePayload(message.payload)) {
-          // 使用节流队列更新，避免高频重渲染
+          // 使用节流队列更新，只更新进度字段，保留 API 返回的配置信息
           queueTaskUpdate({
-            id: message.payload.task_id,
             status: message.payload.status as AnalysisTask["status"],
             progress: message.payload.progress ?? 0,
             currentAgent: message.payload.current_agent,
           });
-          // 使用 ref 调用回调
+          // 回调传递完整对象（从 localTask 获取配置信息）
+          const currentTask = localTask; // 捕获当前值，避免闭包问题
           onTaskUpdateRef.current?.({
             id: message.payload.task_id,
             status: message.payload.status as AnalysisTask["status"],
             progress: message.payload.progress ?? 0,
             currentAgent: message.payload.current_agent,
-            // 保留现有任务的配置信息
-            ticker: taskConfigRef.current?.ticker || "",
-            date: taskConfigRef.current?.date || "",
-            createdAt: taskRef.current?.createdAt || new Date().toISOString(),
-            config: taskConfigRef.current || {
+            ticker: currentTask?.ticker || "",
+            date: currentTask?.date || "",
+            createdAt: currentTask?.createdAt || new Date().toISOString(),
+            config: currentTask?.config || {
               ticker: "",
               date: "",
               analysts: [],
               research_depth: 3,
               researchDepth: 3,
             },
+            stage: currentTask?.stage,
+            startedAt: currentTask?.startedAt,
+            completedAt: currentTask?.completedAt,
+            summary: currentTask?.summary,
+            error: currentTask?.error,
+            recommendation: currentTask?.recommendation,
+            risk_level: currentTask?.risk_level,
+            confidence_score: currentTask?.confidence_score,
+            detailed_analysis: currentTask?.detailed_analysis,
+            agents_results: currentTask?.agents_results,
+            logs: currentTask?.logs,
+            progressDetail: currentTask?.progressDetail,
           });
         }
       },
@@ -476,6 +559,14 @@ export function useRealtimeTask(
       "task_progress",
       (message: WebSocketMessage) => {
         console.log("📊 收到进度更新:", message);
+        // 🆕 更新消息时间和诊断
+        setLastMessageTime(Date.now());
+        setIsPolling(false);
+        setDiagnostics((prev) => ({
+          ...prev,
+          messageCount: prev.messageCount + 1,
+        }));
+
         const payload = message.payload;
         if (isProgressPayload(payload)) {
           // 使用节流队列更新，同时同步 agent_status
@@ -499,6 +590,14 @@ export function useRealtimeTask(
       "task_complete",
       async (message: WebSocketMessage) => {
         console.log("✅ 任务完成:", message);
+        // 🆕 更新消息时间和诊断
+        setLastMessageTime(Date.now());
+        setIsPolling(false);
+        setDiagnostics((prev) => ({
+          ...prev,
+          messageCount: prev.messageCount + 1,
+        }));
+
         if (isCompletePayload(message.payload)) {
           // 立即更新状态（任务完成是重要节点，不节流）
           try {
@@ -534,6 +633,14 @@ export function useRealtimeTask(
       "task_error",
       (message: WebSocketMessage) => {
         console.error("❌ 任务错误:", message);
+        // 🆕 更新消息时间和诊断
+        setLastMessageTime(Date.now());
+        setIsPolling(false);
+        setDiagnostics((prev) => ({
+          ...prev,
+          messageCount: prev.messageCount + 1,
+        }));
+
         if (isErrorPayload(message.payload)) {
           const errorMsg = message.payload.message || "任务执行出错";
           setError(errorMsg);
@@ -553,6 +660,14 @@ export function useRealtimeTask(
           return;
         }
         lastLogUpdateRef.current = now;
+
+        // 🆕 更新消息时间和诊断
+        setLastMessageTime(Date.now());
+        setIsPolling(false);
+        setDiagnostics((prev) => ({
+          ...prev,
+          messageCount: prev.messageCount + 1,
+        }));
 
         if (isLogPayload(message.payload)) {
           const newLog: AnalysisLog = {
@@ -793,12 +908,16 @@ export function useRealtimeTask(
         pendingRefetchRef.current = false;
       }
     },
-    // 新增返回值
+    // 详情数据
     debateData,
     reportsData,
     messagesData,
     agentProgress,
     isDetailsLoading,
+    // 降级轮询和诊断状态
+    lastMessageTime,
+    isPolling,
+    diagnostics,
   };
 }
 

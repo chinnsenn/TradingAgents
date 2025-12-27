@@ -73,6 +73,14 @@ export function TaskOverview({ task }: TaskOverviewProps) {
       animate: true,
       gradient: "from-amber-500/20 to-orange-500/10",
     },
+    // 🆕 添加 progress 状态（与 running 相同）
+    progress: {
+      icon: Activity,
+      label: "运行中",
+      variant: "info",
+      animate: true,
+      gradient: "from-blue-500/20 to-cyan-500/10",
+    },
   };
 
   // 风险等级映射

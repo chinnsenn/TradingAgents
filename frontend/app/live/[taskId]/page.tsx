@@ -109,6 +109,9 @@ export default function LiveTaskPage() {
     reportsData,
     messagesData,
     isDetailsLoading,
+    // 🆕 解构新增的状态
+    lastMessageTime,
+    isPolling,
   } = useRealtimeTask({
     taskId,
     enabled: true,
@@ -170,6 +173,14 @@ export default function LiveTaskPage() {
   // 防抖刷新：500ms 内只执行一次
   const debouncedRefresh = useDebounce(handleRefresh, 500);
 
+  // 🆕 格式化时间差
+  const formatTimeSince = (timestamp: number) => {
+    const diff = Date.now() - timestamp;
+    if (diff < 1000) return "刚刚";
+    if (diff < 60000) return `${Math.floor(diff / 1000)}秒前`;
+    return `${Math.floor(diff / 60000)}分钟前`;
+  };
+
   return (
     <div className="min-h-screen bg-background">
       {/* 顶部导航栏 */}
@@ -189,12 +200,26 @@ export default function LiveTaskPage() {
                 </h1>
                 <Badge
                   variant={isConnected ? "success" : "secondary"}
-                  className="flex items-center gap-1"
+                  className={cn(
+                    "flex items-center gap-1",
+                    // 🆕 运行中状态添加脉动效果
+                    task?.status === "running" && "animate-pulse",
+                  )}
                 >
                   {isConnected ? (
                     <>
                       <Wifi className="h-3 w-3" />
                       <span>实时</span>
+                      {/* 🆕 显示最后消息时间 */}
+                      <span className="text-xs ml-1 opacity-75">
+                        ({formatTimeSince(lastMessageTime)})
+                      </span>
+                      {/* 🆕 降级轮询指示器 */}
+                      {isPolling && (
+                        <span className="text-xs bg-amber-500/20 px-1 rounded ml-1">
+                          轮询中
+                        </span>
+                      )}
                     </>
                   ) : (
                     <>

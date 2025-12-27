@@ -82,6 +82,8 @@ const STAGE_LABELS: Record<AnalysisStage, string> = {
 const STATUS_CONFIG = {
   pending: { color: "warning" as const, text: "等待中" },
   running: { color: "info" as const, text: "运行中" },
+  // 🆕 添加 progress 状态（与 running 相同）
+  progress: { color: "info" as const, text: "运行中" },
   success: { color: "success" as const, text: "已完成" },
   failed: { color: "error" as const, text: "已失败" },
   cancelled: { color: "secondary" as const, text: "已取消" },

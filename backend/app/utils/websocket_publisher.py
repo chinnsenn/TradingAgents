@@ -125,15 +125,19 @@ class WebSocketPublisher:
         """
         redis_client = self._get_redis()
         if not redis_client:
-            print("Redis 不可用，跳过消息发布")
+            print(f"⚠️ Redis 不可用，跳过消息发布: channel={channel}")
             return False
 
         try:
             message_json = json.dumps(message, ensure_ascii=False)
-            redis_client.publish(channel, message_json)
+            # 🆕 添加发布日志
+            msg_type = message.get("type", "unknown")
+            print(f"📡 [WebSocket Publisher] 发布消息: channel={channel}, type={msg_type}")
+            result = redis_client.publish(channel, message_json)
+            print(f"✅ [WebSocket Publisher] 消息发布成功: channel={channel}, subscribers={result}")
             return True
         except Exception as e:
-            print(f"发布消息到频道 {channel} 失败: {e}")
+            print(f"❌ [WebSocket Publisher] 发布消息到频道 {channel} 失败: {e}")
             return False
 
     def publish_task_progress(

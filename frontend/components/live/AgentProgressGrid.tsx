@@ -90,6 +90,9 @@ export function AgentProgressGrid({
             className={cn(
               "flex items-center gap-2 p-2 rounded-lg border transition-all",
               getStatusColor(agent.status),
+              // 🆕 添加脉动动画表示运行中状态
+              agent.status === "in_progress" &&
+                "animate-pulse border-primary shadow-lg shadow-primary/10",
             )}
           >
             {getStatusIcon(agent.status)}
