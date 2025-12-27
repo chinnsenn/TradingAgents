@@ -588,33 +588,18 @@ December 18, 2025
 
 ## Completed Tasks
 
-### 5.1 TradingAgents 微服务化
+### 5.1 TradingAgents 直接集成
 
-#### 5.1.1 独立 FastAPI 服务
-- 创建 `tradingagents/app.py`:
-  - 基于 FastAPI 的独立 HTTP API 服务
-  - 提供 `/analyze` 端点执行股票分析
-  - 支持 `/health` 健康检查
-  - 避免直接模块导入，通过 HTTP API 调用
-  - 配置环境变量支持多 LLM 提供商
+#### 5.1.1 模块集成
+- 后端直接导入 `tradingagents` 模块执行分析
+- 使用 `TradingAgentsGraph` 进行股票分析
+- 通过 Celery worker 异步执行分析任务
+- 无需独立的 HTTP 服务
 
-#### 5.1.2 Docker 化配置
-- 创建 `docker/tradingagents/` 目录结构:
-  - `Dockerfile`: 基于 Python 3.11-slim 的容器配置
-  - `.dockerignore`: 构建时忽略文件和目录
-  - `README.md`: 详细使用文档和架构说明
-- 配置特性:
-  - 使用 uv 高性能包管理器
-  - 安装完整 TradingAgents 依赖
-  - 暴露 8001 端口
-  - 优化构建和运行配置
-
-#### 5.1.3 Docker Compose 集成
-- 更新 `docker/compose/docker-compose.yml`:
-  - 添加 `tradingagents` 服务配置
-  - 配置网络连接到 `tradingagents-network`
-  - 设置健康检查和重启策略
-  - 集成到现有服务架构中
+#### 5.1.2 Docker 集成
+- `docker/backend/Dockerfile` 包含 `COPY tradingagents/ ./tradingagents/`
+- 后端镜像包含完整的 tradingagents 依赖
+- 简化部署架构，减少容器数量
 
 ### 5.2 任务执行优化
 
@@ -686,31 +671,24 @@ December 18, 2025
 
 ## Files Created/Modified
 
-### 新增 TradingAgents 服务文件
-1. `tradingagents/app.py` - 独立 FastAPI 服务
-2. `docker/tradingagents/Dockerfile` - 服务容器配置
-3. `docker/tradingagents/.dockerignore` - 构建忽略文件
-4. `docker/tradingagents/README.md` - 服务文档
-
 ### 后端服务文件
-5. `backend/app/core/cache.py` - 重构分层缓存策略
-6. `backend/app/services/analysis_service.py` - 集成缓存功能
-7. `backend/tasks/analysis_tasks.py` - 添加任务重试机制
-8. `backend/tasks/maintenance_tasks.py` - 新建维护任务
-9. `backend/worker.py` - 配置定时任务
+1. `backend/app/core/cache.py` - 重构分层缓存策略
+2. `backend/app/services/analysis_service.py` - 集成缓存功能
+3. `backend/tasks/analysis_tasks.py` - 添加任务重试机制
+4. `backend/tasks/maintenance_tasks.py` - 新建维护任务
+5. `backend/worker.py` - 配置定时任务
 
 ### Docker 配置文件
-10. `docker/backend/Dockerfile` - 优化后端容器
-11. `docker/compose/docker-compose.yml` - 完善服务编排
+6. `docker/backend/Dockerfile` - 包含 tradingagents 模块
+7. `docker/compose/docker-compose.yml` - 完善服务编排
 
 ## 架构优势
 
-### 微服务化优势
-1. **模块解耦**: TradingAgents 从直接导入改为 HTTP API 调用
-2. **独立部署**: 可独立扩展和部署 TradingAgents 服务
-3. **网络隔离**: 通过 Docker 网络进行服务间通信
-4. **重试机制**: 支持网络层面的重试和错误处理
-5. **可维护性**: 清晰的职责边界和依赖关系
+### 直接集成优势
+1. **简化架构**: 无需独立服务，减少容器数量
+2. **降低延迟**: 直接模块调用，无 HTTP 开销
+3. **统一管理**: 配置和依赖集中在一处
+4. **便于调试**: 本地函数调用更容易追踪
 
 ### 性能优化
 1. **分层缓存**: 多层级缓存策略减少外部 API 调用
@@ -724,21 +702,6 @@ December 18, 2025
 ```bash
 cd docker/compose
 docker-compose up -d --build
-```
-
-### 验证 TradingAgents 服务
-```bash
-# 检查服务状态
-curl http://localhost:8001/health
-
-# 执行分析测试
-curl -X POST http://localhost:8001/analyze \
-  -H "Content-Type: application/json" \
-  -d '{
-    "symbol": "AAPL",
-    "date": "2025-12-18",
-    "analysts": ["market", "social", "news", "fundamentals"]
-  }'
 ```
 
 ### 验证后端 API
@@ -769,9 +732,8 @@ curl http://localhost:8000/api/v1/stocks/quote/AAPL
 ```
 
 ## Success Criteria
-- ✅ TradingAgents 独立微服务部署成功
-- ✅ FastAPI 服务正常运行（端口 8001）
-- ✅ Docker Compose 完整服务编排
+- ✅ TradingAgents 直接集成到后端
+- ✅ Docker Compose 完整服务编排（7 服务）
 - ✅ 任务重试机制正常工作
 - ✅ 分层缓存策略有效
 - ✅ 定时任务正常执行

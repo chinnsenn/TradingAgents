@@ -163,50 +163,6 @@ services:
     networks:
       - tradingagents-network
 
-  # TradingAgents - 独立分析服务
-  tradingagents:
-    build:
-      context: ../../
-      dockerfile: docker/tradingagents/Dockerfile
-    container_name: tradingagents-service
-    restart: unless-stopped
-    ports:
-      - "8001:8001"
-    environment:
-      # LLM配置
-      - LLM_PROVIDER=${LLM_PROVIDER:-openai}
-      - DEEP_THINK_LLM=${DEEP_THINK_MODEL:-o4-mini}
-      - QUICK_THINK_LLM=${QUICK_THINK_MODEL:-gpt-4o-mini}
-      - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.openai.com/v1}
-
-      # API密钥
-      - ALPHA_VANTAGE_API_KEY=${ALPHA_VANTAGE_API_KEY}
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
-      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
-      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
-      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
-
-      # 数据源配置
-      - DATA_SOURCE=${DATA_SOURCE:-yfinance}
-
-      # 分析配置
-      - DEFAULT_RESEARCH_DEPTH=${DEFAULT_RESEARCH_DEPTH:-3}
-      - MAX_DEBATE_ROUNDS=${MAX_DEBATE_ROUNDS:-3}
-
-    volumes:
-      - ../results:/app/eval_results
-      - ../cache:/app/tradingagents/dataflows/data_cache
-
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 60s
-
-    networks:
-      - tradingagents-network
-
   # Celery Beat - 定时任务调度
   celery-beat:
     build:

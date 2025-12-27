@@ -432,8 +432,8 @@ async def websocket_task_endpoint(
 
     await manager.connect(websocket, task_id)
 
-    # 🆕 订阅该任务的 Redis 频道
-    channel_name = f"task_updates:{task_id}"
+    # 🛠️ 修正：订阅与事件发布器相同格式的 Redis 频道
+    channel_name = f"task_events:{task_id}"
     await redis_manager.subscribe_channel(channel_name)
     print(f"📡 已订阅 Redis 频道: {channel_name}")
 
