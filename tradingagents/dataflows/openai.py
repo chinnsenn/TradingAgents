@@ -69,7 +69,15 @@ def get_global_news_openai(curr_date, look_back_days=7, limit=5):
         store=True,
     )
 
-    return response.output[1].content[0].text
+    # 安全解析响应，处理结构异常
+    try:
+        output = response.output
+        if len(output) >= 2 and hasattr(output[1], 'content') and output[1].content:
+            return output[1].content[0].text
+        return ""
+    except (IndexError, AttributeError) as e:
+        print(f"WARNING: OpenAI response parse failed: {e}")
+        return ""
 
 
 def get_fundamentals_openai(ticker, curr_date):
