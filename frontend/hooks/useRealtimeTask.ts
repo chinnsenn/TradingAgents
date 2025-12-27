@@ -248,6 +248,7 @@ export function useRealtimeTask(
   );
 
   const [lastMessageTime, setLastMessageTime] = useState<number>(Date.now());
+  const [lastProgress, setLastProgress] = useState<number>(0);
 
   // 重置状态当 taskId 变化时
   useEffect(() => {
@@ -480,6 +481,7 @@ export function useRealtimeTask(
         if (isErrorPayload(message.payload)) {
           const errorMsg = message.payload.message || "任务执行出错";
           setError(errorMsg);
+          // 🆕 错误时触发立即刷新，获取最新任务状态
           refetchTask();
           onTaskErrorRef.current?.(localTask as AnalysisTask, errorMsg);
         }
@@ -562,6 +564,35 @@ export function useRealtimeTask(
     }
   }, [task?.status, disconnect]);
 
+  // ==================== 🆕 轮询降级机制 ====================
+  // 当 WebSocket 断开或进度停滞时，启用轮询降级
+  useEffect(() => {
+    // WebSocket 断开时启用轮询
+    if (!isConnected && taskId && task?.status === "running") {
+      const pollInterval = setInterval(() => {
+        refetchTask();
+      }, 5000); // 每 5 秒轮询一次
+
+      return () => clearInterval(pollInterval);
+    }
+  }, [isConnected, taskId, task?.status, refetchTask]);
+
+  // 进度停滞检测：10 秒无更新时触发轮询
+  useEffect(() => {
+    if (task?.status === "running" && task.progress === lastProgress) {
+      const stagnatedTimeout = setTimeout(() => {
+        console.log("[WS] 进度停滞，触发轮询刷新");
+        refetchTask();
+      }, 10000); // 10 秒停滞则刷新
+
+      return () => clearTimeout(stagnatedTimeout);
+    }
+    // 进度更新时记录新值
+    if (task?.status === "running") {
+      setLastProgress(task.progress);
+    }
+  }, [task?.progress, task?.status, lastProgress, refetchTask]);
+
   // 任务完成时获取最终结果
   useEffect(() => {
     const currentStatus = task?.status;
@@ -600,9 +631,13 @@ export function useRealtimeTask(
     }
   }, [taskId]);
 
-  // 任务完成后加载详情数据
+  // 任务完成后加载详情数据（成功或失败都加载）
   useEffect(() => {
-    if (!task || task.status !== "success" || detailsLoadedRef.current) {
+    if (
+      !task ||
+      (task.status !== "success" && task.status !== "failed") ||
+      detailsLoadedRef.current
+    ) {
       return;
     }
 

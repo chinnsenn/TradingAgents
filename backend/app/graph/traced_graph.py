@@ -78,8 +78,9 @@ class TracedStateGraph:
             for node_name, output in chunk.items():
                 if output is None:
                     continue
-                # 发射节点结束事件
+                # 发射节点开始事件
                 phase, progress = self._get_phase_progress(node_name)
+                emitter.node_start(node_name, {"phase": phase, "progress": progress})
                 # 处理 output 可能是 dict 或 list 的情况
                 if isinstance(output, dict):
                     result_keys = list(output.keys())

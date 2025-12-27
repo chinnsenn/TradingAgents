@@ -30,24 +30,24 @@ def get_task_context() -> Optional[dict]:
 class EventEmitter:
     """全局事件发射器"""
 
-    # 节点到阶段和进度的映射
+    # 节点到阶段和进度的映射 (与 traced_graph.py 保持一致)
     PHASE_PROGRESS_MAP = {
         # Analyst Team (0-40)
-        "Market Analyst": ("analyst_team", 10),
-        "Social Analyst": ("analyst_team", 15),
-        "News Analyst": ("analyst_team", 20),
-        "Fundamentals": ("analyst_team", 25),
+        "market_analyst": ("analyst_team", 10),
+        "social_analyst": ("analyst_team", 15),
+        "news_analyst": ("analyst_team", 20),
+        "fundamentals_analyst": ("analyst_team", 25),
         # Researcher Team (40-70)
-        "Bull Researcher": ("research_team", 45),
-        "Bear Researcher": ("research_team", 50),
-        "Research Manager": ("research_team", 55),
+        "bull_researcher": ("research_team", 45),
+        "bear_researcher": ("research_team", 50),
+        "research_manager": ("research_team", 55),
         # Trading Team (70-90)
-        "Trader": ("trading_team", 75),
+        "trader": ("trading_team", 75),
         # Risk Team (90-100)
-        "Risky Analyst": ("risk_team", 92),
-        "Neutral Analyst": ("risk_team", 95),
-        "Safe Analyst": ("risk_team", 98),
-        "Risk Judge": ("risk_team", 100),
+        "risky_analyst": ("risk_team", 92),
+        "neutral_analyst": ("risk_team", 95),
+        "safe_analyst": ("risk_team", 98),
+        "risk_judge": ("risk_team", 100),
     }
 
     def set_context(self, context: dict) -> None:
