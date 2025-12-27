@@ -104,15 +104,23 @@ export class WebSocketConnection {
   private ws: WebSocket | null = null;
   private url: string;
   private reconnectAttempts = 0;
-  private maxReconnectAttempts = 5;
-  private reconnectDelay = 1000;
+  private maxReconnectAttempts = 10; // 增加重连次数
+  private reconnectDelay = 1000; // 基础重连延迟 1 秒
   private listeners: Map<WebSocketEventType, EventCallback[]> = new Map();
   private heartbeatInterval: NodeJS.Timeout | null = null;
   private reconnectTimer: NodeJS.Timeout | null = null;
   private isManualClose = false;
+  private reconnectCallback: (() => void) | null = null;
 
   constructor(url: string) {
     this.url = url;
+  }
+
+  /**
+   * 设置重连回调
+   */
+  setReconnectCallback(callback: () => void): void {
+    this.reconnectCallback = callback;
   }
 
   /**
@@ -128,6 +136,10 @@ export class WebSocketConnection {
           console.log("🔌 WebSocket 连接已建立");
           this.reconnectAttempts = 0;
           this.startHeartbeat();
+          // 重连成功时触发回调
+          if (this.reconnectCallback) {
+            this.reconnectCallback();
+          }
           resolve();
         };
 
@@ -248,10 +260,10 @@ export class WebSocketConnection {
    */
   private scheduleReconnect(): void {
     this.reconnectAttempts++;
-    // 指数退避，但最大延迟不超过30秒
+    // 指数退避，但最大延迟不超过 10 秒
     const delay = Math.min(
-      this.reconnectDelay * Math.pow(2, this.reconnectAttempts - 1),
-      30000,
+      this.reconnectDelay * Math.pow(1.5, this.reconnectAttempts - 1),
+      10000,
     );
 
     console.log(
@@ -259,6 +271,8 @@ export class WebSocketConnection {
     );
 
     this.reconnectTimer = setTimeout(() => {
+      // 重连前刷新 URL（可能 token 已更新）
+      this.refreshUrl();
       this.connect().catch((error) => {
         console.error("重连失败:", error);
         // 如果连接失败但不是手动关闭，继续尝试重连
@@ -270,6 +284,13 @@ export class WebSocketConnection {
         }
       });
     }, delay);
+  }
+
+  /**
+   * 刷新 URL（用于重连时获取新 token）
+   */
+  private refreshUrl(): void {
+    // 子类可以重写此方法以实现 URL 刷新
   }
 
   /**

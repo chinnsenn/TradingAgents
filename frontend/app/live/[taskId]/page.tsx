@@ -111,7 +111,6 @@ export default function LiveTaskPage() {
     isDetailsLoading,
     // 🆕 解构新增的状态
     lastMessageTime,
-    isPolling,
   } = useRealtimeTask({
     taskId,
     enabled: true,
@@ -214,12 +213,6 @@ export default function LiveTaskPage() {
                       <span className="text-xs ml-1 opacity-75">
                         ({formatTimeSince(lastMessageTime)})
                       </span>
-                      {/* 🆕 降级轮询指示器 */}
-                      {isPolling && (
-                        <span className="text-xs bg-amber-500/20 px-1 rounded ml-1">
-                          轮询中
-                        </span>
-                      )}
                     </>
                   ) : (
                     <>
