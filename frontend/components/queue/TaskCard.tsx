@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { ANALYST_TEAMS, ANALYST_COLORS } from "@/config/constants/analysis";
 import {
   AnalysisTask,
   AgentName,
@@ -21,6 +22,10 @@ import {
   TrendingUp,
   ChevronDown,
   ChevronUp,
+  TrendingUp as TrendingUpIcon,
+  MessageSquare,
+  Newspaper,
+  BarChart3,
 } from "lucide-react";
 
 // ==================== 常量配置 ====================
@@ -120,13 +125,19 @@ const AGENT_NAME_MAP: Record<AgentName, string> = {
   "Portfolio Manager": "投资组合经理",
 } as const;
 
-// 分析师名称映射
-const ANALYST_NAME_MAP: Record<string, string> = {
-  market: "市场",
-  social: "社交",
-  news: "新闻",
-  fundamentals: "基本面",
-} as const;
+// 分析师图标映射
+const ANALYST_ICON_MAP: Record<string, typeof TrendingUpIcon> = {
+  TrendingUp: TrendingUpIcon,
+  MessageSquare,
+  Newspaper,
+  BarChart3,
+};
+
+// 获取分析师名称
+const getAnalystName = (id: string) => {
+  const team = ANALYST_TEAMS.find((t) => t.id === id);
+  return team?.name || id;
+};
 
 // ==================== 类型定义 ====================
 
@@ -304,10 +315,6 @@ function ProgressSection({ task }: { task: AnalysisTask }) {
 // ==================== 元数据区域组件 ====================
 
 function MetaSection({ task }: { task: AnalysisTask }) {
-  const getAnalystsText = (analysts: string[]) => {
-    return analysts.map((a) => ANALYST_NAME_MAP[a] || a).join(", ");
-  };
-
   // 处理 config 为 null 的情况
   const analysts = task.config?.analysts || [];
   const researchDepth =
@@ -316,12 +323,46 @@ function MetaSection({ task }: { task: AnalysisTask }) {
 
   return (
     <div className="flex flex-wrap gap-y-2 text-sm">
-      <div className="flex items-center gap-2 mr-6">
-        <span className="text-muted-foreground">分析师:</span>
-        <span className="truncate max-w-[200px]">
-          {analysts.length > 0 ? getAnalystsText(analysts) : "-"}
+      {/* 分析师团队 - 独占一行富样式显示 */}
+      <div className="w-full mb-2">
+        <span className="text-muted-foreground text-xs mb-2 block">
+          分析师团队
         </span>
+        <div className="flex flex-wrap gap-2">
+          {analysts.length > 0 ? (
+            analysts.map((analyst) => {
+              const colorConfig = ANALYST_COLORS[analyst];
+              const IconClass = colorConfig
+                ? ANALYST_ICON_MAP[colorConfig.icon]
+                : TrendingUpIcon;
+
+              return (
+                <div
+                  key={analyst}
+                  className={cn(
+                    "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg",
+                    "border border-current/10",
+                    "transition-all hover:scale-105 hover:shadow-md",
+                    colorConfig?.bg || "bg-muted",
+                    colorConfig?.color || "text-foreground"
+                  )}
+                >
+                  <IconClass className="h-3.5 w-3.5" />
+                  <span className="text-xs font-medium">
+                    {getAnalystName(analyst)}
+                  </span>
+                </div>
+              );
+            })
+          ) : (
+            <span className="text-xs text-muted-foreground italic">
+              未配置分析师
+            </span>
+          )}
+        </div>
       </div>
+
+      {/* 其他元数据保持原样 */}
       <div className="flex items-center gap-2 mr-6">
         <span className="text-muted-foreground">深度:</span>
         <span>{researchDepth} 级</span>

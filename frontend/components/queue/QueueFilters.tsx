@@ -1,6 +1,8 @@
 import { AnalysisStatus } from "@/types/analysis";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { Filter } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface QueueFiltersProps {
@@ -16,26 +18,11 @@ interface QueueFiltersProps {
 }
 
 const filterOptions = [
-  { status: "all" as const, label: "全部", key: "total", color: "default" },
-  {
-    status: "pending" as const,
-    label: "等待中",
-    key: "pending",
-    color: "warning",
-  },
-  {
-    status: "running" as const,
-    label: "运行中",
-    key: "running",
-    color: "info",
-  },
-  {
-    status: "success" as const,
-    label: "已完成",
-    key: "success",
-    color: "success",
-  },
-  { status: "failed" as const, label: "已失败", key: "failed", color: "error" },
+  { status: "all" as const, label: "全部", key: "total" },
+  { status: "pending" as const, label: "等待中", key: "pending" },
+  { status: "running" as const, label: "运行中", key: "running" },
+  { status: "success" as const, label: "已完成", key: "success" },
+  { status: "failed" as const, label: "已失败", key: "failed" },
 ];
 
 export function QueueFilters({
@@ -49,36 +36,45 @@ export function QueueFilters({
   };
 
   return (
-    <div className="glass-card p-4">
-      <h3 className="text-sm font-medium text-foreground/80 mb-3">筛选任务</h3>
-      <div className="flex flex-wrap gap-2">
-        {filterOptions.map((option) => {
-          const count = getCount(option.key);
-          const isSelected = selectedStatus === option.status;
+    <Card className="glass-card">
+      <CardContent className="p-6 space-y-4">
+        {/* 标题区 */}
+        <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+          <Filter className="h-4 w-4" />
+          <span>筛选任务</span>
+        </div>
 
-          return (
-            <Button
-              key={option.status}
-              variant="ghost"
-              onClick={() => onStatusChange(option.status)}
-              className={cn(
-                "relative px-4 py-2 rounded-lg transition-all duration-300 border border-transparent",
-                isSelected
-                  ? "bg-gradient-to-r from-blue-500/20 to-indigo-500/20 text-blue-400 border-blue-500/30 shadow-lg shadow-blue-500/10"
-                  : "bg-[var(--glass-bg)]/50 text-muted-foreground hover:bg-[var(--glass-hover)] hover:border-[var(--glass-border)] hover:text-foreground",
-              )}
-            >
-              <span className="relative z-10">{option.label}</span>
-              <Badge
-                variant="secondary"
-                className="ml-2 bg-[var(--glass-bg)] text-foreground"
+        {/* 按钮组 */}
+        <div className="flex flex-wrap gap-2">
+          {filterOptions.map((option) => {
+            const count = getCount(option.key);
+            const isSelected = selectedStatus === option.status;
+
+            return (
+              <Button
+                key={option.status}
+                variant={isSelected ? "default" : "ghost"}
+                size="sm"
+                onClick={() => onStatusChange(option.status)}
+                className={cn(
+                  "transition-all duration-200",
+                  isSelected
+                    ? "bg-blue-500/20 text-blue-400 border border-blue-500/30 shadow-lg shadow-blue-500/10"
+                    : "hover:bg-[var(--glass-hover)]",
+                )}
               >
-                {count}
-              </Badge>
-            </Button>
-          );
-        })}
-      </div>
-    </div>
+                <span className="relative z-10">{option.label}</span>
+                <Badge
+                  variant="secondary"
+                  className="ml-2 bg-[var(--glass-bg)] text-foreground"
+                >
+                  {count}
+                </Badge>
+              </Button>
+            );
+          })}
+        </div>
+      </CardContent>
+    </Card>
   );
 }
