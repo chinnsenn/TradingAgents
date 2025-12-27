@@ -35,6 +35,14 @@ RUN pip install --upgrade pip setuptools wheel && \
 # 复制后端项目文件
 COPY backend/ .
 
+# 复制主项目文件（用于 tradingagents 模块）
+COPY pyproject.toml ./
+COPY tradingagents/ ./tradingagents/
+COPY README.md ./
+
+# 安装主项目包（使 tradingagents 模块可用）
+RUN pip install -e .
+
 # 复制初始化脚本
 COPY backend/init_db.py /app/init_db.py
 

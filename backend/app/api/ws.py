@@ -286,6 +286,9 @@ class RedisSubscriptionManager:
 
         print("🎧 [RedisSubscriptionManager] 启动后台监听线程")
 
+        # 订阅新事件系统频道
+        await self.subscribe_channel("task_events")
+
         # 在后台线程中运行监听循环
         def thread_loop():
             import time
@@ -367,11 +370,17 @@ class RedisSubscriptionManager:
             print(f"📨 [RedisSubscriptionManager] 收到消息: channel={channel}")
 
             # 根据频道名称确定消息类型和目标
-            if channel.startswith('task_updates:'):
-                # 任务特定更新
+            if channel.startswith('task_events:'):
+                # 新事件系统：任务特定事件
                 task_id = channel.split(':', 1)[1]
                 msg_type = data.get("type", "unknown")
-                print(f"📡 [RedisSubscriptionManager] 广播到任务 {task_id}: type={msg_type}")
+                print(f"📡 [RedisSubscriptionManager] 事件推送到任务 {task_id}: type={msg_type}")
+                await self.manager.broadcast_to_task(task_id, data)
+            elif channel.startswith('task_updates:'):
+                # 旧格式：任务特定更新
+                task_id = channel.split(':', 1)[1]
+                msg_type = data.get("type", "unknown")
+                print(f"📡 [RedisSubscriptionManager] 旧格式广播到任务 {task_id}: type={msg_type}")
                 await self.manager.broadcast_to_task(task_id, data)
             elif channel == 'task_updates_all':
                 # 全局任务更新
@@ -379,6 +388,9 @@ class RedisSubscriptionManager:
             elif channel == 'system_notifications':
                 # 系统通知
                 await self.manager.broadcast_global(data)
+            elif channel == 'task_events':
+                # 新事件系统：全局事件
+                await self.manager.broadcast_all_tasks(data)
         except Exception as e:
             print(f"处理 Redis 消息失败: {e}")
 

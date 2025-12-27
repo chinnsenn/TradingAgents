@@ -24,6 +24,12 @@ numpy>=1.24.0
 yfinance>=0.2.40
 akshare>=1.11.0
 
+# LLM and Agents
+langgraph>=0.4.0
+langchain-openai>=0.3.0
+langchain-anthropic>=0.3.0
+langchain-google-genai>=2.0.0
+
 # Technical Analysis
 # pandas_ta  # Commented out as it's not available on PyPI
 ta-lib>=0.4.0

@@ -1,17 +1,20 @@
 """
-分析任务Celery实现
+分析任务 Celery 实现
+使用事件驱动的进度追踪系统
 """
 from celery import current_task
 from datetime import datetime
 from worker import celery_app
 from app.services.analysis_service import analysis_service
 from app.core.database import SessionLocal
-from app.models.analysis import AnalysisTask, AnalysisResult, AnalysisStatus, AnalysisType
+from app.models.analysis import AnalysisTask, AnalysisStatus
 from app.core.state_machine import StateMachine
-from app.utils.websocket_publisher import websocket_publisher
+from app.events.emitter import emitter
+from app.events.publisher import event_publisher
+from app.events.models import EventType
+from app.graph.traced_graph import TracedStateGraph
+from tradingagents.graph.trading_graph import TradingAgentsGraph
 import traceback
-import requests
-import os
 
 
 # 定义可重试的异常类型
@@ -25,61 +28,12 @@ class NonRetryableError(Exception):
     pass
 
 
-def get_current_stage(final_state: dict) -> str:
-    """
-    根据 final_state 中的 chunk key 判断当前分析阶段
-
-    阶段映射（参考 technical_architecture.md）：
-    - analyst_team: 分析师团队 (market_report, sentiment_report, news_report, fundamentals_report)
-    - research_team: 研究团队 (investment_debate_state)
-    - trading_team: 交易团队 (trader_investment_plan)
-    - risk_management: 风控管理 (risk_debate_state, 无 judge_decision)
-    - portfolio_management: 组合管理 (risk_debate_state, 有 judge_decision)
-    """
-    if not final_state:
-        return "analyst_team"
-
-    # 检查分析师团队阶段
-    analyst_reports = ["market_report", "sentiment_report", "news_report", "fundamentals_report"]
-    has_any_analyst_report = any(report in final_state for report in analyst_reports)
-    all_analyst_reports_complete = all(report in final_state for report in analyst_reports)
-
-    if has_any_analyst_report:
-        # 如果所有报告都完成，进入研究团队阶段
-        if all_analyst_reports_complete:
-            return "research_team"
-        return "analyst_team"
-
-    # 检查研究团队阶段
-    if "investment_debate_state" in final_state:
-        debate_state = final_state["investment_debate_state"]
-        if debate_state.get("judge_decision"):
-            return "trading_team"
-        return "research_team"
-
-    # 检查交易团队阶段
-    if "trader_investment_plan" in final_state:
-        return "risk_management"
-
-    # 检查风控/组合管理阶段
-    if "risk_debate_state" in final_state:
-        risk_state = final_state["risk_debate_state"]
-        if risk_state.get("judge_decision"):
-            return "portfolio_management"
-        return "risk_management"
-
-    return "analyst_team"
-
-
 @celery_app.task(
     bind=True,
     autoretry_for=(
         RetryableError,
         ConnectionError,
         TimeoutError,
-        requests.exceptions.ConnectionError,
-        requests.exceptions.Timeout,
-        requests.exceptions.RequestException
     ),
     retry_kwargs={'max_retries': 3, 'countdown': 60},
     retry_backoff=True,
@@ -90,7 +44,7 @@ def get_current_stage(final_state: dict) -> str:
 )
 def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
     """
-    Celery任务：运行交易智能体分析
+    Celery 任务：运行交易智能体分析（事件驱动版本）
 
     Args:
         task_id: 任务ID
@@ -98,265 +52,128 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
         analysis_type: 分析类型
         **kwargs: 其他参数
     """
-    # 在 Celery Worker 环境中重新初始化 WebSocket Publisher
-    # 这确保了 Worker 进程能使用正确的 Redis 配置
-    websocket_publisher.reinitialize()
+    # ==================== 1. 初始化事件上下文 ====================
+    # 在 Celery Worker 环境中重新初始化 Redis 连接
+    event_publisher.reinitialize()
 
-    # 🆕 任务开始时立即发布初始状态（不依赖后续逻辑）
-    print(f"📡 [Task {task_id}] 发布任务启动消息")
-    websocket_publisher.publish_task_update(
-        task_id=task_id,
-        status="running",
-        current_agent="initializing",
-        progress=5,
-        ticker=symbol
-    )
-    websocket_publisher.publish_task_progress(
-        task_id=task_id,
-        progress=5,
-        stage="initializing",
-        status="正在初始化分析任务..."
-    )
+    # 设置任务上下文
+    emitter.set_context({
+        "task_id": task_id,
+        "symbol": symbol,
+        "analysis_type": analysis_type
+    })
+
+    # 发射图开始事件
+    emitter.graph_start("initializing", 5, {"symbol": symbol})
 
     # 初始化状态机
     sm = StateMachine(task_id)
 
     try:
-        # ==================== 检查点 1: 初始化 ====================
+        # ==================== 2. 数据库状态更新 ====================
         sm.create_checkpoint("initializing", {
             "symbol": symbol,
             "analysis_type": analysis_type
         })
 
-        # 创建数据库会话
         db = SessionLocal()
-
         try:
-            # 获取任务记录并更新状态为运行中
             task = db.query(AnalysisTask).filter(AnalysisTask.task_id == task_id).first()
             if task:
                 task.status = AnalysisStatus.PROCESSING
                 task.started_at = datetime.now()
-                task.progress = 10
-                task.current_step = "analyst_team"
+                task.progress = 5
+                task.current_step = "initializing"
                 db.commit()
-                db.refresh(task)
         finally:
             db.close()
 
-        # 发布 WebSocket 任务状态更新
-        websocket_publisher.publish_task_update(
-            task_id=task_id,
-            status="running",
-            current_agent="analyst_team",
-            progress=10
+        # 发射初始化完成事件
+        emitter.node_start("initializing", {"action": "开始分析任务"})
+
+        # ==================== 3. 创建并执行 TracedStateGraph ====================
+        # 发射节点开始事件
+        emitter.emit(
+            EventType.NODE_START,
+            "analyst_team",
+            10,
+            None,
+            {"action": "创建分析图"}
         )
 
-        # 发布 WebSocket 进度更新
-        websocket_publisher.publish_task_progress(
-            task_id=task_id,
-            progress=10,
-            stage="analyst_team",
-            status="初始化分析任务"
+        # 创建 TradingAgentsGraph
+        trading_graph = TradingAgentsGraph(
+            selected_analysts=["market", "social", "news", "fundamentals"],
+            debug=False
         )
 
-        # 更新任务进度
-        current_task.update_state(
-            state="PROGRESS",
-            meta={"current": 10, "total": 100, "status": "初始化分析任务"}
-        )
+        # 创建 TracedStateGraph
+        traced_graph = TracedStateGraph.from_trading_graph(trading_graph)
 
         # 获取当前日期
-        analysis_date = datetime.now().strftime('%Y-%m-%d')
+        trade_date = datetime.now().strftime('%Y-%m-%d')
 
-        # 构建请求
-        tradingagents_url = os.getenv("TRADINGAGENTS_URL", "http://tradingagents:8001")
-        request_url = f"{tradingagents_url}/analyze"
+        # 发射节点开始事件
+        emitter.node_start("market_analyst", {"action": "开始市场分析"})
 
-        # ==================== 检查点 2: 调用服务前 ====================
-        sm.create_checkpoint("calling_service", {
-            "symbol": symbol,
-            "analysis_date": analysis_date,
-            "url": request_url
-        })
+        # 直接执行 Graph（无 HTTP 调用！）
+        final_state, signal = traced_graph.execute(symbol, trade_date)
 
-        # 发布 WebSocket 进度更新
-        websocket_publisher.publish_task_progress(
-            task_id=task_id,
-            progress=30,
-            stage="analyst_team",
-            status="正在调用 TradingAgents 服务"
-        )
+        # ==================== 4. 保存结果 ====================
+        emitter.graph_end("complete", 100, {"signal": signal})
 
-        # 更新任务进度
-        current_task.update_state(
-            state="PROGRESS",
-            meta={"current": 30, "total": 100, "status": "正在调用 TradingAgents 服务"}
-        )
+        # 格式化结果
+        result = {
+            "summary": f"分析已完成，股票代码: {symbol}",
+            "recommendation": signal if signal else "无具体建议",
+            "risk_level": "moderate",
+            "confidence_score": 0.7,
+            "detailed_analysis": final_state,
+            "financial_metrics": {},
+            "technical_indicators": {},
+            "market_sentiment": {},
+            "news_analysis": {},
+            "agents_results": final_state
+        }
 
-        # 发送 HTTP 请求
-        response = requests.post(
-            request_url,
-            json={
-                "symbol": symbol,
-                "date": analysis_date,
-                "analysts": ["market", "social", "news", "fundamentals"],
-                "debug": False
-            },
-            timeout=1200  # 20分钟超时
-        )
+        # 保存到数据库
+        analysis_service.save_analysis_result(task_id, result)
 
-        # 检查响应
-        if response.status_code != 200:
-            error_msg = f"TradingAgents 服务调用失败: HTTP {response.status_code}"
-            websocket_publisher.publish_task_error(
-                task_id=task_id,
-                error_message=error_msg,
-                error_type="connection_error"
-            )
-            raise RetryableError(error_msg)
-
-        result_data = response.json()
-
-        # 检查业务逻辑是否成功
-        if not result_data.get("success", False):
-            error_msg = result_data.get("error", "TradingAgents 分析失败")
-            websocket_publisher.publish_task_error(
-                task_id=task_id,
-                error_message=error_msg,
-                error_type="analysis_error"
-            )
-            raise RetryableError(error_msg)
-
-        # 提取结果
-        final_state = result_data.get("final_state")
-        processed_signal = result_data.get("processed_signal")
-
-        if not final_state or not processed_signal:
-            raise RetryableError("TradingAgents 返回的数据格式错误")
-
-        # ==================== 检查点 3: 服务调用成功 ====================
-        sm.create_checkpoint("service_called", {
-            "response_size": len(response.text),
-            "has_final_state": final_state is not None,
-            "processed_signal": processed_signal
-        })
-
-        # 根据 final_state 确定当前分析阶段并更新数据库
-        current_stage = get_current_stage(final_state)
-
-        # 发布 WebSocket 进度更新
-        websocket_publisher.publish_task_progress(
-            task_id=task_id,
-            progress=80,
-            stage=current_stage,
-            status="处理分析结果"
-        )
-
-        # 同步更新数据库 current_step
+        # 更新数据库状态
         db = SessionLocal()
         try:
             task = db.query(AnalysisTask).filter(AnalysisTask.task_id == task_id).first()
             if task:
-                task.current_step = current_stage
+                task.status = AnalysisStatus.COMPLETED
+                task.completed_at = datetime.now()
+                task.progress = 100
+                task.current_step = "completed"
+                task.result = result
                 db.commit()
         finally:
             db.close()
 
-        # 更新任务进度
-        current_task.update_state(
-            state="PROGRESS",
-            meta={"current": 80, "total": 100, "status": "处理分析结果"}
-        )
-
-        # 格式化结果以匹配AnalysisResult模型结构
-        result = {
-            "summary": f"分析已完成，股票代码: {symbol}",
-            "recommendation": processed_signal if processed_signal else "无具体建议",
-            "risk_level": "moderate",  # 应该从分析中确定
-            "confidence_score": 0.7,   # 应该从分析中计算
-            "detailed_analysis": final_state,
-            "financial_metrics": {},   # 如果有则从final_state提取
-            "technical_indicators": {}, # 如果有则从final_state提取
-            "market_sentiment": {},    # 如果有则从final_state提取
-            "news_analysis": {},       # 如果有则从final_state提取
-            "agents_results": final_state  # 存储来自智能体的完整状态
-        }
-
-        # 发布 WebSocket 进度更新
-        websocket_publisher.publish_task_progress(
-            task_id=task_id,
-            progress=90,
-            stage=current_stage,
-            status="保存分析结果"
-        )
-
-        # 更新任务进度
-        current_task.update_state(
-            state="PROGRESS",
-            meta={"current": 90, "total": 100, "status": "保存分析结果"}
-        )
-
-        # ==================== 检查点 4: 保存结果前 ====================
-        sm.create_checkpoint("saving_result", {
-            "result_summary": result.get("summary", "")[:100]
-        })
-
-        # 使用AnalysisService保存分析结果，这样会自动解析detailed_analysis字段
-        analysis_service.save_analysis_result(task_id, result)
-
-        # ==================== 检查点 5: 任务完成 ====================
-        sm.create_checkpoint("completed", {
-            "completed_at": datetime.now().isoformat()
-        })
-
-        # 发布任务完成消息
-        websocket_publisher.publish_task_complete(
-            task_id=task_id,
-            result=result,
-            message="分析任务已完成"
-        )
-
-        # 标记任务完成（清除检查点）
+        # 标记完成
         sm.complete()
 
-        # 返回成功结果
-        return {"status": "completed", "result": result}
-
-    except (requests.exceptions.ConnectionError,
-            requests.exceptions.Timeout,
-            requests.exceptions.RequestException) as e:
-        # 网络相关错误，可重试
-        error_message = f"TradingAgents 服务连接失败: {str(e)}"
-
-        # 发布错误消息
-        websocket_publisher.publish_task_error(
-            task_id=task_id,
-            error_message=error_message,
-            error_type="network_error"
-        )
-
-        # 标记失败（保留检查点以便重试时恢复）
-        sm.mark_failed(error_message)
-
-        raise RetryableError(error_message)
+        return {"status": "completed", "signal": signal}
 
     except Exception as e:
-        # 其他错误
-        error_message = f"分析任务失败: {str(e)}"
+        error_msg = str(e)
+        tb = traceback.format_exc()
 
-        # 发布错误消息
-        websocket_publisher.publish_task_error(
-            task_id=task_id,
-            error_message=error_message,
-            error_type="unknown_error"
-        )
+        # 发射错误事件
+        emitter.error(error_msg, tb, "error")
 
-        # 标记失败（清除检查点）
-        sm.mark_failed(error_message)
+        # 标记失败
+        sm.mark_failed(error_msg)
 
-        raise e
+        # 根据错误类型决定是否重试
+        if isinstance(e, (ConnectionError, TimeoutError)):
+            raise RetryableError(error_msg)
+        raise
 
     finally:
-        # 关闭状态机
+        # 清理上下文
+        emitter.clear_context()
         sm.close()
