@@ -1,28 +1,29 @@
 /**
  * 实时任务监控 Hook
  * 通过 WebSocket 实时监听任务状态更新
+ * 使用后端 GraphEvent 格式
  */
 
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useWebSocket } from "./useWebSocket";
 import type {
-  WebSocketMessage,
-  TaskUpdatePayload,
+  FrontendWebSocketMessage,
   ProgressPayload,
-  LogPayload,
+  TaskUpdatePayload,
   CompletePayload,
   ErrorPayload,
-} from "@/lib/websocket/connection";
+  LogPayload,
+  FrontendEventType,
+} from "@/lib/websocket/adapter";
 import type {
   AnalysisTask,
   AnalysisProgress,
   AnalysisLog,
-  TaskProgress,
+  AnalysisStage,
   DebatePanelData,
   ReportsPanelData,
   MessagesPanelData,
   AgentProgressGrid,
-  AgentStatusMap,
 } from "@/types/analysis";
 import {
   getTaskStatus,
@@ -48,41 +49,21 @@ export interface UseRealtimeTaskReturn {
   isConnected: boolean;
   error: string | null;
   refetch: () => void;
-  // 任务完成后加载的详情数据
   debateData: DebatePanelData | null;
   reportsData: ReportsPanelData | null;
   messagesData: MessagesPanelData | null;
   agentProgress: AgentProgressGrid | null;
   isDetailsLoading: boolean;
-  // 连接状态
   lastMessageTime: number;
 }
 
 const WEBSOCKET_URL =
   process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:8000/api/v1/ws";
 
-// ==================== 类型守卫函数 ====================
+// ==================== 类型守卫 ====================
 
-/**
- * 验证是否为有效的任务更新载荷
- */
-function isTaskUpdatePayload(data: unknown): data is TaskUpdatePayload {
-  if (!data || typeof data !== "object") {
-    return false;
-  }
-  const payload = data as Record<string, unknown>;
-  return (
-    typeof payload.task_id === "string" && typeof payload.status === "string"
-  );
-}
-
-/**
- * 验证是否为有效的进度更新载荷
- */
 function isProgressPayload(data: unknown): data is ProgressPayload {
-  if (!data || typeof data !== "object") {
-    return false;
-  }
+  if (!data || typeof data !== "object") return false;
   const payload = data as Record<string, unknown>;
   return (
     typeof payload.stage === "string" &&
@@ -92,13 +73,30 @@ function isProgressPayload(data: unknown): data is ProgressPayload {
   );
 }
 
-/**
- * 验证是否为有效的日志载荷
- */
+function isTaskUpdatePayload(data: unknown): data is TaskUpdatePayload {
+  if (!data || typeof data !== "object") return false;
+  const payload = data as Record<string, unknown>;
+  return typeof payload.status === "string";
+}
+
+function isCompletePayload(data: unknown): data is CompletePayload {
+  if (!data || typeof data !== "object") return false;
+  const payload = data as Record<string, unknown>;
+  return typeof payload.final_decision === "string";
+}
+
+function isErrorPayload(data: unknown): data is ErrorPayload {
+  if (!data || typeof data !== "object") return false;
+  const payload = data as Record<string, unknown>;
+  return (
+    typeof payload.code === "string" &&
+    typeof payload.message === "string" &&
+    typeof payload.recoverable === "boolean"
+  );
+}
+
 function isLogPayload(data: unknown): data is LogPayload {
-  if (!data || typeof data !== "object") {
-    return false;
-  }
+  if (!data || typeof data !== "object") return false;
   const payload = data as Record<string, unknown>;
   return (
     typeof payload.timestamp === "string" &&
@@ -108,50 +106,16 @@ function isLogPayload(data: unknown): data is LogPayload {
   );
 }
 
-/**
- * 验证是否为有效的完成载荷
- */
-function isCompletePayload(data: unknown): data is CompletePayload {
-  if (!data || typeof data !== "object") {
-    return false;
-  }
-  const payload = data as Record<string, unknown>;
-  return (
-    typeof payload.final_decision === "string" &&
-    typeof payload.summary === "string"
-  );
-}
-
-/**
- * 验证是否为有效的错误载荷
- */
-function isErrorPayload(data: unknown): data is ErrorPayload {
-  if (!data || typeof data !== "object") {
-    return false;
-  }
-  const payload = data as Record<string, unknown>;
-  return (
-    typeof payload.code === "string" &&
-    typeof payload.message === "string" &&
-    typeof payload.recoverable === "boolean"
-  );
-}
-
 // ==================== 辅助函数 ====================
 
-/**
- * 从进度载荷构建 AnalysisProgress
- */
 function buildAnalysisProgress(
   taskId: string,
   payload: ProgressPayload,
 ): AnalysisProgress {
-  // 计算当前 Agent 名称
   let currentAgent = "准备中";
   if (payload.current_step) {
     currentAgent = payload.current_step;
   } else if (payload.agent_status) {
-    // 查找状态为 in_progress 的 agent
     for (const [agent, status] of Object.entries(payload.agent_status)) {
       if (status === "in_progress") {
         currentAgent = agent;
@@ -160,9 +124,8 @@ function buildAnalysisProgress(
     }
   }
 
-  // 将 agent_status 转换为字符串描述
-  const completedCount = Object.values(payload.agent_status).filter(
-    (s) => s === "completed",
+  const completedCount = Object.entries(payload.agent_status).filter(
+    ([, s]) => s === "completed",
   ).length;
   const agentStatus = `${completedCount}/12 完成`;
 
@@ -175,10 +138,6 @@ function buildAnalysisProgress(
   };
 }
 
-/**
- * 解析辩论历史文本为数组
- * 正确处理 Markdown 格式，确保标题等元素被正确渲染
- */
 function parseHistoryToItems(
   history: string,
 ): Array<{ speaker: string; content: string }> {
@@ -186,7 +145,6 @@ function parseHistoryToItems(
   const items: Array<{ speaker: string; content: string }> = [];
   const lines = history.split("\n").filter((line) => line.trim());
 
-  // 已知的 speaker 模式列表
   const speakerPatterns = [
     "Bull Analyst:",
     "Bear Analyst:",
@@ -197,7 +155,6 @@ function parseHistoryToItems(
   ];
 
   for (const line of lines) {
-    // 检查是否匹配已知的 speaker 模式
     let matchedSpeaker = null;
     let content = line;
 
@@ -210,12 +167,8 @@ function parseHistoryToItems(
     }
 
     if (matchedSpeaker) {
-      items.push({
-        speaker: matchedSpeaker,
-        content: content,
-      });
+      items.push({ speaker: matchedSpeaker, content });
     } else if (line.includes(":")) {
-      // 兜底：使用原有的按第一个 `:` 分割逻辑
       const colonIndex = line.indexOf(":");
       items.push({
         speaker: line.slice(0, colonIndex).trim(),
@@ -228,13 +181,13 @@ function parseHistoryToItems(
   return items;
 }
 
-// ==================== 常量定义 ====================
+// ==================== 常量 ====================
 
-const LOG_UPDATE_THROTTLE_MS = 50; // 日志更新节流 50ms（降低延迟）
-const MAX_LOGS = 1000; // 最多保留 1000 条日志
-const LOG_BUFFER_SIZE = 50; // 日志缓冲区大小
-const TASK_UPDATE_THROTTLE_MS = 50; // 任务状态更新节流 50ms（降低延迟）
-const RECONNECT_INTERVAL = 1000; // 重连间隔 1 秒
+const LOG_UPDATE_THROTTLE_MS = 50;
+const MAX_LOGS = 1000;
+const LOG_BUFFER_SIZE = 50;
+const TASK_UPDATE_THROTTLE_MS = 50;
+const RECONNECT_INTERVAL = 1000;
 
 // ==================== 主 Hook ====================
 
@@ -250,13 +203,12 @@ export function useRealtimeTask(
     onLogUpdate,
   } = options;
 
-  // 使用 useRef 存储回调，稳定依赖
+  // 使用 ref 存储回调
   const onTaskUpdateRef = useRef(onTaskUpdate);
   const onTaskCompleteRef = useRef(onTaskComplete);
   const onTaskErrorRef = useRef(onTaskError);
   const onLogUpdateRef = useRef(onLogUpdate);
 
-  // 同步更新 ref
   useEffect(() => {
     onTaskUpdateRef.current = onTaskUpdate;
   }, [onTaskUpdate]);
@@ -273,7 +225,6 @@ export function useRealtimeTask(
   const [logs, setLogs] = useState<AnalysisLog[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  // 新增：详情数据状态
   const [debateData, setDebateData] = useState<DebatePanelData | null>(null);
   const [reportsData, setReportsData] = useState<ReportsPanelData | null>(null);
   const [messagesData, setMessagesData] = useState<MessagesPanelData | null>(
@@ -282,16 +233,13 @@ export function useRealtimeTask(
   const [agentProgress, setAgentProgress] = useState<AgentProgressGrid | null>(
     null,
   );
-  // 使用 ref 追踪详情加载状态，避免 useEffect 依赖问题
   const detailsLoadedRef = useRef(false);
   const [isDetailsLoading, setIsDetailsLoading] = useState(false);
 
-  // 节流和去重 Refs
   const lastLogUpdateRef = useRef<number>(0);
   const pendingRefetchRef = useRef<boolean>(false);
   const logBufferRef = useRef<AnalysisLog[]>([]);
 
-  // 任务状态节流 Refs
   const pendingTaskUpdateRef = useRef<Partial<AnalysisTask> | null>(null);
   const taskUpdateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isWebSocketConnectedRef = useRef(false);
@@ -299,7 +247,6 @@ export function useRealtimeTask(
     null,
   );
 
-  // 🆕 降级轮询状态
   const [lastMessageTime, setLastMessageTime] = useState<number>(Date.now());
 
   // 重置状态当 taskId 变化时
@@ -318,21 +265,18 @@ export function useRealtimeTask(
     queryKey: ["task", taskId],
     queryFn: () => getTaskStatus(taskId),
     enabled: enabled && !!taskId,
-    staleTime: 30000, // 30 秒内视为新鲜数据，减少重复请求
-    gcTime: 5 * 60 * 1000, // 缓存 5 分钟
-    refetchOnWindowFocus: false, // 页面聚焦时不强制刷新
+    staleTime: 30000,
+    gcTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
   });
 
-  // 使用本地状态来合并 WebSocket 和 API 数据
   const [localTask, setLocalTask] = useState<AnalysisTask | null>(null);
 
-  // 当 API 响应更新时，同步到本地状态（保留已有的配置信息）
   useEffect(() => {
     if (taskResponse) {
       const transformedTask = transformTaskResponse(taskResponse);
       setLocalTask((prev) => {
         if (!prev) return transformedTask;
-        // 保留 prev 的配置信息，只用 API 数据更新进度等动态字段
         return {
           ...transformedTask,
           ticker: prev.ticker || transformedTask.ticker,
@@ -345,7 +289,6 @@ export function useRealtimeTask(
 
   const task = localTask;
 
-  // 任务状态节流更新函数
   const queueTaskUpdate = useCallback((update: Partial<AnalysisTask>) => {
     pendingTaskUpdateRef.current = {
       ...pendingTaskUpdateRef.current,
@@ -366,7 +309,6 @@ export function useRealtimeTask(
     }, TASK_UPDATE_THROTTLE_MS);
   }, []);
 
-  // 计算进度
   const progress: AnalysisProgress | null = task
     ? {
         taskId: task.id,
@@ -377,10 +319,8 @@ export function useRealtimeTask(
       }
     : null;
 
-  // WebSocket 连接
   const [wsToken, setWsToken] = useState<string | null>(null);
 
-  // 获取 WebSocket 令牌
   useEffect(() => {
     if (enabled && taskId) {
       getWebSocketToken(taskId)
@@ -389,64 +329,61 @@ export function useRealtimeTask(
         })
         .catch((err) => {
           console.error("获取 WebSocket 令牌失败:", err);
-          // 即使令牌获取失败，也要尝试连接 WebSocket
           setWsToken(null);
         });
     }
   }, [taskId, enabled]);
 
   const { isConnected, subscribe, connect, disconnect } = useWebSocket({
-    url: wsToken ? `${WEBSOCKET_URL}/${taskId}?token=${wsToken}` : undefined, // token 未准备好时不创建连接
-    autoConnect: false, // 手动控制连接
+    url: wsToken ? `${WEBSOCKET_URL}/${taskId}?token=${wsToken}` : undefined,
+    autoConnect: false,
     onConnect: () => {
-      console.log("🔌 已连接到任务 WebSocket:", taskId);
+      console.log("[WS] 已连接到任务:", taskId);
       isWebSocketConnectedRef.current = true;
       setError(null);
     },
     onDisconnect: () => {
-      console.log("❌ WebSocket 连接断开:", taskId);
+      console.log("[WS] 连接断开:", taskId);
       isWebSocketConnectedRef.current = false;
     },
     onError: (err) => {
-      console.error("WebSocket 连接错误:", err);
+      console.error("[WS] 连接错误:", err);
       isWebSocketConnectedRef.current = false;
       setError("连接错误，请检查网络");
     },
   });
 
-  // 当 token 准备好后才尝试连接
   useEffect(() => {
     if (enabled && taskId && wsToken) {
       connect();
     }
   }, [enabled, taskId, wsToken, connect]);
 
-  // 订阅任务更新事件
+  // 订阅消息事件
   useEffect(() => {
     if (!taskId) return;
 
-    // 任务更新（节流写入）
+    // 任务状态更新
     const unsubscribeUpdate = subscribe(
-      "task_update",
-      (message: WebSocketMessage) => {
-        console.log("📡 收到任务更新:", message);
-        // 🆕 更新消息时间
+      "task_update" as FrontendEventType,
+      (message: FrontendWebSocketMessage) => {
+        console.log("[WS] 任务更新:", message);
         setLastMessageTime(Date.now());
 
         if (isTaskUpdatePayload(message.payload)) {
-          // 使用节流队列更新，只更新进度字段，保留 API 返回的配置信息
+          const payload = message.payload as TaskUpdatePayload;
           queueTaskUpdate({
-            status: message.payload.status as AnalysisTask["status"],
-            progress: message.payload.progress ?? 0,
-            currentAgent: message.payload.current_agent,
+            status: payload.status as AnalysisTask["status"],
+            progress: payload.progress ?? 0,
+            currentAgent: payload.current_agent ?? undefined,
           });
-          // 回调传递完整对象（从 localTask 获取配置信息）
-          const currentTask = localTask; // 捕获当前值，避免闭包问题
+
+          const currentTask = localTask;
           onTaskUpdateRef.current?.({
-            id: message.payload.task_id,
-            status: message.payload.status as AnalysisTask["status"],
-            progress: message.payload.progress ?? 0,
-            currentAgent: message.payload.current_agent,
+            id: taskId,
+            status: payload.status as AnalysisTask["status"],
+            progress: payload.progress ?? 0,
+            currentAgent: payload.current_agent ?? undefined,
             ticker: currentTask?.ticker || "",
             date: currentTask?.date || "",
             createdAt: currentTask?.createdAt || new Date().toISOString(),
@@ -474,26 +411,24 @@ export function useRealtimeTask(
       },
     );
 
-    // 进度更新（节流写入）
+    // 进度更新
     const unsubscribeProgress = subscribe(
-      "task_progress",
-      (message: WebSocketMessage) => {
-        console.log("📊 收到进度更新:", message);
-        // 🆕 更新消息时间
+      "task_progress" as FrontendEventType,
+      (message: FrontendWebSocketMessage) => {
+        console.log("[WS] 进度更新:", message);
         setLastMessageTime(Date.now());
 
         const payload = message.payload;
         if (isProgressPayload(payload)) {
-          // 使用节流队列更新，同时同步 agent_status
           queueTaskUpdate({
             progress: payload.progress,
             stage: payload.stage,
-            currentAgent: payload.current_step,
+            currentAgent: payload.current_step ?? undefined,
             progressDetail: {
               progress: payload.progress,
               stage: payload.stage,
               agent_status: payload.agent_status,
-              current_step: payload.current_step,
+              current_step: payload.current_step ?? undefined,
             },
           });
         }
@@ -502,17 +437,15 @@ export function useRealtimeTask(
 
     // 任务完成
     const unsubscribeComplete = subscribe(
-      "task_complete",
-      async (message: WebSocketMessage) => {
-        console.log("✅ 任务完成:", message);
-        // 🆕 更新消息时间
+      "task_complete" as FrontendEventType,
+      async (message: FrontendWebSocketMessage) => {
+        console.log("[WS] 任务完成:", message);
         setLastMessageTime(Date.now());
 
         if (isCompletePayload(message.payload)) {
-          // 立即更新状态（任务完成是重要节点，不节流）
           try {
             const result = await getTaskResult(taskId);
-            console.log("📄 获取到完整任务结果:", result);
+            console.log("[WS] 获取到完整任务结果:", result);
 
             setLocalTask((prev) => {
               if (!prev) return prev;
@@ -533,17 +466,15 @@ export function useRealtimeTask(
             });
           }
         }
-        // 回调使用本地状态中的任务数据
         onTaskCompleteRef.current?.(localTask as AnalysisTask);
       },
     );
 
     // 任务错误
     const unsubscribeError = subscribe(
-      "task_error",
-      (message: WebSocketMessage) => {
-        console.error("❌ 任务错误:", message);
-        // 🆕 更新消息时间
+      "task_error" as FrontendEventType,
+      (message: FrontendWebSocketMessage) => {
+        console.error("[WS] 任务错误:", message);
         setLastMessageTime(Date.now());
 
         if (isErrorPayload(message.payload)) {
@@ -555,18 +486,16 @@ export function useRealtimeTask(
       },
     );
 
-    // 日志更新（带节流和缓冲区）
+    // 日志更新
     const unsubscribeLog = subscribe(
-      "log_update",
-      (message: WebSocketMessage) => {
-        // 节流：跳过频繁的日志更新
+      "log_update" as FrontendEventType,
+      (message: FrontendWebSocketMessage) => {
         const now = Date.now();
         if (now - lastLogUpdateRef.current < LOG_UPDATE_THROTTLE_MS) {
           return;
         }
         lastLogUpdateRef.current = now;
 
-        // 🆕 更新消息时间
         setLastMessageTime(Date.now());
 
         if (isLogPayload(message.payload)) {
@@ -575,16 +504,12 @@ export function useRealtimeTask(
             level: message.payload.level,
             agent: message.payload.agent,
             content: message.payload.content,
-            tool_call: message.payload.tool_call?.name,
           };
 
-          // 先添加到缓冲区
           logBufferRef.current.push(newLog);
 
-          // 当缓冲区满或日志较少时批量更新状态
           if (logBufferRef.current.length >= 10) {
             setLogs((prev) => {
-              // 限制日志数组大小
               const mergedLogs = [...prev, ...logBufferRef.current];
               logBufferRef.current = [];
 
@@ -605,15 +530,9 @@ export function useRealtimeTask(
       unsubscribeError();
       unsubscribeLog();
     };
-  }, [
-    taskId,
-    subscribe,
-    refetchTask,
-    // 移除 task 和 localTask 依赖，避免每次状态更新都重新订阅
-    // onTaskUpdate, onTaskComplete, onTaskError, onLogUpdate 回调通过 useRef 稳定
-  ]);
+  }, [taskId, subscribe, refetchTask]);
 
-  // 定时刷新缓冲区中的日志
+  // 定时刷新日志缓冲区
   useEffect(() => {
     const flushInterval = setInterval(() => {
       if (logBufferRef.current.length > 0) {
@@ -627,15 +546,14 @@ export function useRealtimeTask(
           return mergedLogs;
         });
       }
-    }, 1000); // 每秒刷新一次缓冲区
+    }, 1000);
 
     return () => clearInterval(flushInterval);
   }, []);
 
-  // 任务完成后断开 WebSocket 连接
+  // 任务完成时断开连接
   useEffect(() => {
     if (task && (task.status === "success" || task.status === "failed")) {
-      // 延迟断开，让最后的更新完成
       const disconnectTimeout = setTimeout(() => {
         disconnect();
       }, 1000);
@@ -644,13 +562,12 @@ export function useRealtimeTask(
     }
   }, [task?.status, disconnect]);
 
-  // 当任务完成或失败时，获取最终结果（使用 ref 避免重复加载）
+  // 任务完成时获取最终结果
   useEffect(() => {
     const currentStatus = task?.status;
     const shouldLoad =
       currentStatus === "success" || currentStatus === "failed";
 
-    // 避免重复加载相同状态
     if (
       shouldLoad &&
       lastResultLoadedRef.current?.taskId === taskId &&
@@ -664,7 +581,7 @@ export function useRealtimeTask(
       getTaskResult(taskId)
         .then((result) => {
           if (result) {
-            console.log("📄 获取到任务结果:", result);
+            console.log("[WS] 获取到任务结果:", result);
             setLocalTask((prev) => {
               if (!prev) return prev;
               return {
@@ -681,11 +598,10 @@ export function useRealtimeTask(
           console.error("获取任务结果失败:", err);
         });
     }
-  }, [taskId]); // 只依赖 taskId，避免 task 对象变化触发
+  }, [taskId]);
 
-  // ==================== 任务完成后加载详情数据 ====================
+  // 任务完成后加载详情数据
   useEffect(() => {
-    // 使用 ref 追踪加载状态，避免重复加载
     if (!task || task.status !== "success" || detailsLoadedRef.current) {
       return;
     }
@@ -695,7 +611,7 @@ export function useRealtimeTask(
       setIsDetailsLoading(true);
       try {
         const result = await getTaskResult(taskId);
-        console.log("📄 加载详情数据:", result);
+        console.log("[WS] 加载详情数据:", result);
 
         // 构建辩论数据
         if (result.investment_debate_state || result.risk_debate_state) {
@@ -797,7 +713,6 @@ export function useRealtimeTask(
     isConnected,
     error,
     refetch: async () => {
-      // 请求去重：跳过进行中的请求
       if (pendingRefetchRef.current) {
         return;
       }
@@ -808,13 +723,11 @@ export function useRealtimeTask(
         pendingRefetchRef.current = false;
       }
     },
-    // 详情数据
     debateData,
     reportsData,
     messagesData,
     agentProgress,
     isDetailsLoading,
-    // 诊断状态
     lastMessageTime,
   };
 }
@@ -837,14 +750,15 @@ export function useRealtimeTasks(taskIds: string[]) {
     if (taskIds.length === 0) return;
 
     const unsubscribeUpdate = subscribe(
-      "task_update",
-      (message: WebSocketMessage) => {
+      "task_update" as FrontendEventType,
+      (message: FrontendWebSocketMessage) => {
         if (isTaskUpdatePayload(message.payload)) {
+          const payload = message.payload as TaskUpdatePayload;
           const updatedTask: AnalysisTask = {
-            id: message.payload.task_id,
-            status: message.payload.status as AnalysisTask["status"],
-            progress: message.payload.progress ?? 0,
-            currentAgent: message.payload.current_agent,
+            id: message.task_id,
+            status: payload.status as AnalysisTask["status"],
+            progress: payload.progress ?? 0,
+            currentAgent: payload.current_agent ?? undefined,
             ticker: "",
             date: "",
             createdAt: new Date().toISOString(),
@@ -858,7 +772,7 @@ export function useRealtimeTasks(taskIds: string[]) {
           };
           setTasks((prev) => {
             const updated = new Map(prev);
-            updated.set(message.taskId, updatedTask);
+            updated.set(message.task_id, updatedTask);
             return updated;
           });
         }
@@ -866,11 +780,11 @@ export function useRealtimeTasks(taskIds: string[]) {
     );
 
     const unsubscribeComplete = subscribe(
-      "task_complete",
-      (message: WebSocketMessage) => {
+      "task_complete" as FrontendEventType,
+      (message: FrontendWebSocketMessage) => {
         if (isCompletePayload(message.payload)) {
           const completedTask: AnalysisTask = {
-            id: message.taskId,
+            id: message.task_id,
             status: "success",
             progress: 100,
             ticker: "",
@@ -886,7 +800,7 @@ export function useRealtimeTasks(taskIds: string[]) {
           };
           setTasks((prev) => {
             const updated = new Map(prev);
-            updated.set(message.taskId, completedTask);
+            updated.set(message.task_id, completedTask);
             return updated;
           });
         }

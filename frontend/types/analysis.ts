@@ -68,12 +68,13 @@ export type AgentStatusMap = Record<AgentName, AgentStatus>;
 /**
  * 任务进度接口
  * 与 API 规范中的 TaskProgress 对应
+ * agent_status 使用 Partial 类型，支持 WebSocket 增量更新
  */
 export interface TaskProgress {
   stage: AnalysisStage;
   progress: number;
   current_step?: string;
-  agent_status: AgentStatusMap;
+  agent_status: Partial<AgentStatusMap>;
 }
 
 /**

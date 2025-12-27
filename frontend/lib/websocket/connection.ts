@@ -1,102 +1,21 @@
 /**
  * WebSocket 连接管理器
- * 负责管理 WebSocket 连接、重连、错误处理和消息分发
+ * 集成适配器层，处理后端 GraphEvent 格式
  */
 
-import type {
-  TaskProgress,
-  AnalysisLog,
-  AnalysisTask,
-  AgentStatusMap,
-  AnalysisStage,
-} from "@/types/analysis";
-
-// ==================== 事件类型 ====================
-
-export type WebSocketEventType =
-  | "task_update"
-  | "task_progress"
-  | "task_complete"
-  | "task_error"
-  | "log_update";
-
-// ==================== 消息载荷类型 ====================
-
-/**
- * 任务更新载荷
- */
-export interface TaskUpdatePayload {
-  task_id: string;
-  status: string;
-  progress?: number;
-  current_agent?: string;
-}
-
-/**
- * 进度更新载荷
- */
-export interface ProgressPayload {
-  stage: AnalysisStage;
-  progress: number;
-  current_step?: string;
-  agent_status: AgentStatusMap;
-}
-
-/**
- * 日志载荷
- */
-export interface LogPayload {
-  timestamp: string;
-  level: "info" | "warning" | "error" | "debug";
-  agent: string;
-  content: string;
-  tool_call?: {
-    name: string;
-    args: Record<string, unknown>;
-  };
-}
-
-/**
- * 任务完成载荷
- */
-export interface CompletePayload {
-  final_decision: string;
-  summary: string;
-  recommendation: string;
-  risk_level: string;
-  confidence_score: number;
-}
-
-/**
- * 任务错误载荷
- */
-export interface ErrorPayload {
-  code: string;
-  message: string;
-  recoverable: boolean;
-  details?: Record<string, unknown>;
-}
-
-// ==================== WebSocket 消息类型 ====================
-
-/**
- * WebSocket 消息接口
- */
-export interface WebSocketMessage {
-  type: WebSocketEventType;
-  taskId: string;
-  timestamp: number;
-  payload:
-    | TaskUpdatePayload
-    | ProgressPayload
-    | LogPayload
-    | CompletePayload
-    | ErrorPayload;
-}
+import {
+  BackendEventType,
+  type BackendGraphEvent,
+  FrontendEventType,
+  type FrontendWebSocketMessage,
+  type FrontendEventType as WSEventType,
+  isBackendGraphEvent,
+  adaptBackendMessage,
+} from "./adapter";
 
 // ==================== 回调类型 ====================
 
-export type EventCallback = (message: WebSocketMessage) => void;
+export type EventCallback = (message: FrontendWebSocketMessage) => void;
 
 // ==================== 连接管理器 ====================
 
@@ -104,9 +23,9 @@ export class WebSocketConnection {
   private ws: WebSocket | null = null;
   private url: string;
   private reconnectAttempts = 0;
-  private maxReconnectAttempts = 10; // 增加重连次数
-  private reconnectDelay = 1000; // 基础重连延迟 1 秒
-  private listeners: Map<WebSocketEventType, EventCallback[]> = new Map();
+  private maxReconnectAttempts = 10;
+  private reconnectDelay = 1000;
+  private listeners: Map<WSEventType, EventCallback[]> = new Map();
   private heartbeatInterval: NodeJS.Timeout | null = null;
   private reconnectTimer: NodeJS.Timeout | null = null;
   private isManualClose = false;
@@ -133,10 +52,9 @@ export class WebSocketConnection {
         this.ws = new WebSocket(this.url);
 
         this.ws.onopen = () => {
-          console.log("🔌 WebSocket 连接已建立");
+          console.log("[WS] 连接已建立");
           this.reconnectAttempts = 0;
           this.startHeartbeat();
-          // 重连成功时触发回调
           if (this.reconnectCallback) {
             this.reconnectCallback();
           }
@@ -145,22 +63,24 @@ export class WebSocketConnection {
 
         this.ws.onmessage = (event) => {
           try {
-            const message: WebSocketMessage = JSON.parse(event.data);
-            this.handleMessage(message);
+            const rawData = JSON.parse(event.data);
+            const message = this.parseMessage(rawData);
+            if (message) {
+              this.dispatchMessage(message);
+            }
           } catch (error) {
-            console.error("解析 WebSocket 消息失败:", error);
+            console.error("[WS] 解析消息失败:", error);
           }
         };
 
         this.ws.onerror = (error) => {
-          console.error("❌ WebSocket 错误:", error);
+          console.error("[WS] 错误:", error);
           reject(error);
         };
 
         this.ws.onclose = () => {
-          console.log("🔌 WebSocket 连接已关闭");
+          console.log("[WS] 连接已关闭");
           this.stopHeartbeat();
-
           if (
             !this.isManualClose &&
             this.reconnectAttempts < this.maxReconnectAttempts
@@ -197,17 +117,14 @@ export class WebSocketConnection {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(message));
     } else {
-      console.warn("WebSocket 未连接，无法发送消息");
+      console.warn("[WS] 未连接，无法发送消息");
     }
   }
 
   /**
    * 订阅事件
    */
-  subscribe(
-    eventType: WebSocketEventType,
-    callback: EventCallback,
-  ): () => void {
+  subscribe(eventType: WSEventType, callback: EventCallback): () => void {
     if (!this.listeners.has(eventType)) {
       this.listeners.set(eventType, []);
     }
@@ -215,7 +132,6 @@ export class WebSocketConnection {
     const callbacks = this.listeners.get(eventType)!;
     callbacks.push(callback);
 
-    // 返回取消订阅函数
     return () => {
       const index = callbacks.indexOf(callback);
       if (index > -1) {
@@ -225,12 +141,43 @@ export class WebSocketConnection {
   }
 
   /**
-   * 处理接收到的消息
+   * 解析原始消息（自动检测格式）
    */
-  private handleMessage(message: WebSocketMessage): void {
+  private parseMessage(rawData: unknown): FrontendWebSocketMessage | null {
+    // 检测是否为后端 GraphEvent 格式
+    if (isBackendGraphEvent(rawData)) {
+      return adaptBackendMessage(rawData);
+    }
+
+    // 兼容旧格式（已转换的前端格式）
+    if (
+      typeof rawData === "object" &&
+      rawData !== null &&
+      "type" in rawData &&
+      typeof (rawData as Record<string, unknown>).type === "string"
+    ) {
+      return rawData as FrontendWebSocketMessage;
+    }
+
+    console.warn("[WS] 未知消息格式:", rawData);
+    return null;
+  }
+
+  /**
+   * 分发消息给订阅者
+   */
+  private dispatchMessage(message: FrontendWebSocketMessage): void {
+    // 跳过心跳消息
+    if (message.type === FrontendEventType.TASK_UPDATE) {
+      const payload = message.payload as { status?: string };
+      if (payload.status === "heartbeat") {
+        return;
+      }
+    }
+
     const callbacks = this.listeners.get(message.type);
     if (callbacks) {
-      callbacks.forEach((callback) => callback(message));
+      callbacks.forEach((cb) => cb(message));
     }
   }
 
@@ -242,7 +189,7 @@ export class WebSocketConnection {
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         this.send({ type: "ping" });
       }
-    }, 30000); // 30秒心跳
+    }, 30000);
   }
 
   /**
@@ -260,22 +207,19 @@ export class WebSocketConnection {
    */
   private scheduleReconnect(): void {
     this.reconnectAttempts++;
-    // 指数退避，但最大延迟不超过 10 秒
     const delay = Math.min(
       this.reconnectDelay * Math.pow(1.5, this.reconnectAttempts - 1),
       10000,
     );
 
     console.log(
-      `🔄 准备重连 (${this.reconnectAttempts}/${this.maxReconnectAttempts}), 延迟 ${delay}ms`,
+      `[WS] 准备重连 (${this.reconnectAttempts}/${this.maxReconnectAttempts}), 延迟 ${delay}ms`,
     );
 
     this.reconnectTimer = setTimeout(() => {
-      // 重连前刷新 URL（可能 token 已更新）
       this.refreshUrl();
       this.connect().catch((error) => {
-        console.error("重连失败:", error);
-        // 如果连接失败但不是手动关闭，继续尝试重连
+        console.error("[WS] 重连失败:", error);
         if (
           !this.isManualClose &&
           this.reconnectAttempts < this.maxReconnectAttempts
@@ -287,10 +231,10 @@ export class WebSocketConnection {
   }
 
   /**
-   * 刷新 URL（用于重连时获取新 token）
+   * 刷新 URL
    */
   private refreshUrl(): void {
-    // 子类可以重写此方法以实现 URL 刷新
+    // 子类可重写
   }
 
   /**
@@ -318,19 +262,12 @@ export class WebSocketConnection {
   }
 }
 
-// ==================== 连接工厂 ====================
+// ==================== 工厂函数 ====================
 
-/**
- * 创建独立的 WebSocket 连接实例
- * 每个任务使用自己的连接，避免全局单例导致的连接冲突
- */
 export function createWebSocketConnection(url: string): WebSocketConnection {
   return new WebSocketConnection(url);
 }
 
-/**
- * 关闭连接（保留用于向后兼容）
- */
 export function closeWebSocketConnection(
   connection: WebSocketConnection,
 ): void {

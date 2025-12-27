@@ -6,10 +6,12 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import {
   createWebSocketConnection,
-  WebSocketMessage,
-  WebSocketEventType,
-  WebSocketConnection,
+  type WebSocketConnection,
 } from "@/lib/websocket/connection";
+import {
+  type FrontendWebSocketMessage,
+  type FrontendEventType,
+} from "@/lib/websocket/adapter";
 
 export interface UseWebSocketOptions {
   url?: string;
@@ -28,8 +30,8 @@ export interface UseWebSocketReturn {
   reconnect: () => Promise<void>;
   send: (message: Record<string, unknown>) => void;
   subscribe: (
-    eventType: WebSocketEventType,
-    callback: (message: WebSocketMessage) => void,
+    eventType: FrontendEventType,
+    callback: (message: FrontendWebSocketMessage) => void,
   ) => () => void;
 }
 
@@ -117,8 +119,8 @@ export function useWebSocket(
 
   const subscribe = useCallback(
     (
-      eventType: WebSocketEventType,
-      callback: (message: WebSocketMessage) => void,
+      eventType: FrontendEventType,
+      callback: (message: FrontendWebSocketMessage) => void,
     ) => {
       if (connectionRef.current) {
         return connectionRef.current.subscribe(eventType, callback);
