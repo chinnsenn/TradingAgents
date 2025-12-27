@@ -86,7 +86,7 @@ async def analyze_stock(request: AnalyzeRequest):
                 "llm_provider": os.getenv("LLM_PROVIDER", "openai"),
                 "deep_think_llm": os.getenv("DEEP_THINK_LLM", "o4-mini"),
                 "quick_think_llm": os.getenv("QUICK_THINK_LLM", "gpt-4o-mini"),
-                "backend_url": os.getenv("LLM_BACKEND_URL", "https://api.openai.com/v1"),
+                "backend_url": os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1"),
             })
 
             _trading_graph = TradingAgentsGraph(
