@@ -83,10 +83,21 @@ class HistoryItem(BaseModel):
     research_depth: int
 
 
+class PaginatedStats(BaseModel):
+    """分页统计信息"""
+    total: int
+    pending: int
+    running: int
+    success: int
+    failed: int
+
+
 class PaginatedResponse(BaseModel, Generic[T]):
     """分页响应"""
+    model_config = {"arbitrary_types_allowed": True}
+
     items: List[T]
-    pagination: Dict[str, Union[int, str]]
+    pagination: Dict[str, Union[int, str, PaginatedStats]]
 
 
 # ==================== 规范化表 Schema ====================

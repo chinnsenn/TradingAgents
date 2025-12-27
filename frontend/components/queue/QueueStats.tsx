@@ -1,54 +1,54 @@
-import { Card, CardContent } from '@/components/ui/card'
-import { Activity, Clock, CheckCircle, XCircle } from 'lucide-react'
+import { Card, CardContent } from "@/components/ui/card";
+import { Activity, Clock, CheckCircle, XCircle } from "lucide-react";
 
 interface QueueStatsProps {
   stats: {
-    total: number
-    pending: number
-    running: number
-    completed: number
-    failed: number
-  }
+    total: number;
+    pending: number;
+    running: number;
+    success: number;
+    failed: number;
+  };
 }
 
 export function QueueStats({ stats }: QueueStatsProps) {
   const statItems = [
     {
-      label: '总任务',
+      label: "总任务",
       value: stats.total,
       icon: Activity,
-      color: 'text-blue-400',
-      bgColor: 'bg-blue-500/10',
+      color: "text-blue-400",
+      bgColor: "bg-blue-500/10",
     },
     {
-      label: '等待中',
+      label: "等待中",
       value: stats.pending,
       icon: Clock,
-      color: 'text-yellow-400',
-      bgColor: 'bg-yellow-500/10',
+      color: "text-yellow-400",
+      bgColor: "bg-yellow-500/10",
     },
     {
-      label: '运行中',
+      label: "运行中",
       value: stats.running,
       icon: Activity,
-      color: 'text-green-400',
-      bgColor: 'bg-green-500/10',
+      color: "text-green-400",
+      bgColor: "bg-green-500/10",
     },
     {
-      label: '已完成',
-      value: stats.completed,
+      label: "已完成",
+      value: stats.success,
       icon: CheckCircle,
-      color: 'text-emerald-400',
-      bgColor: 'bg-emerald-500/10',
+      color: "text-emerald-400",
+      bgColor: "bg-emerald-500/10",
     },
     {
-      label: '已失败',
+      label: "已失败",
       value: stats.failed,
       icon: XCircle,
-      color: 'text-red-400',
-      bgColor: 'bg-red-500/10',
+      color: "text-red-400",
+      bgColor: "bg-red-500/10",
     },
-  ]
+  ];
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
@@ -57,7 +57,9 @@ export function QueueStats({ stats }: QueueStatsProps) {
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">{item.label}</p>
+                <p className="text-sm font-medium text-muted-foreground">
+                  {item.label}
+                </p>
                 <p className="text-3xl font-bold mt-2">{item.value}</p>
               </div>
               <div className={`p-3 rounded-lg ${item.bgColor}`}>
@@ -68,5 +70,5 @@ export function QueueStats({ stats }: QueueStatsProps) {
         </Card>
       ))}
     </div>
-  )
+  );
 }

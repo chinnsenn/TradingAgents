@@ -4,6 +4,7 @@
 from fastapi import APIRouter, HTTPException, Query
 from typing import Optional
 from datetime import datetime
+from sqlalchemy import func
 from app.services.analysis_service import analysis_service
 from app.schemas.response import (
     SuccessResponse, ErrorResponse, ErrorDetail,
@@ -557,22 +558,47 @@ async def get_analysis_tasks(
             offset=offset
         )
 
+        # 获取各状态统计（独立于筛选条件）
+        from app.models.analysis import AnalysisTask
+        from app.core.database import SessionLocal
+
+        db = SessionLocal()
+        try:
+            # 使用原始 SQL 避免 ORM 模型序列化问题
+            from sqlalchemy import text
+            result = db.execute(
+                text("""
+                    SELECT
+                        COUNT(*) as total,
+                        COUNT(*) FILTER (WHERE status = 'pending') as pending,
+                        COUNT(*) FILTER (WHERE status = 'processing') as running,
+                        COUNT(*) FILTER (WHERE status = 'completed') as success,
+                        COUNT(*) FILTER (WHERE status = 'failed') as failed
+                    FROM analysis_tasks
+                """)
+            ).fetchone()
+            stats = {
+                "total": result[0] or 0,
+                "pending": result[1] or 0,
+                "running": result[2] or 0,
+                "success": result[3] or 0,
+                "failed": result[4] or 0,
+            }
+        finally:
+            db.close()
+
         # 构造分页信息
         total_pages = (tasks_data["total"] + limit - 1) // limit
         pagination = {
             "page": page,
             "limit": limit,
             "total": tasks_data["total"],
-            "total_pages": total_pages
+            "total_pages": total_pages,
+            "stats": stats
         }
 
-        paginated_response = PaginatedResponse[AnalysisTask](
-            items=tasks_data["items"],
-            pagination=pagination
-        )
-
         return SuccessResponse(
-            data=paginated_response,
+            data={"items": tasks_data["items"], "pagination": pagination},
             message="任务列表获取成功"
         )
     except ValueError as e:

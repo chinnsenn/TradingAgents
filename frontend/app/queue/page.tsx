@@ -25,12 +25,23 @@ export default function QueuePage() {
 
   // 计算统计信息
   const stats = useMemo(() => {
+    const serverStats = data?.pagination?.stats;
+    if (serverStats) {
+      return {
+        total: serverStats.total,
+        pending: serverStats.pending,
+        running: serverStats.running,
+        success: serverStats.success,
+        failed: serverStats.failed,
+      };
+    }
+    // 回退方案：本地计算（注意：这只反映筛选后的结果）
     const tasks = data?.items || [];
     return {
       total: data?.pagination?.total || tasks.length,
       pending: tasks.filter((t) => t.status === "pending").length,
       running: tasks.filter((t) => t.status === "running").length,
-      completed: tasks.filter((t) => t.status === "success").length,
+      success: tasks.filter((t) => t.status === "success").length,
       failed: tasks.filter((t) => t.status === "failed").length,
     };
   }, [data]);
