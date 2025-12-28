@@ -60,16 +60,13 @@ export function QueueFilters({
                   "transition-all duration-200",
                   isSelected
                     ? "bg-blue-500/20 text-blue-400 border border-blue-500/30 shadow-lg shadow-blue-500/10"
-                    : "hover:bg-[var(--glass-hover)]",
+                    : "bg-[var(--glass-bg)] border border-[var(--glass-border)] text-foreground hover:bg-[var(--glass-hover)] hover:border-blue-500/20",
                 )}
               >
                 <span className="relative z-10">{option.label}</span>
-                <Badge
-                  variant="secondary"
-                  className="ml-2 bg-[var(--glass-bg)] text-foreground"
-                >
+                <label className="ml-2 bg-[var(--glass-bg)] text-foreground">
                   {count}
-                </Badge>
+                </label>
               </Button>
             );
           })}

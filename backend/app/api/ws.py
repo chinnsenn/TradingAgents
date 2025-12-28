@@ -17,7 +17,18 @@ import asyncio
 from datetime import datetime
 import redis
 import os
+import logging
 from app.core.config import settings
+
+# Configure logger
+logger = logging.getLogger("websocket_manager")
+logger.setLevel(logging.INFO)
+# Prevent duplicate logs if handler already attached
+if not logger.handlers:
+    handler = logging.StreamHandler()
+    formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+    handler.setFormatter(formatter)
+    logger.addHandler(handler)
 
 # ==================== 连接管理器 ====================
 
@@ -101,7 +112,7 @@ class ConnectionManager:
             await websocket.send_text(json.dumps(message, ensure_ascii=False))
             return True
         except Exception as e:
-            print(f"发送个人消息失败: {e}")
+            logger.error(f"发送个人消息失败: {e}")
             return False
 
     async def broadcast_to_task(
@@ -118,10 +129,11 @@ class ConnectionManager:
         """
         connections = self.task_connections.get(task_id, [])
         if not connections:
-            print(f"⚠️ [ConnectionManager] 没有找到任务 {task_id} 的连接")
+            # Avoid logging excessive warnings for unconnected tasks
+            # logger.warning(f"⚠️ [ConnectionManager] 没有找到任务 {task_id} 的连接")
             return
 
-        print(f"📤 [ConnectionManager] 向任务 {task_id} 广播，连接数: {len(connections)}")
+        logger.debug(f"📤 [ConnectionManager] 向任务 {task_id} 广播，连接数: {len(connections)}")
 
         message_str = json.dumps(message, ensure_ascii=False)
         disconnected = []
@@ -130,7 +142,7 @@ class ConnectionManager:
             try:
                 await connection.send_text(message_str)
             except Exception as e:
-                print(f"广播消息失败: {e}")
+                logger.error(f"广播消息失败: {e}")
                 disconnected.append(connection)
 
         # 清理断开的连接
@@ -157,7 +169,7 @@ class ConnectionManager:
             try:
                 await connection.send_text(message_str)
             except Exception as e:
-                print(f"全局广播失败: {e}")
+                logger.error(f"全局广播失败: {e}")
                 disconnected.append(connection)
 
         # 清理断开的连接
@@ -224,7 +236,7 @@ class RedisSubscriptionManager:
                 redis_port = parsed.port or 6379
                 redis_db = int(parsed.path.lstrip("/")) if parsed.path else 0
             except Exception as e:
-                print(f"解析 REDIS_URL 失败: {e}，回退到 settings 配置")
+                logger.error(f"解析 REDIS_URL 失败: {e}，回退到 settings 配置")
                 redis_host = settings.REDIS_HOST
                 redis_port = settings.REDIS_PORT
                 redis_db = settings.REDIS_DB
@@ -238,9 +250,9 @@ class RedisSubscriptionManager:
                     redis_host = parsed.hostname or "redis"
                     redis_port = parsed.port or 6379
                     redis_db = int(parsed.path.lstrip("/")) if parsed.path else 0
-                    print(f"检测到 Celery Worker 环境，使用 CELERY_BROKER_URL: {celery_broker_url}")
+                    logger.info(f"检测到 Celery Worker 环境，使用 CELERY_BROKER_URL: {celery_broker_url}")
                 except Exception as e:
-                    print(f"解析 CELERY_BROKER_URL 失败: {e}，回退到 settings 配置")
+                    logger.warning(f"解析 CELERY_BROKER_URL 失败: {e}，回退到 settings 配置")
                     redis_host = settings.REDIS_HOST
                     redis_port = settings.REDIS_PORT
                     redis_db = settings.REDIS_DB
@@ -251,7 +263,7 @@ class RedisSubscriptionManager:
                 redis_db = settings.REDIS_DB
 
         try:
-            print(f"正在连接 Redis (RedisSubscriptionManager): {redis_host}:{redis_port}/{redis_db}")
+            logger.info(f"正在连接 Redis (RedisSubscriptionManager): {redis_host}:{redis_port}/{redis_db}")
             self.redis_client = redis.Redis(
                 host=redis_host,
                 port=redis_port,
@@ -259,10 +271,10 @@ class RedisSubscriptionManager:
                 decode_responses=True
             )
             self.pubsub = self.redis_client.pubsub()
-            print(f"Redis 连接成功 (RedisSubscriptionManager): {redis_host}:{redis_port}/{redis_db}")
+            logger.info(f"Redis 连接成功 (RedisSubscriptionManager): {redis_host}:{redis_port}/{redis_db}")
         except Exception as e:
-            print(f"Redis 连接初始化失败 (RedisSubscriptionManager): {e}")
-            print(f"尝试的连接参数: host={redis_host}, port={redis_port}, db={redis_db}")
+            logger.error(f"Redis 连接初始化失败 (RedisSubscriptionManager): {e}")
+            logger.error(f"尝试的连接参数: host={redis_host}, port={redis_port}, db={redis_db}")
             self.redis_client = None
             self.pubsub = None
 
@@ -284,7 +296,7 @@ class RedisSubscriptionManager:
         if not self.pubsub:
             self.init_redis()
 
-        print("🎧 [RedisSubscriptionManager] 启动后台监听线程")
+        logger.info("🎧 [RedisSubscriptionManager] 启动后台监听线程")
 
         # 订阅新事件系统频道
         await self.subscribe_channel("task_events")
@@ -293,7 +305,7 @@ class RedisSubscriptionManager:
         def thread_loop():
             import time
             import threading
-            print("🎧 [RedisSubscriptionManager] 后台线程启动")
+            logger.info("🎧 [RedisSubscriptionManager] 后台线程启动")
             try:
                 # 为线程创建事件循环
                 loop = asyncio.new_event_loop()
@@ -304,25 +316,25 @@ class RedisSubscriptionManager:
                         # 同步获取消息（阻塞最多 1 秒）
                         message = self.pubsub.get_message(timeout=1.0)
                         if message:
-                            print(f"🔔 [RedisSubscriptionManager] 收到消息: type={message.get('type')}")
+                            logger.debug(f"🔔 [RedisSubscriptionManager] 收到消息: type={message.get('type')}")
                         if message and message['type'] == 'message':
                             # 在线程的事件循环中处理消息
                             loop.run_until_complete(self._handle_redis_message(message))
                     except asyncio.CancelledError:
                         break
                     except Exception as e:
-                        print(f"Redis 消息处理错误: {e}")
+                        logger.error(f"Redis 消息处理错误: {e}")
                         time.sleep(1)
             except Exception as e:
-                print(f"监听线程异常: {e}")
+                logger.error(f"监听线程异常: {e}")
 
         self.listen_thread = threading.Thread(target=thread_loop, daemon=True)
         self.listen_thread.start()
-        print("🎧 [RedisSubscriptionManager] 后台线程已启动")
+        logger.info("🎧 [RedisSubscriptionManager] 后台线程已启动")
 
     async def stop_listening(self) -> None:
         """停止监听"""
-        print("🛑 [RedisSubscriptionManager] 停止监听...")
+        logger.info("🛑 [RedisSubscriptionManager] 停止监听...")
         if hasattr(self, 'listen_thread') and self.listen_thread:
             self.listen_thread = None  # 线程会在下一次循环检查时退出
         if hasattr(self, 'listen_task') and self.listen_task:
@@ -334,11 +346,11 @@ class RedisSubscriptionManager:
 
         if self.pubsub:
             self.pubsub.close()
-        print("✅ [RedisSubscriptionManager] 监听已停止")
+        logger.info("✅ [RedisSubscriptionManager] 监听已停止")
 
     async def _listen_loop(self) -> None:
         """监听循环（异步安全版本）"""
-        print(f"🎧 [RedisSubscriptionManager] 启动监听循环")
+        logger.info(f"🎧 [RedisSubscriptionManager] 启动监听循环")
         try:
             while True:
                 try:
@@ -348,14 +360,14 @@ class RedisSubscriptionManager:
                         timeout=1.0
                     )
                     if message:
-                        print(f"🔔 [RedisSubscriptionManager] 收到原始消息: type={message.get('type')}")
+                        logger.debug(f"🔔 [RedisSubscriptionManager] 收到原始消息: type={message.get('type')}")
                     if message and message['type'] == 'message':
                         await self._handle_redis_message(message)
                 except Exception as e:
-                    print(f"Redis 消息处理错误: {e}")
+                    logger.error(f"Redis 消息处理错误: {e}")
                     await asyncio.sleep(1)
         except asyncio.CancelledError:
-            print("Redis 监听循环已取消")
+            logger.info("Redis 监听循环已取消")
 
     async def _handle_redis_message(self, message: Dict[str, Any]) -> None:
         """
@@ -367,20 +379,20 @@ class RedisSubscriptionManager:
         try:
             channel = message['channel']
             data = json.loads(message['data'])
-            print(f"📨 [RedisSubscriptionManager] 收到消息: channel={channel}")
+            logger.debug(f"📨 [RedisSubscriptionManager] 收到消息: channel={channel}")
 
             # 根据频道名称确定消息类型和目标
             if channel.startswith('task_events:'):
                 # 新事件系统：任务特定事件
                 task_id = channel.split(':', 1)[1]
                 msg_type = data.get("type", "unknown")
-                print(f"📡 [RedisSubscriptionManager] 事件推送到任务 {task_id}: type={msg_type}")
+                logger.debug(f"📡 [RedisSubscriptionManager] 事件推送到任务 {task_id}: type={msg_type}")
                 await self.manager.broadcast_to_task(task_id, data)
             elif channel.startswith('task_updates:'):
                 # 旧格式：任务特定更新
                 task_id = channel.split(':', 1)[1]
                 msg_type = data.get("type", "unknown")
-                print(f"📡 [RedisSubscriptionManager] 旧格式广播到任务 {task_id}: type={msg_type}")
+                logger.debug(f"📡 [RedisSubscriptionManager] 旧格式广播到任务 {task_id}: type={msg_type}")
                 await self.manager.broadcast_to_task(task_id, data)
             elif channel == 'task_updates_all':
                 # 全局任务更新
@@ -392,7 +404,7 @@ class RedisSubscriptionManager:
                 # 新事件系统：全局事件
                 await self.manager.broadcast_all_tasks(data)
         except Exception as e:
-            print(f"处理 Redis 消息失败: {e}")
+            logger.error(f"处理 Redis 消息失败: {e}")
 
 
 # ==================== 全局实例 ====================
@@ -435,7 +447,7 @@ async def websocket_task_endpoint(
     # 🛠️ 修正：订阅与事件发布器相同格式的 Redis 频道
     channel_name = f"task_events:{task_id}"
     await redis_manager.subscribe_channel(channel_name)
-    print(f"📡 已订阅 Redis 频道: {channel_name}")
+    logger.info(f"📡 已订阅 Redis 频道: {channel_name}")
 
     # 发送连接成功消息
     await manager.send_personal_message(
@@ -474,7 +486,7 @@ async def websocket_task_endpoint(
     except WebSocketDisconnect:
         manager.disconnect(websocket)
     except Exception as e:
-        print(f"WebSocket 错误: {e}")
+        logger.error(f"WebSocket 错误: {e}")
         manager.disconnect(websocket)
 
 
@@ -510,7 +522,7 @@ async def websocket_tasks_endpoint(
     except WebSocketDisconnect:
         manager.disconnect(websocket)
     except Exception as e:
-        print(f"WebSocket 错误: {e}")
+        logger.error(f"WebSocket 错误: {e}")
         manager.disconnect(websocket)
 
 
