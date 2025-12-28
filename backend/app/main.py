@@ -7,22 +7,41 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1 import stocks, analysis, system, llm
-from app.api.ws import router as ws_router, redis_manager
+from app.api.ws import router as ws_router, redis_sub_manager
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """应用生命周期管理：启动时初始化 Redis 监听器"""
-    # 启动时：初始化并启动 Redis 订阅监听
-    print("🚀 启动 Redis 订阅监听器...")
-    redis_manager.init_redis()
-    print("✅ Redis 初始化完成，开始启动监听...")
-    await redis_manager.start_listening()
-    print("✅ Redis 订阅监听器已启动")
+    # 启动时：启动 Redis 订阅监听（RedisManager 使用懒加载）
+    print("🚀 启动 Redis 订阅监听器...", flush=True)
+    import sys
+    sys.stdout.flush()
+
+    print(f"redis_sub_manager: {redis_sub_manager}", flush=True)
+    sys.stdout.flush()
+
+    try:
+        print("调用 start_listening...", flush=True)
+        sys.stdout.flush()
+        await redis_sub_manager.start_listening()
+        print("✅ Redis 订阅监听器已启动", flush=True)
+        sys.stdout.flush()
+    except Exception as e:
+        print(f"❌ Redis 订阅监听器启动失败: {e}", flush=True)
+        import traceback
+        traceback.print_exc()
+        sys.stdout.flush()
     yield
     # 关闭时：停止监听
-    print("🛑 停止 Redis 订阅监听器...")
-    await redis_manager.stop_listening()
-    print("✅ Redis 订阅监听器已停止")
+    print("🛑 停止 Redis 订阅监听器...", flush=True)
+    sys.stdout.flush()
+    try:
+        await redis_sub_manager.stop_listening()
+        print("✅ Redis 订阅监听器已停止", flush=True)
+        sys.stdout.flush()
+    except Exception as e:
+        print(f"❌ Redis 订阅监听器停止失败: {e}", flush=True)
+        sys.stdout.flush()
 
 # 创建FastAPI应用实例
 app = FastAPI(

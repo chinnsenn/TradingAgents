@@ -10,7 +10,6 @@ from app.core.database import SessionLocal
 from app.models.analysis import AnalysisTask, AnalysisStatus
 from app.core.state_machine import StateMachine
 from app.events.emitter import emitter
-from app.events.publisher import event_publisher
 from app.events.models import EventType
 from app.graph.traced_graph import TracedStateGraph
 from tradingagents.graph.trading_graph import TradingAgentsGraph
@@ -53,10 +52,7 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
         **kwargs: 其他参数
     """
     # ==================== 1. 初始化事件上下文 ====================
-    # 在 Celery Worker 环境中重新初始化 Redis 连接
-    event_publisher.reinitialize()
-
-    # 设置任务上下文
+    # 设置任务上下文（使用统一的 RedisManager，无需 reinitialize）
     emitter.set_context({
         "task_id": task_id,
         "symbol": symbol,

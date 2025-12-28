@@ -1,6 +1,5 @@
 import contextvars
 from typing import Optional
-from datetime import datetime
 from .models import EventType, GraphEvent
 from .publisher import event_publisher
 
@@ -88,11 +87,10 @@ class EventEmitter:
         node: Optional[str] = None,
         data: Optional[dict] = None
     ) -> None:
-        """发射事件到 Redis"""
+        """发射事件到 Redis（只发布到全局频道）"""
         event = self._create_event(event_type, phase, progress, node, data)
+        # 只发布到全局频道，由后端服务根据 task_id 分发
         event_publisher.publish(event.to_dict())
-        # 同时发送到任务特定频道
-        event_publisher.publish_to_task(get_task_id(), event.to_dict())
 
     # 便捷方法
     def graph_start(
@@ -154,7 +152,7 @@ class EventEmitter:
 
     def heartbeat(self, data: Optional[dict] = None) -> None:
         """心跳事件"""
-        self.emit(EventType.HEARTBEAT, "heartbeat", get_task_id() if False else 0, None, data)
+        self.emit(EventType.HEARTBEAT, "heartbeat", 0, None, data)
 
 
 # 全局单例
