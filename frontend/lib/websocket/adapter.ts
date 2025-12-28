@@ -20,6 +20,8 @@ export const BackendEventType = {
   GRAPH_END: "graph_end",
   ERROR: "error",
   HEARTBEAT: "heartbeat",
+  TASK_PROGRESS: "task_progress",
+  LOG_UPDATE: "log_update",
 } as const;
 
 export type BackendEventType =
@@ -242,6 +244,32 @@ export function adaptBackendMessage(
           status: "heartbeat",
           progress,
           current_agent: null,
+        },
+      };
+
+    case BackendEventType.TASK_PROGRESS:
+      return {
+        type: FrontendEventType.TASK_PROGRESS,
+        task_id,
+        timestamp,
+        payload: {
+          stage: toAnalysisStage(phase),
+          progress,
+          current_step: node,
+          agent_status: extractAgentStatus(data),
+        },
+      };
+
+    case BackendEventType.LOG_UPDATE:
+      return {
+        type: FrontendEventType.LOG_UPDATE,
+        task_id,
+        timestamp,
+        payload: {
+          timestamp: (data.timestamp as string) || new Date().toISOString(),
+          level: (data.level as LogPayload["level"]) || "info",
+          agent: (data.agent as string) || (node as string) || "Unknown",
+          content: (data.content as string) || "",
         },
       };
 

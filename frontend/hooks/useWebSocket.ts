@@ -19,6 +19,7 @@ export interface UseWebSocketOptions {
   onConnect?: () => void;
   onDisconnect?: () => void;
   onError?: (error: Event) => void;
+  onReconnect?: () => void; // 新增：重连回调
 }
 
 export interface UseWebSocketReturn {
@@ -44,6 +45,7 @@ export function useWebSocket(
     onConnect,
     onDisconnect,
     onError,
+    onReconnect,
   } = options;
 
   const [isConnected, setIsConnected] = useState(false);
@@ -57,6 +59,7 @@ export function useWebSocket(
   const onConnectRef = useRef(onConnect);
   const onDisconnectRef = useRef(onDisconnect);
   const onErrorRef = useRef(onError);
+  const onReconnectRef = useRef(onReconnect);
 
   // 当回调函数变化时更新 ref
   useEffect(() => {
@@ -68,6 +71,9 @@ export function useWebSocket(
   useEffect(() => {
     onErrorRef.current = onError;
   }, [onError]);
+  useEffect(() => {
+    onReconnectRef.current = onReconnect;
+  }, [onReconnect]);
 
   const connect = useCallback(async () => {
     if (isConnected || isConnecting) {
@@ -98,7 +104,10 @@ export function useWebSocket(
       connectionRef.current.disconnect();
     }
     connectionRef.current = null;
+    setIsConnected(false);
     await connect();
+    // 重连后触发回调，让订阅者重新注册
+    onReconnectRef.current?.();
   }, [connect]);
 
   const disconnect = useCallback(() => {

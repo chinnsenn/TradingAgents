@@ -119,6 +119,13 @@ class EventEmitter:
         """节点开始执行"""
         phase, progress = self.PHASE_PROGRESS_MAP.get(node, ("unknown", 50))
         self.emit(EventType.NODE_START, phase, progress, node, data)
+        # 同时发送 task_progress 事件
+        self.emit(EventType.TASK_PROGRESS, phase, progress, node, {
+            "stage": phase,
+            "progress": progress,
+            "agent_status": data.get("agent_status", {}) if data else {},
+            "current_step": node
+        })
 
     def node_end(
         self,
@@ -128,6 +135,30 @@ class EventEmitter:
         """节点执行结束"""
         phase, progress = self.PHASE_PROGRESS_MAP.get(node, ("unknown", 50))
         self.emit(EventType.NODE_END, phase, progress, node, data)
+        # 同时发送 task_progress 事件
+        self.emit(EventType.TASK_PROGRESS, phase, progress, node, {
+            "stage": phase,
+            "progress": progress,
+            "agent_status": data.get("agent_status", {}) if data else {},
+            "current_step": node
+        })
+
+    def log(
+        self,
+        level: str,
+        agent: str,
+        content: str,
+        data: Optional[dict] = None
+    ) -> None:
+        """发布日志事件"""
+        from datetime import datetime
+        self.emit(EventType.LOG_UPDATE, "log", 0, agent, {
+            "timestamp": datetime.now().isoformat(),
+            "level": level,
+            "agent": agent,
+            "content": content,
+            **(data or {})
+        })
 
     def phase_complete(
         self,

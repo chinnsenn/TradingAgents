@@ -144,8 +144,14 @@ export class WebSocketConnection {
    * 解析原始消息（自动检测格式）
    */
   private parseMessage(rawData: unknown): FrontendWebSocketMessage | null {
+    console.log(
+      "[WS] 收到原始消息:",
+      JSON.stringify(rawData).substring(0, 200),
+    );
+
     // 检测是否为后端 GraphEvent 格式
     if (isBackendGraphEvent(rawData)) {
+      console.log("[WS] 识别为 GraphEvent 格式");
       return adaptBackendMessage(rawData);
     }
 
@@ -156,6 +162,7 @@ export class WebSocketConnection {
       "type" in rawData &&
       typeof (rawData as Record<string, unknown>).type === "string"
     ) {
+      console.log("[WS] 识别为前端格式");
       return rawData as FrontendWebSocketMessage;
     }
 
@@ -167,15 +174,25 @@ export class WebSocketConnection {
    * 分发消息给订阅者
    */
   private dispatchMessage(message: FrontendWebSocketMessage): void {
+    console.log("[WS] 分发消息:", message.type);
+
     // 跳过心跳消息
     if (message.type === FrontendEventType.TASK_UPDATE) {
       const payload = message.payload as { status?: string };
       if (payload.status === "heartbeat") {
+        console.log("[WS] 跳过心跳消息");
         return;
       }
     }
 
     const callbacks = this.listeners.get(message.type);
+    console.log(
+      "[WS] 事件类型:",
+      message.type,
+      "回调数量:",
+      callbacks?.length || 0,
+    );
+
     if (callbacks) {
       callbacks.forEach((cb) => cb(message));
     }

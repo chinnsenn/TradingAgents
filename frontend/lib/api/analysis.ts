@@ -274,7 +274,7 @@ export function transformTaskResponse(
     status: statusValue,
     progress: progressValue,
     stage: stageValue,
-    currentAgent: currentAgentValue,
+    currentAgent: currentAgentValue || "准备中",
     createdAt: response.created_at,
     startedAt: response.started_at,
     completedAt: response.completed_at,
