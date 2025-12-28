@@ -116,7 +116,16 @@ export function AnalysisConfig() {
         notifyTaskStart(result.task_id, data.ticker);
       });
       // 跳转到实时执行视图
-      router.push(`/live/${result.task_id}`);
+      // 这里添加一个小延迟，让用户感知到状态变化
+      // @ts-ignore
+      if (document.startViewTransition) {
+        // @ts-ignore
+        document.startViewTransition(() => {
+          router.push(`/live/${result.task_id}`);
+        });
+      } else {
+        router.push(`/live/${result.task_id}`);
+      }
     } catch (error) {
       console.error("启动分析失败:", error);
     }
@@ -196,20 +205,18 @@ export function AnalysisConfig() {
               {analystTeams.map((analyst) => (
                 <div
                   key={analyst.id}
-                  className={`relative p-4 rounded-lg border cursor-pointer transition-all duration-200 ${
-                    selectedAnalysts?.includes(analyst.id)
+                  className={`relative p-4 rounded-lg border cursor-pointer transition-all duration-200 ${selectedAnalysts?.includes(analyst.id)
                       ? "border-blue-500/50 bg-blue-500/10"
                       : "border-border bg-secondary/50 hover:bg-secondary/80"
-                  }`}
+                    }`}
                   onClick={() => toggleAnalyst(analyst.id)}
                 >
                   <div className="flex items-start space-x-3">
                     <div
-                      className={`mt-1 w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
-                        selectedAnalysts?.includes(analyst.id)
+                      className={`mt-1 w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${selectedAnalysts?.includes(analyst.id)
                           ? "border-blue-500 bg-blue-500"
                           : "border-border"
-                      }`}
+                        }`}
                     >
                       {selectedAnalysts?.includes(analyst.id) && (
                         <Check className="h-3 w-3 text-primary-foreground" />

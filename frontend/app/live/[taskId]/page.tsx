@@ -180,6 +180,48 @@ export default function LiveTaskPage() {
     return `${Math.floor(diff / 60000)}分钟前`;
   };
 
+  // 🆕 耗时计算和预估逻辑
+  const [elapsedTime, setElapsedTime] = useState(0);
+
+  useEffect(() => {
+    if (!task || task.status !== "running") return;
+
+    // 如果有开始时间，用开始时间计算；否则用当前时间作为基准
+    // Handle naive UTC string (Python often sends without Z)
+    let startTimestamp = Date.now();
+    if (task.startedAt) {
+      const timeStr = task.startedAt;
+      if (timeStr.endsWith("Z")) {
+        startTimestamp = new Date(timeStr).getTime();
+      } else {
+        // Assume backend sends UTC if no timezone info
+        startTimestamp = new Date(timeStr + "Z").getTime();
+      }
+    }
+
+    const timer = setInterval(() => {
+      const now = Date.now();
+      // Prevent negative elapsed time (if clock skew)
+      const diff = Math.max(0, Math.floor((now - startTimestamp) / 1000));
+      setElapsedTime(diff);
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [task?.status, task?.startedAt]);
+
+  const formatDuration = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const estimateTotalTime = useMemo(() => {
+    // 基于研究深度的简单估算
+    const depth = task?.config?.research_depth || 3;
+    // 假设每级深度增加约 1 分钟 (60s)
+    return depth * 60;
+  }, [task?.config?.research_depth]);
+
   return (
     <div className="min-h-screen bg-background">
       {/* 顶部导航栏 */}
@@ -221,6 +263,16 @@ export default function LiveTaskPage() {
                     </>
                   )}
                 </Badge>
+
+                {/* 🆕 耗时/预估显示 */}
+                {task?.status === 'running' && (
+                  <div className="flex items-center gap-2 text-xs font-mono bg-secondary/30 px-2 py-1 rounded border border-white/5">
+                    <span className="text-muted-foreground">耗时:</span>
+                    <span className="text-foreground">{formatDuration(elapsedTime)}</span>
+                    <span className="text-muted-foreground mx-1">/</span>
+                    <span className="text-muted-foreground">预估: ~{Math.ceil(estimateTotalTime / 60)}分</span>
+                  </div>
+                )}
               </div>
               <span className="text-sm text-muted-foreground font-mono">
                 {taskId}
@@ -384,6 +436,12 @@ export default function LiveTaskPage() {
                   <p className="text-sm text-muted-foreground mt-1">
                     当前进度: {task.progress}%
                   </p>
+                  {/* 🆕 细粒度当前步骤显示 */}
+                  {task.currentAgent && (
+                    <Badge variant="outline" className="mt-2 text-xs font-mono bg-primary/5 text-primary border-primary/20">
+                      正在执行: {task.currentAgent}
+                    </Badge>
+                  )}
                 </Card>
               )}
 

@@ -99,7 +99,7 @@ function isLogPayload(data: unknown): data is LogPayload {
   if (!data || typeof data !== "object") return false;
   const payload = data as Record<string, unknown>;
   return (
-    typeof payload.timestamp === "string" &&
+    (typeof payload.timestamp === "string" || typeof payload.timestamp === "number") &&
     typeof payload.level === "string" &&
     typeof payload.agent === "string" &&
     typeof payload.content === "string"
@@ -322,7 +322,7 @@ export function useRealtimeTask(
   }, [taskResponse]);
 
   const task = localTask;
-  
+
   // 使用 ref 追踪最新 task 状态，避免由于 localTask 变化导致频繁重新订阅
   const localTaskRef = useRef<AnalysisTask | null>(localTask);
   useEffect(() => {
@@ -351,12 +351,12 @@ export function useRealtimeTask(
 
   const progress: AnalysisProgress | null = task
     ? {
-        taskId: task.id,
-        stage: task.stage || "analyst_team",
-        progress: task.progress,
-        currentAgent: task.currentAgent || "准备中",
-        agentStatus: task.status === "running" ? "正在执行分析..." : "等待中",
-      }
+      taskId: task.id,
+      stage: task.stage || "analyst_team",
+      progress: task.progress,
+      currentAgent: task.currentAgent || "准备中",
+      agentStatus: task.status === "running" ? "正在执行分析..." : "等待中",
+    }
     : null;
 
   const [wsToken, setWsToken] = useState<string | null>(null);
@@ -548,17 +548,17 @@ export function useRealtimeTask(
       subscribe(
         "log_update" as FrontendEventType,
         (message: FrontendWebSocketMessage) => {
-          const now = Date.now();
-          if (now - lastLogUpdateRef.current < LOG_UPDATE_THROTTLE_MS) {
-            return;
-          }
-          lastLogUpdateRef.current = now;
+          // remove throttle to allow buffering
+          // setLastMessageTime(Date.now());
 
           setLastMessageTime(Date.now());
 
           if (isLogPayload(message.payload)) {
             const newLog: AnalysisLog = {
-              timestamp: message.payload.timestamp,
+              timestamp:
+                typeof message.payload.timestamp === "number"
+                  ? new Date(message.payload.timestamp).toISOString()
+                  : message.payload.timestamp,
               level: message.payload.level,
               agent: message.payload.agent,
               content: message.payload.content,
@@ -577,6 +577,8 @@ export function useRealtimeTask(
                 return mergedLogs;
               });
             }
+          } else {
+            const p = message.payload as any;
           }
         },
       ),

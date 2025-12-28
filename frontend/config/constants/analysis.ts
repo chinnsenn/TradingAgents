@@ -44,11 +44,11 @@ export const ANALYST_TEAMS: {
   name: string;
   description: string;
 }[] = [
-  { id: "market", name: "市场分析师", description: "技术分析和市场趋势" },
-  { id: "social", name: "社交情绪分析师", description: "社交媒体情绪分析" },
-  { id: "news", name: "新闻分析师", description: "新闻事件影响分析" },
-  { id: "fundamentals", name: "基本面分析师", description: "财务数据分析" },
-];
+    { id: "market", name: "市场分析师", description: "技术分析和市场趋势" },
+    { id: "social", name: "社交情绪分析师", description: "社交媒体情绪分析" },
+    { id: "news", name: "新闻分析师", description: "新闻事件影响分析" },
+    { id: "fundamentals", name: "基本面分析师", description: "财务数据分析" },
+  ];
 
 // 分析师配色方案
 export const ANALYST_COLORS: Record<
@@ -128,7 +128,7 @@ export const LOG_LEVEL_LABELS = {
 // ==================== 默认配置 ====================
 
 export const DEFAULT_CONFIG = {
-  ticker: "SPY",
+  ticker: "",
   analysts: ["market", "social", "news", "fundamentals"] as AnalystType[],
   research_depth: 3,
   llmProvider: "openai",
