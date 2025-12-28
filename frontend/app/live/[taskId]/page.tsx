@@ -132,7 +132,7 @@ export default function LiveTaskPage() {
       },
       [taskId],
     ),
-    onLogUpdate: useCallback(() => {}, []),
+    onLogUpdate: useCallback(() => { }, []),
   });
 
   const isValidTask = task && task.id;
@@ -279,7 +279,8 @@ export default function LiveTaskPage() {
             <div className="lg:col-span-3 space-y-6">
               {/* Agent 进度网格 - 实时显示 */}
               <Suspense fallback={<CardSkeleton />}>
-                {task.progressDetail?.agent_status ? (
+                {task.progressDetail?.agent_status &&
+                  Object.keys(task.progressDetail.agent_status).length > 0 ? (
                   <AgentProgressGrid
                     agents={Object.entries(
                       task.progressDetail.agent_status,

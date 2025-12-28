@@ -322,6 +322,12 @@ export function useRealtimeTask(
   }, [taskResponse]);
 
   const task = localTask;
+  
+  // 使用 ref 追踪最新 task 状态，避免由于 localTask 变化导致频繁重新订阅
+  const localTaskRef = useRef<AnalysisTask | null>(localTask);
+  useEffect(() => {
+    localTaskRef.current = localTask;
+  }, [localTask]);
 
   const queueTaskUpdate = useCallback((update: Partial<AnalysisTask>) => {
     pendingTaskUpdateRef.current = {
@@ -422,7 +428,7 @@ export function useRealtimeTask(
               currentAgent: payload.current_agent ?? undefined,
             });
 
-            const currentTask = localTask;
+            const currentTask = localTaskRef.current;
             onTaskUpdateRef.current?.({
               id: taskId,
               status: payload.status as AnalysisTask["status"],
@@ -577,7 +583,7 @@ export function useRealtimeTask(
     );
 
     console.log("[WS] 已注册", unsubscribersRef.current.length, "个订阅");
-  }, [taskId, localTask, subscribe]);
+  }, [taskId, subscribe]);
 
   // 添加连接触发
   useEffect(() => {
