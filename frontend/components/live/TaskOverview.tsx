@@ -141,12 +141,12 @@ export function TaskOverview({ task }: TaskOverviewProps) {
               >
                 <TrendingUp
                   className={`h-5 w-5 ${task.status === "running"
-                      ? "text-cyan-400"
-                      : task.status === "success"
-                        ? "text-emerald-400"
-                        : task.status === "failed"
-                          ? "text-red-400"
-                          : "text-amber-400"
+                    ? "text-cyan-400"
+                    : task.status === "success"
+                      ? "text-emerald-400"
+                      : task.status === "failed"
+                        ? "text-red-400"
+                        : "text-amber-400"
                     }`}
                 />
               </div>
@@ -211,10 +211,10 @@ export function TaskOverview({ task }: TaskOverviewProps) {
           <div className="relative h-2.5 bg-muted/60 rounded-full overflow-hidden">
             <div
               className={`absolute inset-y-0 left-0 rounded-full transition-all duration-500 ease-out bg-gradient-to-r ${task.status === "running"
-                  ? "from-blue-500 via-cyan-400 to-blue-500"
-                  : task.status === "failed"
-                    ? "from-red-500 to-rose-500"
-                    : "from-emerald-400 via-green-400 to-emerald-500"
+                ? "from-blue-500 via-cyan-400 to-blue-500"
+                : task.status === "failed"
+                  ? "from-red-500 to-rose-500"
+                  : "from-emerald-400 via-green-400 to-emerald-500"
                 }`}
               style={{ width: `${task.progress}%` }}
             />
@@ -245,8 +245,8 @@ export function TaskOverview({ task }: TaskOverviewProps) {
           </p>
         </div>
 
-        {/* ==================== 推荐建议（成功状态） ==================== */}
-        {task.status === "success" && task.recommendation && (
+        {/* ==================== 推荐建议（任务完成时） ==================== */}
+        {(task.status === "success") && task.recommendation && (
           <div
             className={`
               p-4 rounded-xl border shadow-lg
@@ -446,8 +446,8 @@ export function TaskOverview({ task }: TaskOverviewProps) {
                 <div className="flex items-center gap-2">
                   <div
                     className={`w-1.5 h-1.5 rounded-full ${task.startedAt
-                        ? "bg-blue-400 animate-pulse"
-                        : "bg-muted-foreground/30"
+                      ? "bg-blue-400 animate-pulse"
+                      : "bg-muted-foreground/30"
                       }`}
                   />
                   <span className="text-muted-foreground/70">开始时间</span>

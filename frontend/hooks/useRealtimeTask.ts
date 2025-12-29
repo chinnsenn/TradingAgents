@@ -746,7 +746,7 @@ export function useRealtimeTask(
           console.error("获取任务结果失败:", err);
         });
     }
-  }, [taskId]);
+  }, [taskId, task?.status]);
 
   // 任务完成后加载详情数据（成功或失败都加载）
   useEffect(() => {
