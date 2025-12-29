@@ -17,6 +17,7 @@ const AGENT_ICONS: Record<string, string> = {
   "Risky Analyst": "⚡",
   "Neutral Analyst": "⚖️",
   "Safe Analyst": "🛡️",
+  "Risk Judge": "⚖️",
   "Portfolio Manager": "🎯",
 };
 
@@ -33,6 +34,7 @@ const AGENT_SHORT_NAMES: Record<string, string> = {
   "Risky Analyst": "激进",
   "Neutral Analyst": "中性",
   "Safe Analyst": "保守",
+  "Risk Judge": "风险裁判",
   "Portfolio Manager": "投资经理",
 };
 
@@ -92,7 +94,7 @@ export function AgentProgressGrid({
               getStatusColor(agent.status),
               // 🆕 添加脉动动画表示运行中状态
               agent.status === "in_progress" &&
-                "animate-pulse border-primary shadow-lg shadow-primary/10",
+              "animate-pulse border-primary shadow-lg shadow-primary/10",
             )}
           >
             {getStatusIcon(agent.status)}

@@ -144,7 +144,7 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
                 task.completed_at = datetime.now()
                 task.progress = 100
                 task.current_step = "completed"
-                task.result = result
+
                 db.commit()
         finally:
             db.close()

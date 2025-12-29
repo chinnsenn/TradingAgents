@@ -141,7 +141,8 @@ export default function LiveTaskPage() {
     task?.status === "success" || task?.status === "failed";
 
   // 缓存日志 props 避免频繁重渲染
-  const logViewerProps = useMemo(() => ({ logs }), [logs.length]);
+  // 缓存日志 props 避免频繁重渲染
+  const logViewerProps = useMemo(() => ({ logs }), [logs]);
 
   // 初始化通知权限
   useEffect(() => {
@@ -188,15 +189,15 @@ export default function LiveTaskPage() {
     if (!task || task.status !== "running") return;
 
     // 如果有开始时间，用开始时间计算；否则用当前时间作为基准
-    // Handle naive UTC string (Python often sends without Z)
     let startTimestamp = Date.now();
     if (task.startedAt) {
-      const timeStr = task.startedAt;
-      if (timeStr.endsWith("Z")) {
-        startTimestamp = new Date(timeStr).getTime();
-      } else {
-        // Assume backend sends UTC if no timezone info
-        startTimestamp = new Date(timeStr + "Z").getTime();
+      // 统一使用 ISO 8601 格式解析
+      startTimestamp = new Date(task.startedAt).getTime();
+
+      // 验证时间戳有效性
+      if (isNaN(startTimestamp)) {
+        console.warn("[Timer] 无效的开始时间:", task.startedAt);
+        startTimestamp = Date.now();
       }
     }
 

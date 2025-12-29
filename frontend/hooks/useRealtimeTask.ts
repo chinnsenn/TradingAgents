@@ -657,7 +657,9 @@ export function useRealtimeTask(
 
   // 进度停滞检测：10 秒无更新时触发轮询
   useEffect(() => {
-    if (task?.status === "running" && task.progress === lastProgress) {
+    const currentProgress = task?.progress ?? 0;
+
+    if (task?.status === "running" && currentProgress === lastProgress) {
       const stagnatedTimeout = setTimeout(() => {
         console.log("[WS] 进度停滞，触发轮询刷新");
         refetchTask();
@@ -667,7 +669,7 @@ export function useRealtimeTask(
     }
     // 进度更新时记录新值
     if (task?.status === "running") {
-      setLastProgress(task.progress);
+      setLastProgress(currentProgress);
     }
   }, [task?.progress, task?.status, lastProgress, refetchTask]);
 
