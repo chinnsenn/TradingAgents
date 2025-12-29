@@ -283,10 +283,23 @@ async def get_analysis_result(task_id: str):
         status_info = analysis_service.get_task_status(task_id)
 
         # 构造返回数据
+        # 映射状态
+        status_mapping = {
+            "pending": "pending",
+            "processing": "running",
+            "completed": "success",
+            "failed": "failed",
+            "cancelled": "cancelled"
+        }
+        normalized_status = status_mapping.get(status_info.get("status"), "unknown")
+
+        # 构造返回数据
         analysis_result = {
             "task_id": task_id,
+            "status": normalized_status,
             "ticker": status_info.get("symbol", ""),
             "created_at": result.get("created_at", ""),
+            "completed_at": result.get("created_at", ""), 
             "summary": result.get("summary", ""),
             "recommendation": result.get("recommendation", ""),
             "risk_level": result.get("risk_level", ""),
@@ -297,6 +310,7 @@ async def get_analysis_result(task_id: str):
             "market_sentiment": result.get("market_sentiment", {}),
             "news_analysis": result.get("news_analysis", {}),
             "agents_results": result.get("agents_results", {}),
+            "messages": result.get("messages", []),
             # 添加解析后的字段
             "company_of_interest": result.get("company_of_interest", ""),
             "trade_date": result.get("trade_date", ""),

@@ -70,8 +70,13 @@ class AnalysisService:
                 raise ValueError(f"任务不存在: {task_id}")
 
             celery_task_id = task.celery_task_id or task_id
-            celery_task = run_analysis.AsyncResult(celery_task_id)
-            celery_status = celery_task.status
+            celery_task = None
+            try:
+                celery_task = run_analysis.AsyncResult(celery_task_id)
+                celery_status = celery_task.status
+            except Exception as e:
+                print(f"无法获取 Celery 任务状态: {e}")
+                celery_status = "UNKNOWN"
 
             if celery_status == "PENDING":
                 status = "pending"
@@ -81,13 +86,23 @@ class AnalysisService:
                 status = "completed"
             elif celery_status == "FAILURE":
                 status = "failed"
+            elif celery_status == "UNKNOWN":
+                 # Fallback to DB status
+                 status_mapping = {
+                    AnalysisStatus.PENDING.value: "pending",
+                    AnalysisStatus.PROCESSING.value: "processing",
+                    AnalysisStatus.COMPLETED.value: "completed",
+                    AnalysisStatus.FAILED.value: "failed",
+                    AnalysisStatus.CANCELLED.value: "cancelled"
+                 }
+                 status = status_mapping.get(task.status, "unknown")
             else:
                 status = celery_status.lower()
 
             progress = task.progress
             current_step = task.current_step or "等待执行"
 
-            if hasattr(celery_task, 'info') and celery_task.info and 'current' in celery_task.info:
+            if celery_task and hasattr(celery_task, 'info') and celery_task.info and 'current' in celery_task.info:
                 progress = celery_task.info['current']
                 if 'status' in celery_task.info:
                     current_step = celery_task.info['status']

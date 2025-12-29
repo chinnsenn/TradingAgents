@@ -174,6 +174,8 @@ class RedisSubscriptionManager:
     def __init__(self, manager: ConnectionManager):
         self.manager = manager
         self.listen_thread = None
+        import threading
+        self._stop_event = threading.Event()
 
     async def start_listening(self) -> None:
         """开始监听 Redis 消息"""
@@ -197,27 +199,23 @@ class RedisSubscriptionManager:
 
             print("🎧 [Thread] 后台线程启动", flush=True, file=sys.stderr)
 
-            msg_count = 0
-            while True:
+            # msg_count = 0
+            while not self._stop_event.is_set():
                 try:
                     message = pubsub.get_message(timeout=1.0)
-                    msg_count += 1
-                    if msg_count % 10 == 0:
-                        print(f"🎧 [Thread] 检查消息 #{msg_count}, pubsub: {pubsub}", flush=True, file=sys.stderr)
-
-                    if message:
-                        print(f"🎧 [Thread] 收到原始消息: type={message.get('type')}", flush=True, file=sys.stderr)
                     if message and message['type'] == 'message':
-                        print(f"🎧 [Thread] 收到消息数据: {message.get('data')[:100]}...", flush=True, file=sys.stderr)
                         loop.run_until_complete(self._handle_redis_message(message))
-                except asyncio.CancelledError:
-                    print("🎧 [Thread] 收到取消信号，退出", flush=True, file=sys.stderr)
-                    break
+                    elif message is None:
+                        # 避免空转太快，虽然 get_message(timeout=1.0) 会阻塞
+                        # 但如果连接断开可能会立即返回 None?
+                        # Redis-py get_message with timeout blocks.
+                        pass
                 except Exception as e:
                     print(f"🎧 [Thread] 错误: {e}", flush=True, file=sys.stderr)
                     time.sleep(1)
 
             print("🎧 [Thread] 后台线程已停止", flush=True, file=sys.stderr)
+            loop.close()
 
         self.listen_thread = threading.Thread(target=thread_loop, daemon=True)
         self.listen_thread.start()
@@ -230,7 +228,7 @@ class RedisSubscriptionManager:
             task_id = data.get("task_id")
             msg_type = data.get("type", "unknown")
 
-            logger.info(f"[SUBSCRIBE] 收到消息: task={task_id}, type={msg_type}")
+            # logger.info(f"[SUBSCRIBE] 收到消息: task={task_id}, type={msg_type}")
 
             if task_id:
                 await self.manager.broadcast_to_task(task_id, data)
@@ -243,9 +241,16 @@ class RedisSubscriptionManager:
     async def stop_listening(self) -> None:
         """停止监听"""
         logger.info("🛑 [RedisSubscriptionManager] 停止监听...")
-        self.listen_thread = None
+        self._stop_event.set()
+        
+        if self.listen_thread:
+            self.listen_thread.join(timeout=5)
+            self.listen_thread = None
+
         if redis_manager._pubsub:
+            redis_manager._pubsub.close()
             redis_manager._pubsub = None
+        
         logger.info("✅ [RedisSubscriptionManager] 监听已停止")
 
 

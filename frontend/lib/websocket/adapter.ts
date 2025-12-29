@@ -22,6 +22,7 @@ export const BackendEventType = {
   HEARTBEAT: "heartbeat",
   TASK_PROGRESS: "task_progress",
   LOG_UPDATE: "log_update",
+  CONNECTION_ESTABLISHED: "connection_established",
 } as const;
 
 export type BackendEventType =
@@ -116,11 +117,11 @@ export interface FrontendWebSocketMessage {
   task_id: string;
   timestamp: number;
   payload:
-    | ProgressPayload
-    | TaskUpdatePayload
-    | CompletePayload
-    | ErrorPayload
-    | LogPayload;
+  | ProgressPayload
+  | TaskUpdatePayload
+  | CompletePayload
+  | ErrorPayload
+  | LogPayload;
 }
 
 // ==================== 常量定义 ====================
@@ -182,6 +183,18 @@ export function adaptBackendMessage(
   const { type, task_id, timestamp, phase, progress, node, data } = event;
 
   switch (type) {
+    case BackendEventType.CONNECTION_ESTABLISHED:
+      return {
+        type: FrontendEventType.TASK_UPDATE,
+        task_id,
+        timestamp,
+        payload: {
+          status: "connected",
+          progress: 0,
+          current_agent: null,
+        },
+      };
+
     case BackendEventType.GRAPH_START:
       return {
         type: FrontendEventType.TASK_UPDATE,

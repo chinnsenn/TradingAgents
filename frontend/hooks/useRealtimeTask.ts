@@ -584,7 +584,7 @@ export function useRealtimeTask(
 
             logBufferRef.current.push(newLog);
 
-            if (logBufferRef.current.length >= 10) {
+            if (logBufferRef.current.length >= LOG_BUFFER_SIZE) {
               setLogs((prev) => {
                 const mergedLogs = [...prev, ...logBufferRef.current];
                 logBufferRef.current = [];
