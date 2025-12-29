@@ -14,6 +14,34 @@ from app.events.models import EventType
 from app.graph.traced_graph import TracedStateGraph
 from tradingagents.graph.trading_graph import TradingAgentsGraph
 import traceback
+import re
+
+
+def extract_recommendation(text: str) -> str:
+    """
+    Extract short recommendation (BUY/HOLD/SELL) from LLM's full decision text
+    
+    Args:
+        text: Full decision text from LLM (final_trade_decision)
+        
+    Returns:
+        "BUY", "HOLD", "SELL" or "无具体建议"
+    """
+    if not text:
+        return "无具体建议"
+    
+    # Match "Recommendation: BUY" or "Recommendation:BUY" (case insensitive)
+    match = re.search(r'Recommendation:\s*(BUY|HOLD|SELL)', text, re.IGNORECASE)
+    if match:
+        return match.group(1).upper()
+    
+    # Fallback: search for standalone BUY/HOLD/SELL in the first 200 characters
+    first_part = text[:200].upper()
+    for signal in ['BUY', 'SELL', 'HOLD']:
+        if signal in first_part:
+            return signal
+    
+    return "无具体建议"
 
 
 # 定义可重试的异常类型
@@ -118,13 +146,16 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
         # ==================== 4. 保存结果 ====================
         emitter.graph_end("complete", 100, {"signal": signal})
 
+        # Extract short recommendation (BUY/HOLD/SELL) from full decision text
+        processed_signal = extract_recommendation(signal)
+
         # 格式化结果
         result = {
             "summary": f"分析已完成，股票代码: {symbol}",
-            "recommendation": signal if signal else "无具体建议",
+            "recommendation": processed_signal,  # Store only BUY/HOLD/SELL, not full text
             "risk_level": "moderate",
             "confidence_score": 0.7,
-            "detailed_analysis": final_state,
+            "detailed_analysis": final_state,  # final_state contains full final_trade_decision
             "financial_metrics": {},
             "technical_indicators": {},
             "market_sentiment": {},
