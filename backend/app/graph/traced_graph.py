@@ -1,5 +1,7 @@
 from typing import Any, Dict, Optional
+import time
 from langgraph.graph import StateGraph
+
 
 from tradingagents.graph.propagation import Propagator
 from tradingagents.graph.trading_graph import TradingAgentsGraph
@@ -29,6 +31,23 @@ class TracedStateGraph:
         "Safe Analyst": ("risk_team", 98),
         "Risk Judge": ("risk_team", 100),
     }
+
+    # Agent 执行超时配置 (秒)
+    AGENT_TIMEOUT_MAP = {
+        "Market Analyst": 180,  # 3分钟
+        "Social Analyst": 180,
+        "News Analyst": 180,
+        "Fundamentals Analyst": 180,
+        "Bull Researcher": 240,  # 4分钟
+        "Bear Researcher": 240,
+        "Research Manager": 300,  # 5分钟
+        "Trader": 240,
+        "Risky Analyst": 120,  # 2分钟
+        "Neutral Analyst": 120,
+        "Safe Analyst": 120,
+        "Risk Judge": 180,
+    }
+
 
     # 所有 Agent 名称列表（用于初始化状态，必须与 TradingAgentsGraph 节点名称一致）
     ALL_AGENTS = [
@@ -101,6 +120,9 @@ class TracedStateGraph:
         final_state: Dict[str, Any] = state.copy()
         # 记录已完成的节点，防止重复处理
         completed_nodes: set = set()
+        # 记录节点开始时间，用于超时检测
+        node_start_times: Dict[str, float] = {}
+
 
         stream_iter = self.graph.stream(init_agent_state, **args)
 
@@ -127,7 +149,18 @@ class TracedStateGraph:
                             "phase": phase,
                             "progress": progress
                         })
+
+                        
+                        # 超时检测
+                        start_time = node_start_times.get(node_name)
+                        if start_time:
+                            duration = time.time() - start_time
+                            timeout = self.AGENT_TIMEOUT_MAP.get(node_name, 300)
+                            if duration > timeout:
+                                emitter.log("warning", node_name, f"{node_name} 执行超时: {duration:.1f}s (阈值: {timeout}s)")
+                        
                         completed_nodes.add(node_name)
+
 
             elif mode == 'debug' and isinstance(chunk, dict):
                 # debug 模式: {step, timestamp, type, payload}
@@ -152,6 +185,11 @@ class TracedStateGraph:
                                 "phase": phase,
                                 "progress": progress
                             })
+
+                            
+                            # 记录开始时间
+                            node_start_times[node_name] = time.time()
+
 
         # 如果没有执行任何节点 (可能是缓存命中或空图)
         if not completed_nodes:

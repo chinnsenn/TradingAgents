@@ -631,3 +631,49 @@ async def get_analysis_tasks(
             ),
             timestamp=datetime.now().isoformat()
         )
+
+
+@router.get("/events/{task_id}")
+async def get_analysis_events(task_id: str, since: int = Query(0, description="时间戳（毫秒）")):
+    """获取指定时间戳之后的事件（用于断线重连）"""
+    try:
+        # 获取任务状态
+        status_info = analysis_service.get_task_status(task_id)
+        
+        events = []
+        
+        # 1. 构造当前状态的 task_update 事件
+        # 这是状态同步，所以只需要当前的最新状态
+        status_mapping = {
+            "pending": "pending",
+            "processing": "running",
+            "completed": "success",
+            "failed": "failed",
+            "cancelled": "cancelled"
+        }
+        normalized_status = status_mapping.get(status_info.get("status"), "unknown")
+        
+        events.append({
+            "type": "task_update",
+            "task_id": task_id,
+            "timestamp": int(datetime.now().timestamp() * 1000),
+            "payload": {
+                "status": normalized_status,
+                "progress": status_info.get("progress", 0),
+                "current_agent": status_info.get("current_step")
+            }
+        })
+        
+        # 2. 构造日志 update 事件 (如果有日志存储则在此处添加)
+        # 目前 AnalysisTask 不存储日志，所以只能同步状态
+
+        return events
+    except Exception as e:
+        return ErrorResponse(
+            error=ErrorDetail(
+                code="INTERNAL_ERROR",
+                message=f"获取事件失败: {str(e)}"
+            ),
+            timestamp=datetime.now().isoformat()
+        )
+

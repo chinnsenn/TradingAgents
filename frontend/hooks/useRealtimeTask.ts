@@ -33,6 +33,8 @@ import {
   getWebSocketToken,
 } from "@/lib/api/analysis";
 import { useQuery } from "@tanstack/react-query";
+import { MessagePriorityQueue } from "@/lib/websocket/priorityQueue";
+
 
 export interface UseRealtimeTaskOptions {
   taskId: string;
@@ -298,6 +300,11 @@ export function useRealtimeTask(
   const [lastMessageTime, setLastMessageTime] = useState<number>(Date.now());
   const [lastProgress, setLastProgress] = useState<number>(0);
 
+  const priorityQueueRef = useRef(new MessagePriorityQueue());
+  const lastSyncTimestampRef = useRef<number>(Date.now());
+
+
+
   // 重置状态当 taskId 变化时
   useEffect(() => {
     detailsLoadedRef.current = false;
@@ -419,206 +426,221 @@ export function useRealtimeTask(
   // 存储取消订阅函数
   const unsubscribersRef = useRef<(() => void)[]>([]);
 
+  // 统一消息处理逻辑
+  const processMessage = useCallback(async (message: FrontendWebSocketMessage) => {
+    switch (message.type) {
+      case "task_update":
+        if (isTaskUpdatePayload(message.payload)) {
+          const payload = message.payload;
+          queueTaskUpdate({
+            status: payload.status as AnalysisTask["status"],
+            progress: payload.progress ?? 0,
+            currentAgent: payload.current_agent ?? undefined,
+          });
+
+          const currentTask = localTaskRef.current;
+          onTaskUpdateRef.current?.({
+            id: taskId,
+            status: payload.status as AnalysisTask["status"],
+            progress: payload.progress ?? 0,
+            currentAgent: payload.current_agent ?? undefined,
+            ticker: currentTask?.ticker || "",
+            date: currentTask?.date || "",
+            createdAt: currentTask?.createdAt || new Date().toISOString(),
+            config: currentTask?.config || {
+              ticker: "",
+              date: "",
+              analysts: [],
+              research_depth: 3,
+              researchDepth: 3,
+            },
+            stage: currentTask?.stage,
+            startedAt: currentTask?.startedAt,
+            completedAt: currentTask?.completedAt,
+            summary: currentTask?.summary,
+            error: currentTask?.error,
+            recommendation: currentTask?.recommendation,
+            risk_level: currentTask?.risk_level,
+            confidence_score: currentTask?.confidence_score,
+            detailed_analysis: currentTask?.detailed_analysis,
+            agents_results: currentTask?.agents_results,
+            logs: currentTask?.logs,
+            progressDetail: currentTask?.progressDetail,
+          });
+        }
+        break;
+
+      case "task_progress":
+        const progressPayload = message.payload;
+        if (isProgressPayload(progressPayload)) {
+          queueTaskUpdate({
+            progress: progressPayload.progress,
+            stage: progressPayload.stage,
+            currentAgent: progressPayload.current_step ?? undefined,
+            progressDetail: {
+              progress: progressPayload.progress,
+              stage: progressPayload.stage,
+              agent_status: progressPayload.agent_status,
+              current_step: progressPayload.current_step ?? undefined,
+            },
+          });
+        }
+        break;
+
+      case "task_complete":
+        if (isCompletePayload(message.payload)) {
+          let finalizedTask: AnalysisTask | null = localTaskRef.current;
+          try {
+            const result = await getTaskResult(taskId);
+            console.log("[WS] 获取到完整任务结果:", result);
+
+            setLocalTask((prev) => {
+              if (!prev) return prev;
+              const updated = {
+                ...prev,
+                status: "success" as const,
+                progress: 100,
+                recommendation: result.recommendation,
+                risk_level: result.risk_level,
+                confidence_score: result.confidence_score,
+              };
+              finalizedTask = updated;
+              return updated;
+            });
+          } catch (err) {
+            console.error("获取任务结果失败:", err);
+            setLocalTask((prev) => {
+              if (!prev) return prev;
+              const updated = { ...prev, status: "success" as const, progress: 100 };
+              finalizedTask = updated;
+              return updated;
+            });
+          }
+          if (finalizedTask) {
+            onTaskCompleteRef.current?.(finalizedTask);
+          }
+        } else {
+          if (localTaskRef.current) {
+            onTaskCompleteRef.current?.(localTaskRef.current);
+          }
+        }
+        break;
+
+      case "task_error":
+        if (isErrorPayload(message.payload)) {
+          const errorMsg = message.payload.message || "任务执行出错";
+          setError(errorMsg);
+          refetchTask();
+          if (localTaskRef.current) {
+            onTaskErrorRef.current?.(localTaskRef.current, errorMsg);
+          }
+        }
+        break;
+
+      case "log_update":
+        if (isLogPayload(message.payload)) {
+          const newLog: AnalysisLog = {
+            timestamp:
+              typeof message.payload.timestamp === "number"
+                ? new Date(message.payload.timestamp).toISOString()
+                : message.payload.timestamp,
+            level: message.payload.level,
+            agent: message.payload.agent,
+            content: message.payload.content,
+          };
+
+          logBufferRef.current.push(newLog);
+
+          if (logBufferRef.current.length >= LOG_BUFFER_SIZE) {
+            setLogs((prev) => {
+              const mergedLogs = [...prev, ...logBufferRef.current];
+              logBufferRef.current = [];
+
+              if (mergedLogs.length > MAX_LOGS) {
+                return mergedLogs.slice(-MAX_LOGS);
+              }
+              return mergedLogs;
+            });
+          }
+        }
+        break;
+    }
+  }, [taskId, queueTaskUpdate, refetchTask]);
+
+  // 消息处理循环
+  useEffect(() => {
+    const processLoop = async () => {
+      const message = priorityQueueRef.current.dequeue();
+      if (message) {
+        await processMessage(message);
+        // 如果有消息，立即处理下一个，处理完所有高优先级的
+        processLoop();
+      }
+    };
+
+    const interval = setInterval(processLoop, 50);
+    return () => clearInterval(interval);
+  }, [processMessage]);
+
+  // 离线数据同步机制
+  useEffect(() => {
+    if (isConnected && taskId) {
+      console.log(`[Sync] 开始同步离线数据 (since ${lastSyncTimestampRef.current})`);
+      const syncMissedData = async () => {
+        try {
+          const response = await fetch(`/api/v1/analysis/events/${taskId}?since=${lastSyncTimestampRef.current}`);
+          if (response.ok) {
+            const events = await response.json();
+            if (Array.isArray(events) && events.length > 0) {
+              console.log(`[Sync] 获取到 ${events.length} 个离线事件`);
+              events.forEach((event: any) => {
+                priorityQueueRef.current.enqueue(event);
+              });
+            }
+          }
+        } catch (e) {
+          console.error("同步数据失败:", e);
+        }
+        lastSyncTimestampRef.current = Date.now();
+      };
+      syncMissedData();
+    }
+  }, [isConnected, taskId]);
+
   // 注册所有订阅
   const registerSubscriptions = useCallback(() => {
+
     // 先清理旧订阅
     unsubscribersRef.current.forEach((unsub) => unsub());
     unsubscribersRef.current = [];
 
     console.log("[WS] 注册事件订阅");
 
-    // 任务状态更新
-    unsubscribersRef.current.push(
-      subscribe(
-        "task_update" as FrontendEventType,
-        (message: FrontendWebSocketMessage) => {
-          console.log("[WS] 任务更新:", message);
-          setLastMessageTime(Date.now());
+    // 统一订阅处理辅助函数
+    const handleSubscription = (eventType: FrontendEventType) => {
+      return subscribe(eventType, (message: FrontendWebSocketMessage) => {
+        // Log immediately for debugging
+        if (eventType === "task_error") {
+          console.error(`[WS] ${eventType}:`, message);
+        } else {
+          console.log(`[WS] ${eventType}:`, message);
+        }
+        setLastMessageTime(Date.now());
+        lastSyncTimestampRef.current = Date.now();
+        // Enqueue to priority queue
+        priorityQueueRef.current.enqueue(message);
+      });
+    };
 
-          if (isTaskUpdatePayload(message.payload)) {
-            const payload = message.payload as TaskUpdatePayload;
-            queueTaskUpdate({
-              status: payload.status as AnalysisTask["status"],
-              progress: payload.progress ?? 0,
-              currentAgent: payload.current_agent ?? undefined,
-            });
-
-            const currentTask = localTaskRef.current;
-            onTaskUpdateRef.current?.({
-              id: taskId,
-              status: payload.status as AnalysisTask["status"],
-              progress: payload.progress ?? 0,
-              currentAgent: payload.current_agent ?? undefined,
-              ticker: currentTask?.ticker || "",
-              date: currentTask?.date || "",
-              createdAt: currentTask?.createdAt || new Date().toISOString(),
-              config: currentTask?.config || {
-                ticker: "",
-                date: "",
-                analysts: [],
-                research_depth: 3,
-                researchDepth: 3,
-              },
-              stage: currentTask?.stage,
-              startedAt: currentTask?.startedAt,
-              completedAt: currentTask?.completedAt,
-              summary: currentTask?.summary,
-              error: currentTask?.error,
-              recommendation: currentTask?.recommendation,
-              risk_level: currentTask?.risk_level,
-              confidence_score: currentTask?.confidence_score,
-              detailed_analysis: currentTask?.detailed_analysis,
-              agents_results: currentTask?.agents_results,
-              logs: currentTask?.logs,
-              progressDetail: currentTask?.progressDetail,
-            });
-          }
-        },
-      ),
-    );
-
-    // 进度更新
-    unsubscribersRef.current.push(
-      subscribe(
-        "task_progress" as FrontendEventType,
-        (message: FrontendWebSocketMessage) => {
-          console.log("[WS] 进度更新:", message);
-          setLastMessageTime(Date.now());
-
-          const payload = message.payload;
-          if (isProgressPayload(payload)) {
-            queueTaskUpdate({
-              progress: payload.progress,
-              stage: payload.stage,
-              currentAgent: payload.current_step ?? undefined,
-              progressDetail: {
-                progress: payload.progress,
-                stage: payload.stage,
-                agent_status: payload.agent_status,
-                current_step: payload.current_step ?? undefined,
-              },
-            });
-          }
-        },
-      ),
-    );
-
-    // 任务完成
-    unsubscribersRef.current.push(
-      subscribe(
-        "task_complete" as FrontendEventType,
-        async (message: FrontendWebSocketMessage) => {
-          console.log("[WS] 任务完成:", message);
-          setLastMessageTime(Date.now());
-
-
-          if (isCompletePayload(message.payload)) {
-            let finalizedTask: AnalysisTask | null = localTaskRef.current;
-
-            try {
-              const result = await getTaskResult(taskId);
-              console.log("[WS] 获取到完整任务结果:", result);
-
-              setLocalTask((prev) => {
-                if (!prev) return prev;
-                const updated = {
-                  ...prev,
-                  status: "success" as const,
-                  progress: 100,
-                  recommendation: result.recommendation,
-                  risk_level: result.risk_level,
-                  confidence_score: result.confidence_score,
-                };
-                finalizedTask = updated;
-                return updated;
-              });
-            } catch (err) {
-              console.error("获取任务结果失败:", err);
-              setLocalTask((prev) => {
-                if (!prev) return prev;
-                const updated = { ...prev, status: "success" as const, progress: 100 };
-                finalizedTask = updated;
-                return updated;
-              });
-            }
-            if (finalizedTask) {
-              onTaskCompleteRef.current?.(finalizedTask);
-            }
-          } else {
-            // Fallback if payload invalid, though likely not needed?
-            // Just ignore if not complete payload?
-            // But logic flow continues...
-            if (localTaskRef.current) {
-              onTaskCompleteRef.current?.(localTaskRef.current);
-            }
-          }
-        },
-      ),
-    );
-
-    // 任务错误
-    unsubscribersRef.current.push(
-      subscribe(
-        "task_error" as FrontendEventType,
-        (message: FrontendWebSocketMessage) => {
-          console.error("[WS] 任务错误:", message);
-          setLastMessageTime(Date.now());
-
-          if (isErrorPayload(message.payload)) {
-            const errorMsg = message.payload.message || "任务执行出错";
-            setError(errorMsg);
-            refetchTask();
-            if (localTaskRef.current) {
-              onTaskErrorRef.current?.(localTaskRef.current, errorMsg);
-            }
-          }
-        },
-      ),
-    );
-
-    // 日志更新
-    unsubscribersRef.current.push(
-      subscribe(
-        "log_update" as FrontendEventType,
-        (message: FrontendWebSocketMessage) => {
-          // remove throttle to allow buffering
-          // setLastMessageTime(Date.now());
-
-          setLastMessageTime(Date.now());
-
-          if (isLogPayload(message.payload)) {
-            const newLog: AnalysisLog = {
-              timestamp:
-                typeof message.payload.timestamp === "number"
-                  ? new Date(message.payload.timestamp).toISOString()
-                  : message.payload.timestamp,
-              level: message.payload.level,
-              agent: message.payload.agent,
-              content: message.payload.content,
-            };
-
-            logBufferRef.current.push(newLog);
-
-            if (logBufferRef.current.length >= LOG_BUFFER_SIZE) {
-              setLogs((prev) => {
-                const mergedLogs = [...prev, ...logBufferRef.current];
-                logBufferRef.current = [];
-
-                if (mergedLogs.length > MAX_LOGS) {
-                  return mergedLogs.slice(-MAX_LOGS);
-                }
-                return mergedLogs;
-              });
-            }
-          } else {
-            const p = message.payload as any;
-          }
-        },
-      ),
-    );
+    unsubscribersRef.current.push(handleSubscription("task_update" as FrontendEventType));
+    unsubscribersRef.current.push(handleSubscription("task_progress" as FrontendEventType));
+    unsubscribersRef.current.push(handleSubscription("task_complete" as FrontendEventType));
+    unsubscribersRef.current.push(handleSubscription("task_error" as FrontendEventType));
+    unsubscribersRef.current.push(handleSubscription("log_update" as FrontendEventType));
 
     console.log("[WS] 已注册", unsubscribersRef.current.length, "个订阅");
-  }, [taskId, subscribe]);
+  }, [subscribe]);
+
 
   // 添加连接触发
   useEffect(() => {
@@ -870,7 +892,7 @@ export function useRealtimeTasks(taskIds: string[]) {
   const [isConnected, setIsConnected] = useState(false);
 
   const { subscribe } = useWebSocket({
-    url: `${WEBSOCKET_URL}/tasks`,
+    url: `${WEBSOCKET_URL} / tasks`,
     autoConnect: taskIds.length > 0,
     onConnect: () => setIsConnected(true),
     onDisconnect: () => setIsConnected(false),
