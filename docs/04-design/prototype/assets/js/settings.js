@@ -31,7 +31,7 @@ async function loadSettings() {
     // Merge with defaults
     currentSettings = {
       llm_provider: 'openai',
-      quick_model: 'gpt-4o-mini',
+      quick_model: 'gpt-4.1-nano',
       deep_model: 'o1',
       default_research_depth: 3,
       auto_save_enabled: true,
@@ -50,7 +50,7 @@ async function loadSettings() {
     // Use defaults
     currentSettings = loadFromStorage('tradingagents_settings', {
       llm_provider: 'openai',
-      quick_model: 'gpt-4o-mini',
+      quick_model: 'gpt-4.1-nano',
       deep_model: 'o1',
       default_research_depth: 3,
       auto_save_enabled: true,
@@ -377,7 +377,7 @@ function resetAllSettings() {
     // Reset to defaults
     currentSettings = {
       llm_provider: 'openai',
-      quick_model: 'gpt-4o-mini',
+      quick_model: 'gpt-4.1-nano',
       deep_model: 'o1',
       default_research_depth: 3,
       auto_save_enabled: true,

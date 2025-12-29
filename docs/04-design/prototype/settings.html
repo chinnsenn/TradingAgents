@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,8 +8,11 @@
   <link rel="stylesheet" href="assets/css/main.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
 </head>
+
 <body>
   <!-- Navigation -->
   <nav class="navbar">
@@ -22,13 +26,8 @@
       <li><a href="history.html" class="nav-link">History</a></li>
       <li><a href="settings.html" class="nav-link active">Settings</a></li>
       <li>
-        <button
-          id="theme-toggle"
-          class="btn btn-secondary"
-          style="padding: var(--spacing-sm); margin-left: var(--spacing-md);"
-          onclick="toggleTheme()"
-          aria-label="切换主题"
-        >
+        <button id="theme-toggle" class="btn btn-secondary"
+          style="padding: var(--spacing-sm); margin-left: var(--spacing-md);" onclick="toggleTheme()" aria-label="切换主题">
           <span id="theme-icon">🌙</span>
         </button>
       </li>
@@ -69,7 +68,8 @@
                 <option value="openrouter">OpenRouter</option>
                 <option value="ollama">Ollama (本地)</option>
               </select>
-              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+              <small
+                style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
                 选择默认的 LLM 提供商
               </small>
             </div>
@@ -80,11 +80,12 @@
                 快速思考模型
               </label>
               <select id="quick-model" name="quick_model" class="form-select">
-                <option value="gpt-4o-mini">GPT-4o Mini (OpenAI)</option>
+                <option value="gpt-4.1-nano">GPT-4o Mini (OpenAI)</option>
                 <option value="claude-haiku">Claude Haiku (Anthropic)</option>
                 <option value="gemini-pro">Gemini Pro (Google)</option>
               </select>
-              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+              <small
+                style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
                 用于快速分析的低成本模型
               </small>
             </div>
@@ -100,7 +101,8 @@
                 <option value="claude-opus">Claude Opus (Anthropic)</option>
                 <option value="claude-sonnet-4">Claude Sonnet 4 (Anthropic)</option>
               </select>
-              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+              <small
+                style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
                 用于深度分析的高性能模型
               </small>
             </div>
@@ -110,18 +112,10 @@
               <label class="form-label" for="default-research-depth">
                 默认研究深度: <span id="depth-value" style="color: var(--brand-primary); font-weight: 600;">3</span>
               </label>
-              <input
-                type="range"
-                id="default-research-depth"
-                name="default_research_depth"
-                class="form-range"
-                min="1"
-                max="5"
-                value="3"
-                step="1"
-                style="margin-top: var(--spacing-md);"
-              >
-              <div style="display: flex; justify-content: space-between; margin-top: var(--spacing-xs); font-size: 0.875rem; color: var(--text-tertiary);">
+              <input type="range" id="default-research-depth" name="default_research_depth" class="form-range" min="1"
+                max="5" value="3" step="1" style="margin-top: var(--spacing-md);">
+              <div
+                style="display: flex; justify-content: space-between; margin-top: var(--spacing-xs); font-size: 0.875rem; color: var(--text-tertiary);">
                 <span>浅度 (1)</span>
                 <span>适中 (3)</span>
                 <span>深度 (5)</span>
@@ -129,7 +123,8 @@
             </div>
 
             <!-- Test Connection Button -->
-            <div style="margin-top: var(--spacing-xl); padding-top: var(--spacing-xl); border-top: 1px solid var(--border-color);">
+            <div
+              style="margin-top: var(--spacing-xl); padding-top: var(--spacing-xl); border-top: 1px solid var(--border-color);">
               <button type="button" class="btn btn-primary" onclick="testConnection()">
                 <span>🔌</span> 测试连接
               </button>
@@ -150,25 +145,18 @@
                 <span style="color: var(--error-color);">*</span>
               </label>
               <div style="position: relative;">
-                <input
-                  type="password"
-                  id="openai-api-key"
-                  name="openai_api_key"
-                  class="form-input"
-                  placeholder="sk-..."
-                  required
-                >
-                <button
-                  type="button"
-                  class="btn btn-sm"
+                <input type="password" id="openai-api-key" name="openai_api_key" class="form-input" placeholder="sk-..."
+                  required>
+                <button type="button" class="btn btn-sm"
                   style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); padding: var(--spacing-xs) var(--spacing-sm);"
-                  onclick="togglePassword('openai-api-key')"
-                >
+                  onclick="togglePassword('openai-api-key')">
                   👁️
                 </button>
               </div>
-              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
-                从 <a href="https://platform.openai.com/api-keys" target="_blank" style="color: var(--brand-primary);">OpenAI Platform</a> 获取
+              <small
+                style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+                从 <a href="https://platform.openai.com/api-keys" target="_blank"
+                  style="color: var(--brand-primary);">OpenAI Platform</a> 获取
               </small>
             </div>
 
@@ -178,24 +166,18 @@
                 Anthropic API Key
               </label>
               <div style="position: relative;">
-                <input
-                  type="password"
-                  id="anthropic-api-key"
-                  name="anthropic_api_key"
-                  class="form-input"
-                  placeholder="sk-ant-..."
-                >
-                <button
-                  type="button"
-                  class="btn btn-sm"
+                <input type="password" id="anthropic-api-key" name="anthropic_api_key" class="form-input"
+                  placeholder="sk-ant-...">
+                <button type="button" class="btn btn-sm"
                   style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); padding: var(--spacing-xs) var(--spacing-sm);"
-                  onclick="togglePassword('anthropic-api-key')"
-                >
+                  onclick="togglePassword('anthropic-api-key')">
                   👁️
                 </button>
               </div>
-              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
-                从 <a href="https://console.anthropic.com/" target="_blank" style="color: var(--brand-primary);">Anthropic Console</a> 获取
+              <small
+                style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+                从 <a href="https://console.anthropic.com/" target="_blank"
+                  style="color: var(--brand-primary);">Anthropic Console</a> 获取
               </small>
             </div>
 
@@ -205,24 +187,18 @@
                 Google API Key
               </label>
               <div style="position: relative;">
-                <input
-                  type="password"
-                  id="google-api-key"
-                  name="google_api_key"
-                  class="form-input"
-                  placeholder="AIza..."
-                >
-                <button
-                  type="button"
-                  class="btn btn-sm"
+                <input type="password" id="google-api-key" name="google_api_key" class="form-input"
+                  placeholder="AIza...">
+                <button type="button" class="btn btn-sm"
                   style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); padding: var(--spacing-xs) var(--spacing-sm);"
-                  onclick="togglePassword('google-api-key')"
-                >
+                  onclick="togglePassword('google-api-key')">
                   👁️
                 </button>
               </div>
-              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
-                从 <a href="https://makersuite.google.com/app/apikey" target="_blank" style="color: var(--brand-primary);">Google AI Studio</a> 获取
+              <small
+                style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+                从 <a href="https://makersuite.google.com/app/apikey" target="_blank"
+                  style="color: var(--brand-primary);">Google AI Studio</a> 获取
               </small>
             </div>
 
@@ -232,24 +208,18 @@
                 OpenRouter API Key
               </label>
               <div style="position: relative;">
-                <input
-                  type="password"
-                  id="openrouter-api-key"
-                  name="openrouter_api_key"
-                  class="form-input"
-                  placeholder="sk-or-..."
-                >
-                <button
-                  type="button"
-                  class="btn btn-sm"
+                <input type="password" id="openrouter-api-key" name="openrouter_api_key" class="form-input"
+                  placeholder="sk-or-...">
+                <button type="button" class="btn btn-sm"
                   style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); padding: var(--spacing-xs) var(--spacing-sm);"
-                  onclick="togglePassword('openrouter-api-key')"
-                >
+                  onclick="togglePassword('openrouter-api-key')">
                   👁️
                 </button>
               </div>
-              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
-                从 <a href="https://openrouter.ai/keys" target="_blank" style="color: var(--brand-primary);">OpenRouter</a> 获取
+              <small
+                style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+                从 <a href="https://openrouter.ai/keys" target="_blank"
+                  style="color: var(--brand-primary);">OpenRouter</a> 获取
               </small>
             </div>
 
@@ -295,16 +265,10 @@
               <label class="form-label" for="default-ticker">
                 默认股票代码
               </label>
-              <input
-                type="text"
-                id="default-ticker"
-                name="default_ticker"
-                class="form-input"
-                placeholder="例如: SPY"
-                value="SPY"
-                style="text-transform: uppercase; font-family: var(--font-mono);"
-              >
-              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+              <input type="text" id="default-ticker" name="default_ticker" class="form-input" placeholder="例如: SPY"
+                value="SPY" style="text-transform: uppercase; font-family: var(--font-mono);">
+              <small
+                style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
                 分析表单中的默认股票代码
               </small>
             </div>
@@ -343,16 +307,10 @@
               <label class="form-label" for="budget-limit">
                 每月预算限制 (USD)
               </label>
-              <input
-                type="number"
-                id="budget-limit"
-                name="budget_limit"
-                class="form-input"
-                placeholder="100"
-                min="0"
-                step="0.01"
-              >
-              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+              <input type="number" id="budget-limit" name="budget_limit" class="form-input" placeholder="100" min="0"
+                step="0.01">
+              <small
+                style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
                 设置每月 API 调用的预算限制（0 表示无限制）
               </small>
             </div>
@@ -362,17 +320,10 @@
               <label class="form-label" for="request-timeout">
                 请求超时 (秒)
               </label>
-              <input
-                type="number"
-                id="request-timeout"
-                name="request_timeout"
-                class="form-input"
-                placeholder="30"
-                min="5"
-                max="300"
-                value="30"
-              >
-              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+              <input type="number" id="request-timeout" name="request_timeout" class="form-input" placeholder="30"
+                min="5" max="300" value="30">
+              <small
+                style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
                 API 请求的最大等待时间
               </small>
             </div>
@@ -382,17 +333,10 @@
               <label class="form-label" for="retry-attempts">
                 重试次数
               </label>
-              <input
-                type="number"
-                id="retry-attempts"
-                name="retry_attempts"
-                class="form-input"
-                placeholder="3"
-                min="0"
-                max="10"
-                value="3"
-              >
-              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+              <input type="number" id="retry-attempts" name="retry_attempts" class="form-input" placeholder="3" min="0"
+                max="10" value="3">
+              <small
+                style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
                 失败请求的重试次数
               </small>
             </div>
@@ -402,23 +346,17 @@
               <label class="form-label" for="data-retention">
                 数据保留期 (天)
               </label>
-              <input
-                type="number"
-                id="data-retention"
-                name="data_retention"
-                class="form-input"
-                placeholder="90"
-                min="1"
-                max="365"
-                value="90"
-              >
-              <small style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
+              <input type="number" id="data-retention" name="data_retention" class="form-input" placeholder="90" min="1"
+                max="365" value="90">
+              <small
+                style="color: var(--text-tertiary); font-size: 0.875rem; margin-top: var(--spacing-xs); display: block;">
                 历史数据保留的天数
               </small>
             </div>
 
             <!-- Export/Import Settings -->
-            <div style="margin-top: var(--spacing-xl); padding-top: var(--spacing-xl); border-top: 1px solid var(--border-color);">
+            <div
+              style="margin-top: var(--spacing-xl); padding-top: var(--spacing-xl); border-top: 1px solid var(--border-color);">
               <h4 style="color: var(--text-primary); font-size: 1rem; margin-bottom: var(--spacing-md);">设置管理</h4>
               <div style="display: flex; gap: var(--spacing-md); flex-wrap: wrap;">
                 <button type="button" class="btn btn-secondary" onclick="exportSettings()">
@@ -436,7 +374,8 @@
         </div>
 
         <!-- Form Actions -->
-        <div style="margin-top: var(--spacing-2xl); padding-top: var(--spacing-xl); border-top: 1px solid var(--border-color); display: flex; gap: var(--spacing-md); justify-content: flex-end;">
+        <div
+          style="margin-top: var(--spacing-2xl); padding-top: var(--spacing-xl); border-top: 1px solid var(--border-color); display: flex; gap: var(--spacing-md); justify-content: flex-end;">
           <button type="button" class="btn btn-secondary" onclick="resetForm()">
             重置
           </button>
@@ -456,9 +395,10 @@
 
   <script>
     // Update research depth value display
-    document.getElementById('default-research-depth').addEventListener('input', function(e) {
+    document.getElementById('default-research-depth').addEventListener('input', function (e) {
       document.getElementById('depth-value').textContent = e.target.value;
     });
   </script>
 </body>
+
 </html>

@@ -81,11 +81,11 @@ async def estimate_llm_cost(request: CostEstimateRequest):
 
         # 根据提供商和模型估算成本
         if request.provider == "openai":
-            if request.deep_think_model == "o4-mini":
+            if request.deep_think_model == "gpt-4.1-mini":
                 estimated_cost = 0.06  # 每1M tokens
             elif request.deep_think_model == "o3-mini":
                 estimated_cost = 0.01
-            elif request.quick_think_model == "gpt-4o-mini":
+            elif request.quick_think_model == "gpt-4.1-nano":
                 estimated_cost = 0.00015
         elif request.provider == "anthropic":
             if "sonnet" in request.deep_think_model:
@@ -131,9 +131,9 @@ async def get_optimization_suggestions():
             OptimizationSuggestion(
                 type="model_switch",
                 title="切换到更经济的模型",
-                description="对于简单任务，建议使用成本更低的模型如gpt-4o-mini而非gpt-4o",
+                description="对于简单任务，建议使用成本更低的模型如gpt-4.1-nano而非gpt-4o",
                 current_config={
-                    "deep_think_model": "o4-mini",
+                    "deep_think_model": "gpt-4.1-mini",
                     "estimated_cost_usd": 2.34
                 },
                 suggested_config={
@@ -151,7 +151,7 @@ async def get_optimization_suggestions():
                 description="Anthropic的Haiku模型在某些任务上表现良好且成本更低",
                 current_config={
                     "provider": "openai",
-                    "quick_think_model": "gpt-4o-mini",
+                    "quick_think_model": "gpt-4.1-nano",
                     "estimated_cost_usd": 0.50
                 },
                 suggested_config={
@@ -184,7 +184,7 @@ async def get_optimization_suggestions():
                 "estimated_monthly_cost_usd": 50.00,
                 "configuration": {
                     "provider": "openai",
-                    "quick_think_model": "gpt-4o-mini",
+                    "quick_think_model": "gpt-4.1-nano",
                     "deep_think_model": "o3-mini"
                 }
             },

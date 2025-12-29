@@ -29,12 +29,12 @@ TradingAgents Web Interface 是为 TradingAgents 框架打造的现代化 Web �
 - **支持的 LLM 提供商**
   - **OpenAI**：GPT-4系列模型，适合复杂推理任务
     - 快速思考模型：
-      - GPT-4o-mini：快速高效，适合日常任务
+      - gpt-4.1-nano：快速高效，适合日常任务
       - GPT-4.1-nano：超轻量级模型，适合基础操作
       - GPT-4.1-mini：紧凑型模型，性能良好
       - GPT-4o：标准模型，能力全面
     - 深度思考模型：
-      - o4-mini：专业推理模型（紧凑版）
+      - gpt-4.1-mini：专业推理模型（紧凑版）
       - o3-mini：高级推理模型（轻量版）
       - o3：完整的高级推理模型
       - o1：顶级推理和问题解决模型
@@ -75,10 +75,10 @@ TradingAgents Web Interface 是为 TradingAgents 框架打造的现代化 Web �
 - **模型选择策略**
   - **快速思考模型 (Quick-Thinking)**：用于日常分析、简单推理、工具调用
     - 特点：响应速度快、成本低、适合高频调用
-    - 默认：GPT-4o-mini (OpenAI) / Claude Haiku 3.5 (Anthropic)
+    - 默认：gpt-4.1-nano (OpenAI) / Claude Haiku 3.5 (Anthropic)
   - **深度思考模型 (Deep-Thinking)**：用于复杂分析、策略制定、风险评估
     - 特点：推理能力强、分析深入、适合关键决策
-    - 默认：o4-mini (OpenAI) / Claude Sonnet 3.7 (Anthropic)
+    - 默认：gpt-4.1-mini (OpenAI) / Claude Sonnet 3.7 (Anthropic)
 
 - **配置管理**
   - **API 密钥配置**

@@ -525,8 +525,8 @@ interface PaginatedResponse<T> {
         "models": {
           "quick_thinking": [
             {
-              "id": "gpt-4o-mini",
-              "name": "GPT-4o-mini",
+              "id": "gpt-4.1-nano",
+              "name": "gpt-4.1-nano",
               "description": "Fast and efficient for quick tasks",
               "context_length": 128000,
               "cost_tier": "low"
@@ -555,8 +555,8 @@ interface PaginatedResponse<T> {
           ],
           "deep_thinking": [
             {
-              "id": "o4-mini",
-              "name": "o4-mini",
+              "id": "gpt-4.1-mini",
+              "name": "gpt-4.1-mini",
               "description": "Specialized reasoning model (compact)",
               "context_length": 200000,
               "cost_tier": "medium"
@@ -769,8 +769,8 @@ interface PaginatedResponse<T> {
     "default_research_depth": 3,
     "llm_config": {
       "provider": "openai",
-      "quick_think_model": "gpt-4o-mini",
-      "deep_think_model": "o4-mini",
+      "quick_think_model": "gpt-4.1-nano",
+      "deep_think_model": "gpt-4.1-mini",
       "backend_url": "https://api.openai.com/v1"
     },
     "llm_provider_capabilities": {
@@ -834,8 +834,8 @@ interface PaginatedResponse<T> {
     "default_research_depth": 4,
     "llm_config": {
       "provider": "openai",
-      "quick_think_model": "gpt-4o-mini",
-      "deep_think_model": "o4-mini",
+      "quick_think_model": "gpt-4.1-nano",
+      "deep_think_model": "gpt-4.1-mini",
       "backend_url": "https://api.openai.com/v1"
     }
   },
@@ -853,8 +853,8 @@ interface PaginatedResponse<T> {
 ```typescript
 {
   "provider": "openai",
-  "quick_think_model": "gpt-4o-mini",
-  "deep_think_model": "o4-mini",
+  "quick_think_model": "gpt-4.1-nano",
+  "deep_think_model": "gpt-4.1-mini",
   "backend_url": "https://api.openai.com/v1"
 }
 ```
@@ -866,8 +866,8 @@ interface PaginatedResponse<T> {
   "data": {
     "llm_config": {
       "provider": "openai",
-      "quick_think_model": "gpt-4o-mini",
-      "deep_think_model": "o4-mini",
+      "quick_think_model": "gpt-4.1-nano",
+      "deep_think_model": "gpt-4.1-mini",
       "backend_url": "https://api.openai.com/v1"
     }
   },
@@ -919,7 +919,7 @@ interface PaginatedResponse<T> {
 ```typescript
 {
   "provider": "openai",
-  "model": "gpt-4o-mini",  // 可选，指定模型
+  "model": "gpt-4.1-nano",  // 可选，指定模型
   "test_type": "basic"     // basic | quick_think | deep_think
 }
 ```
@@ -932,7 +932,7 @@ interface PaginatedResponse<T> {
     "test_result": {
       "status": "success",
       "response_time_ms": 850,
-      "model": "gpt-4o-mini",
+      "model": "gpt-4.1-nano",
       "token_usage": {
         "input_tokens": 15,
         "output_tokens": 120
@@ -992,14 +992,14 @@ interface PaginatedResponse<T> {
     ],
     "by_model": [
       {
-        "model": "gpt-4o-mini",
+        "model": "gpt-4.1-nano",
         "requests": 600,
         "input_tokens": 1200000,
         "output_tokens": 900000,
         "estimated_cost_usd": 18.50
       },
       {
-        "model": "o4-mini",
+        "model": "gpt-4.1-mini",
         "requests": 200,
         "input_tokens": 400000,
         "output_tokens": 300000,
@@ -1029,8 +1029,8 @@ interface PaginatedResponse<T> {
 ```typescript
 {
   "provider": "openai",
-  "quick_think_model": "gpt-4o-mini",
-  "deep_think_model": "o4-mini",
+  "quick_think_model": "gpt-4.1-nano",
+  "deep_think_model": "gpt-4.1-mini",
   "analysts": ["market", "social", "news", "fundamentals"],
   "research_depth": 3,
   "estimated_tokens": {
@@ -1146,9 +1146,9 @@ interface PaginatedResponse<T> {
       {
         "type": "model_switch",
         "title": "切换到更经济的模型",
-        "description": "将深度思考模型从 o4-mini 切换到 o3-mini 可以节省约30%的成本",
+        "description": "将深度思考模型从 gpt-4.1-mini 切换到 o3-mini 可以节省约30%的成本",
         "current_config": {
-          "deep_think_model": "o4-mini",
+          "deep_think_model": "gpt-4.1-mini",
           "estimated_cost_usd": 2.34
         },
         "suggested_config": {
@@ -1198,7 +1198,7 @@ interface PaginatedResponse<T> {
         "estimated_monthly_cost_usd": 35.00,
         "configuration": {
           "provider": "openai",
-          "quick_think_model": "gpt-4o-mini",
+          "quick_think_model": "gpt-4.1-nano",
           "deep_think_model": "o3-mini"
         }
       },
@@ -1920,7 +1920,7 @@ curl -X POST http://localhost:8000/api/v1/config/llm/test \
   -H "Content-Type: application/json" \
   -d '{
     "provider": "openai",
-    "model": "gpt-4o-mini",
+    "model": "gpt-4.1-nano",
     "test_type": "basic"
   }'
 ```
@@ -1933,7 +1933,7 @@ curl -X POST http://localhost:8000/api/v1/config/llm/test \
     "test_result": {
       "status": "success",
       "response_time_ms": 850,
-      "model": "gpt-4o-mini",
+      "model": "gpt-4.1-nano",
       "token_usage": {
         "input_tokens": 15,
         "output_tokens": 120
@@ -1969,7 +1969,7 @@ curl "http://localhost:8000/api/v1/llm/usage?period=month&provider=openai"
     },
     "by_model": [
       {
-        "model": "gpt-4o-mini",
+        "model": "gpt-4.1-nano",
         "requests": 600,
         "input_tokens": 1200000,
         "output_tokens": 900000,
@@ -1988,8 +1988,8 @@ curl -X POST http://localhost:8000/api/v1/llm/cost-estimate \
   -H "Content-Type: application/json" \
   -d '{
     "provider": "openai",
-    "quick_think_model": "gpt-4o-mini",
-    "deep_think_model": "o4-mini",
+    "quick_think_model": "gpt-4.1-nano",
+    "deep_think_model": "gpt-4.1-mini",
     "analysts": ["market", "social", "news", "fundamentals"],
     "research_depth": 3
   }'
@@ -2083,7 +2083,7 @@ curl "http://localhost:8000/api/v1/llm/optimization-suggestions"
       {
         "type": "model_switch",
         "title": "切换到更经济的模型",
-        "description": "将深度思考模型从 o4-mini 切换到 o3-mini 可以节省约30%的成本",
+        "description": "将深度思考模型从 gpt-4.1-mini 切换到 o3-mini 可以节省约30%的成本",
         "impact": {
           "cost_reduction_usd": 0.70,
           "cost_reduction_percentage": 29.9,

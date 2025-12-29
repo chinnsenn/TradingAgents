@@ -84,7 +84,7 @@ export const ANALYST_COLORS: Record<
 // ==================== LLM 提供商 ====================
 
 export const LLM_PROVIDERS = [
-  { id: "openai", name: "OpenAI", models: ["GPT-4o", "GPT-4o-mini"] },
+  { id: "openai", name: "OpenAI", models: ["GPT-4o", "gpt-4.1-nano"] },
   {
     id: "anthropic",
     name: "Anthropic",

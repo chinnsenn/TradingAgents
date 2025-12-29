@@ -10,7 +10,7 @@ const AppState = {
   wsConnection: null,
   settings: {
     llm_provider: 'openai',
-    quick_model: 'gpt-4o-mini',
+    quick_model: 'gpt-4.1-nano',
     deep_model: 'o1',
     research_depth: 3,
     auto_save: true,
@@ -388,7 +388,7 @@ function debounce(func, wait) {
 /* ========== Throttle Utility ========== */
 function throttle(func, limit) {
   let inThrottle;
-  return function() {
+  return function () {
     const args = arguments;
     const context = this;
     if (!inThrottle) {

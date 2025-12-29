@@ -36,7 +36,7 @@ class LLMService:
                 "name": "openai",
                 "display_name": "OpenAI",
                 "description": "OpenAI GPT模型",
-                "supported_models": ["gpt-4o", "gpt-4o-mini", "o3-mini", "o4-mini"],
+                "supported_models": ["gpt-4o", "gpt-4.1-nano", "o3-mini", "gpt-4.1-mini"],
                 "capabilities": {"text_generation": True, "reasoning": True},
             },
             "anthropic": {

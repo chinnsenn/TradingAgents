@@ -535,8 +535,8 @@ system_config -> {
     "default_research_depth": 3,
     "llm_config": {
         "provider": "openai",
-        "quick_think_model": "gpt-4o-mini",
-        "deep_think_model": "o4-mini",
+        "quick_think_model": "gpt-4.1-nano",
+        "deep_think_model": "gpt-4.1-mini",
         "backend_url": "https://api.openai.com/v1"
     },
     "llm_provider_capabilities": {
@@ -622,7 +622,7 @@ results/                  # 分析结果目录
 
 | 提供商 | Base URL | 环境变量 | 快速模型 | 深度模型 |
 |--------|----------|----------|----------|----------|
-| OpenAI | https://api.openai.com/v1 | OPENAI_API_KEY | gpt-4o-mini | o4-mini |
+| OpenAI | https://api.openai.com/v1 | OPENAI_API_KEY | gpt-4.1-nano | gpt-4.1-mini |
 | Anthropic | https://api.anthropic.com/ | ANTHROPIC_API_KEY | claude-3-5-haiku | claude-opus-4 |
 | Google | https://generativelanguage.googleapis.com/v1 | GOOGLE_API_KEY | gemini-2.0-flash | gemini-2.5-pro |
 | OpenRouter | https://openrouter.ai/api/v1 | OPENROUTER_API_KEY | llama-4-scout:free | deepseek-v3:free |
@@ -672,7 +672,7 @@ async def start_analysis(request: AnalysisRequest):
 ```json
 {
   "provider": "openai",
-  "model": "gpt-4o-mini",
+  "model": "gpt-4.1-nano",
   "input_tokens": 15000,
   "output_tokens": 8000,
   "cost_usd": 0.23,

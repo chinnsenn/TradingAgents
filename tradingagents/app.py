@@ -84,8 +84,8 @@ async def analyze_stock(request: AnalyzeRequest):
             config = DEFAULT_CONFIG.copy()
             config.update({
                 "llm_provider": os.getenv("LLM_PROVIDER", "openai"),
-                "deep_think_llm": os.getenv("DEEP_THINK_LLM", "o4-mini"),
-                "quick_think_llm": os.getenv("QUICK_THINK_LLM", "gpt-4o-mini"),
+                "deep_think_llm": os.getenv("DEEP_THINK_LLM", "gpt-4.1-mini"),
+                "quick_think_llm": os.getenv("QUICK_THINK_LLM", "gpt-4.1-nano"),
                 "backend_url": os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1"),
             })
 

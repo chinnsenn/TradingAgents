@@ -8,8 +8,8 @@ const LLM_PROVIDERS = {
   openai: {
     id: 'openai',
     name: 'OpenAI',
-    models: ['gpt-4o', 'gpt-4o-mini', 'o1', 'o3-mini'],
-    quickModels: ['gpt-4o-mini', 'gpt-4.1-nano'],
+    models: ['gpt-4o', 'gpt-4.1-nano', 'o1', 'o3-mini'],
+    quickModels: ['gpt-4.1-nano', 'gpt-4.1-nano'],
     deepModels: ['o1', 'o3-mini', 'o3'],
     description: 'OpenAI GPT models for various reasoning tasks',
     color: '#10b981'
@@ -989,7 +989,7 @@ const mockAPI = {
     return {
       llm_provider: 'openai',
       models: {
-        quick_thinking: 'gpt-4o-mini',
+        quick_thinking: 'gpt-4.1-nano',
         deep_thinking: 'o1'
       },
       default_research_depth: 3,
@@ -1074,7 +1074,7 @@ const mockAPI = {
         analysts: task.analysts,
         research_depth: task.research_depth,
         llm_provider: task.llm_provider,
-        llm_model: task.llm_model || 'gpt-4o-mini'
+        llm_model: task.llm_model || 'gpt-4.1-nano'
       },
 
       // Team information

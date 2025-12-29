@@ -851,8 +851,8 @@ TradingAgents Web Interface 采用 **Glassmorphism（玻璃拟态）** 设计语
    - 玻璃态卡片，显示当前模型信息
    - 内容：
      - 提供商名称 + Logo
-     - 快速思考模型：gpt-4o-mini
-     - 深度思考模型：o4-mini
+     - 快速思考模型：gpt-4.1-nano
+     - 深度思考模型：gpt-4.1-mini
      - API状态：✓ 已配置
      - 最后测试：2025-12-15 10:30
 
