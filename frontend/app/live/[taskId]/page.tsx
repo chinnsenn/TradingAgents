@@ -377,19 +377,21 @@ export default function LiveTaskPage() {
                         进度: {task.progress}%
                       </p>
                     </Card>
-                  ) : (
+                  ) : !isTaskComplete ? (
                     <Card className="glass-card p-4">
                       <p className="text-sm text-muted-foreground">
                         等待 Agent 启动...
                       </p>
                     </Card>
-                  )}
+                  ) : null}
                 </Suspense>
 
                 {/* 实时日志流 */}
-                <Suspense fallback={<CardSkeleton />}>
-                  <LogViewer {...logViewerProps} />
-                </Suspense>
+                {(logs.length > 0 || !isTaskComplete) && (
+                  <Suspense fallback={<CardSkeleton />}>
+                    <LogViewer {...logViewerProps} />
+                  </Suspense>
+                )}
 
                 {/* 任务完成后显示的内容 */}
                 {isTaskComplete && (

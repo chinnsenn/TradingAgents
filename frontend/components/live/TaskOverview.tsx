@@ -140,15 +140,14 @@ export function TaskOverview({ task }: TaskOverviewProps) {
                 className={`p-2.5 rounded-xl bg-gradient-to-br ${statusConfig.gradient} border border-border/50 shadow-lg shadow-black/20`}
               >
                 <TrendingUp
-                  className={`h-5 w-5 ${
-                    task.status === "running"
+                  className={`h-5 w-5 ${task.status === "running"
                       ? "text-cyan-400"
                       : task.status === "success"
                         ? "text-emerald-400"
                         : task.status === "failed"
                           ? "text-red-400"
                           : "text-amber-400"
-                  }`}
+                    }`}
                 />
               </div>
               {/* 运行状态指示灯 */}
@@ -172,14 +171,13 @@ export function TaskOverview({ task }: TaskOverviewProps) {
             className={`
               px-3 py-1.5 text-xs font-semibold tracking-wide shadow-lg
               ${statusConfig.animate ? "animate-pulse" : ""}
-              ${
-                task.status === "running"
-                  ? "bg-gradient-to-r from-blue-500/20 to-cyan-500/20 border-cyan-500/30 text-cyan-400"
-                  : task.status === "success"
-                    ? "bg-gradient-to-r from-emerald-500/20 to-green-500/20 border-emerald-500/30 text-emerald-400"
-                    : task.status === "failed"
-                      ? "bg-gradient-to-r from-red-500/20 to-rose-500/20 border-red-500/30 text-red-400"
-                      : "bg-gradient-to-r from-amber-500/20 to-orange-500/20 border-amber-500/30 text-amber-400"
+              ${task.status === "running"
+                ? "bg-gradient-to-r from-blue-500/20 to-cyan-500/20 border-cyan-500/30 text-cyan-400"
+                : task.status === "success"
+                  ? "bg-gradient-to-r from-emerald-500/20 to-green-500/20 border-emerald-500/30 text-emerald-400"
+                  : task.status === "failed"
+                    ? "bg-gradient-to-r from-red-500/20 to-rose-500/20 border-red-500/30 text-red-400"
+                    : "bg-gradient-to-r from-amber-500/20 to-orange-500/20 border-amber-500/30 text-amber-400"
               }
             `}
           >
@@ -202,9 +200,8 @@ export function TaskOverview({ task }: TaskOverviewProps) {
               <span className="text-sm font-medium">整体进度</span>
             </div>
             <span
-              className={`text-lg font-bold tabular-nums ${
-                task.status === "running" ? "text-blue-400" : "text-emerald-400"
-              }`}
+              className={`text-lg font-bold tabular-nums ${task.status === "running" ? "text-blue-400" : "text-emerald-400"
+                }`}
             >
               {task.progress}%
             </span>
@@ -213,13 +210,12 @@ export function TaskOverview({ task }: TaskOverviewProps) {
           {/* 进度条容器 */}
           <div className="relative h-2.5 bg-muted/60 rounded-full overflow-hidden">
             <div
-              className={`absolute inset-y-0 left-0 rounded-full transition-all duration-500 ease-out bg-gradient-to-r ${
-                task.status === "running"
+              className={`absolute inset-y-0 left-0 rounded-full transition-all duration-500 ease-out bg-gradient-to-r ${task.status === "running"
                   ? "from-blue-500 via-cyan-400 to-blue-500"
                   : task.status === "failed"
                     ? "from-red-500 to-rose-500"
                     : "from-emerald-400 via-green-400 to-emerald-500"
-              }`}
+                }`}
               style={{ width: `${task.progress}%` }}
             />
             {/* 进度条光泽效果 */}
@@ -251,14 +247,46 @@ export function TaskOverview({ task }: TaskOverviewProps) {
 
         {/* ==================== 推荐建议（成功状态） ==================== */}
         {task.status === "success" && task.recommendation && (
-          <div className="p-4 rounded-xl bg-gradient-to-br from-emerald-500/10 to-green-500/5 border border-emerald-500/20 shadow-lg shadow-emerald-500/5">
-            <h4 className="text-xs font-semibold text-emerald-400 uppercase tracking-wider mb-2 flex items-center gap-2">
+          <div
+            className={`
+              p-4 rounded-xl border shadow-lg
+              ${task.recommendation === "BUY"
+                ? "bg-gradient-to-br from-emerald-500/15 to-green-500/10 border-emerald-500/30 shadow-emerald-500/10"
+                : task.recommendation === "SELL"
+                  ? "bg-gradient-to-br from-red-500/15 to-rose-500/10 border-red-500/30 shadow-red-500/10"
+                  : "bg-gradient-to-br from-amber-500/15 to-orange-500/10 border-amber-500/30 shadow-amber-500/10"
+              }
+            `}
+          >
+            <h4
+              className={`
+                text-xs font-semibold uppercase tracking-wider mb-3 flex items-center gap-2
+                ${task.recommendation === "BUY"
+                  ? "text-emerald-400"
+                  : task.recommendation === "SELL"
+                    ? "text-red-400"
+                    : "text-amber-400"
+                }
+              `}
+            >
               <CheckCircle className="h-3.5 w-3.5" />
               最终推荐建议
             </h4>
-            <p className="text-sm leading-relaxed text-foreground/90">
-              {task.recommendation}
-            </p>
+            <div className="flex items-center justify-center">
+              <Badge
+                className={`
+                  px-6 py-2 text-base font-bold tracking-wide shadow-lg
+                  ${task.recommendation === "BUY"
+                    ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/40"
+                    : task.recommendation === "SELL"
+                      ? "bg-red-500/20 text-red-400 border-red-500/40"
+                      : "bg-amber-500/20 text-amber-400 border-amber-500/40"
+                  }
+                `}
+              >
+                {task.recommendation}
+              </Badge>
+            </div>
           </div>
         )}
 
@@ -417,11 +445,10 @@ export function TaskOverview({ task }: TaskOverviewProps) {
               <div className="flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2">
                   <div
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      task.startedAt
+                    className={`w-1.5 h-1.5 rounded-full ${task.startedAt
                         ? "bg-blue-400 animate-pulse"
                         : "bg-muted-foreground/30"
-                    }`}
+                      }`}
                   />
                   <span className="text-muted-foreground/70">开始时间</span>
                 </div>
