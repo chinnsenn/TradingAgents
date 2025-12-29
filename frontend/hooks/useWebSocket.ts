@@ -34,6 +34,7 @@ export interface UseWebSocketReturn {
     eventType: FrontendEventType,
     callback: (message: FrontendWebSocketMessage) => void,
   ) => () => void;
+  reconnectWithBackoff: () => void;
 }
 
 export function useWebSocket(
@@ -110,6 +111,36 @@ export function useWebSocket(
     onReconnectRef.current?.();
   }, [connect]);
 
+  // 指数退避重连策略
+  const reconnectWithBackoff = useCallback(() => {
+    const maxRetries = 5;
+    const baseDelay = 1000;
+
+    let retryCount = 0;
+
+    const attemptReconnect = () => {
+      if (retryCount >= maxRetries) {
+        console.error("[WS] 达到最大重连次数");
+        return;
+      }
+
+      const delay = Math.min(baseDelay * Math.pow(2, retryCount), 30000);
+      console.log(`[WS] ${delay}ms 后尝试第 ${retryCount + 1} 次重连`);
+
+      setTimeout(async () => {
+        retryCount++;
+        try {
+          await reconnect();
+        } catch (e) {
+          console.error("[WS] 重连失败:", e);
+          attemptReconnect();
+        }
+      }, delay);
+    };
+
+    attemptReconnect();
+  }, [reconnect]);
+
   const disconnect = useCallback(() => {
     if (connectionRef.current) {
       connectionRef.current.disconnect();
@@ -134,7 +165,7 @@ export function useWebSocket(
       if (connectionRef.current) {
         return connectionRef.current.subscribe(eventType, callback);
       }
-      return () => {};
+      return () => { };
     },
     [],
   );
@@ -200,5 +231,6 @@ export function useWebSocket(
     reconnect,
     send,
     subscribe,
+    reconnectWithBackoff,
   };
 }

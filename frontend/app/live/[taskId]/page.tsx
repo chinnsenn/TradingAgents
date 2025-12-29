@@ -218,11 +218,16 @@ export default function LiveTaskPage() {
   };
 
   const estimateTotalTime = useMemo(() => {
-    // 基于研究深度的简单估算
     const depth = task?.config?.research_depth || 3;
-    // 假设每级深度增加约 1 分钟 (60s)
-    return depth * 60;
-  }, [task?.config?.research_depth]);
+    const analystCount = task?.config?.analysts?.length || 4;
+
+    // 基础时间 + 深度因子 + 分析师因子
+    const baseTime = 120; // 2分钟基础时间
+    const depthFactor = depth * 45; // 每级深度 45 秒
+    const analystFactor = analystCount * 15; // 每个分析师 15 秒
+
+    return baseTime + depthFactor + analystFactor;
+  }, [task?.config?.research_depth, task?.config?.analysts]);
 
   return (
     <div className="min-h-screen bg-background">

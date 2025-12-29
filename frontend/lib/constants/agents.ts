@@ -26,3 +26,8 @@ export const AGENT_PHASE_CONFIG = {
  * 所有 Agent 名称列表（按执行顺序）
  */
 export const ALL_AGENTS = Object.keys(AGENT_PHASE_CONFIG) as Array<keyof typeof AGENT_PHASE_CONFIG>;
+
+/**
+ * Agent 总数
+ */
+export const TOTAL_AGENTS_COUNT = ALL_AGENTS.length;

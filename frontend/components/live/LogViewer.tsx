@@ -13,6 +13,20 @@ interface LogViewerProps {
 export function LogViewer({ logs }: LogViewerProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
 
+
+  const getLevelLabel = (level: string) => {
+    // 简单的映射检查
+    if (level in LOG_LEVEL_LABELS) {
+      return LOG_LEVEL_LABELS[level as keyof typeof LOG_LEVEL_LABELS];
+    }
+    // 大小写以及其他情况处理
+    const lower = level.toLowerCase();
+    if (lower in LOG_LEVEL_LABELS) {
+      return LOG_LEVEL_LABELS[lower as keyof typeof LOG_LEVEL_LABELS];
+    }
+    return level;
+  };
+
   // 自动滚动到底部
   useEffect(() => {
     if (scrollRef.current) {
@@ -40,7 +54,7 @@ export function LogViewer({ logs }: LogViewerProps) {
           className="space-y-2 max-h-96 overflow-y-auto pr-2 scrollbar-thin"
         >
           {logs.map((log, index) => {
-            const levelLabel = LOG_LEVEL_LABELS[log.level as keyof typeof LOG_LEVEL_LABELS] || log.level
+            const levelLabel = getLevelLabel(log.level);
             return (
               <div
                 key={index}

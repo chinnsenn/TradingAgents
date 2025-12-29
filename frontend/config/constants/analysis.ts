@@ -119,10 +119,10 @@ export const LOG_LEVELS = {
 } as const;
 
 export const LOG_LEVEL_LABELS = {
-  [LOG_LEVELS.INFO]: "Info",
-  [LOG_LEVELS.WARNING]: "Warning",
-  [LOG_LEVELS.ERROR]: "Error",
-  [LOG_LEVELS.DEBUG]: "Debug",
+  [LOG_LEVELS.INFO]: "信息",
+  [LOG_LEVELS.WARNING]: "警告",
+  [LOG_LEVELS.ERROR]: "错误",
+  [LOG_LEVELS.DEBUG]: "调试",
 } as const;
 
 // ==================== 默认配置 ====================

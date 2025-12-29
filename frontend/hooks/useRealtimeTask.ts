@@ -25,6 +25,7 @@ import type {
   MessagesPanelData,
   AgentProgressGrid,
 } from "@/types/analysis";
+import { TOTAL_AGENTS_COUNT } from "@/lib/constants/agents";
 import {
   getTaskStatus,
   getTaskResult,
@@ -123,21 +124,35 @@ function normalizeAgentName(name: string): string {
     neutral_analyst: "Neutral Analyst",
     safe_analyst: "Safe Analyst",
     risk_judge: "Risk Judge",
-    // 英文变体映射
-    "Market Analyst": "Market Analyst",
-    "Social Analyst": "Social Analyst",
-    "News Analyst": "News Analyst",
-    "Fundamentals Analyst": "Fundamentals Analyst",
-    "Bull Researcher": "Bull Researcher",
-    "Bear Researcher": "Bear Researcher",
-    "Research Manager": "Research Manager",
-    Trader: "Trader",
-    "Risky Analyst": "Risky Analyst",
-    "Neutral Analyst": "Neutral Analyst",
-    "Safe Analyst": "Safe Analyst",
-    "Risk Judge": "Risk Judge",
   };
-  return nameMap[name] || name;
+
+  // 1. 精确匹配
+  if (nameMap[name]) {
+    return nameMap[name];
+  }
+
+  // 2. 大小写不敏感匹配
+  const lowerName = name.toLowerCase();
+  for (const [key, value] of Object.entries(nameMap)) {
+    if (key.toLowerCase() === lowerName) {
+      return value;
+    }
+  }
+
+  // 3. 下划线转空格匹配
+  const spacedName = name.replace(/_/g, " ");
+  // 尝试直接匹配 spacedName 或其 key
+  if (nameMap[spacedName]) {
+    return nameMap[spacedName];
+  }
+
+  // 4. 尝试反向查找 (Value -> Value)
+  const existingValue = Object.values(nameMap).find(v => v === name);
+  if (existingValue) return existingValue;
+
+  // 5. 降级：返回原始名称
+  // console.warn(`[Agent] 未知的 Agent 名称: ${name}`);
+  return name;
 }
 
 function buildAnalysisProgress(
@@ -159,7 +174,7 @@ function buildAnalysisProgress(
   const completedCount = Object.entries(payload.agent_status).filter(
     ([, s]) => s === "completed",
   ).length;
-  const agentStatus = `${completedCount}/12 完成`;
+  const agentStatus = `${completedCount}/${TOTAL_AGENTS_COUNT} 完成`;
 
   return {
     taskId,
