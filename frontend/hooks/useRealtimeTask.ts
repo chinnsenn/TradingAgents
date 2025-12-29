@@ -496,31 +496,47 @@ export function useRealtimeTask(
           console.log("[WS] 任务完成:", message);
           setLastMessageTime(Date.now());
 
+
           if (isCompletePayload(message.payload)) {
+            let finalizedTask: AnalysisTask | null = localTaskRef.current;
+
             try {
               const result = await getTaskResult(taskId);
               console.log("[WS] 获取到完整任务结果:", result);
 
               setLocalTask((prev) => {
                 if (!prev) return prev;
-                return {
+                const updated = {
                   ...prev,
-                  status: "success",
+                  status: "success" as const,
                   progress: 100,
                   recommendation: result.recommendation,
                   risk_level: result.risk_level,
                   confidence_score: result.confidence_score,
                 };
+                finalizedTask = updated;
+                return updated;
               });
             } catch (err) {
               console.error("获取任务结果失败:", err);
               setLocalTask((prev) => {
                 if (!prev) return prev;
-                return { ...prev, status: "success", progress: 100 };
+                const updated = { ...prev, status: "success" as const, progress: 100 };
+                finalizedTask = updated;
+                return updated;
               });
             }
+            if (finalizedTask) {
+              onTaskCompleteRef.current?.(finalizedTask);
+            }
+          } else {
+            // Fallback if payload invalid, though likely not needed?
+            // Just ignore if not complete payload?
+            // But logic flow continues...
+            if (localTaskRef.current) {
+              onTaskCompleteRef.current?.(localTaskRef.current);
+            }
           }
-          onTaskCompleteRef.current?.(localTask as AnalysisTask);
         },
       ),
     );
@@ -537,7 +553,9 @@ export function useRealtimeTask(
             const errorMsg = message.payload.message || "任务执行出错";
             setError(errorMsg);
             refetchTask();
-            onTaskErrorRef.current?.(localTask as AnalysisTask, errorMsg);
+            if (localTaskRef.current) {
+              onTaskErrorRef.current?.(localTaskRef.current, errorMsg);
+            }
           }
         },
       ),

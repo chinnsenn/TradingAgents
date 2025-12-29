@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeft, RefreshCw, Wifi, WifiOff, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { ALL_AGENTS } from "@/lib/constants/agents";
 
 // 动态导入组件
 const TaskOverview = lazy(() =>
@@ -334,34 +335,24 @@ export default function LiveTaskPage() {
                 {task.progressDetail?.agent_status &&
                   Object.keys(task.progressDetail.agent_status).length > 0 ? (
                   <AgentProgressGrid
-                    agents={Object.entries(
-                      task.progressDetail.agent_status,
-                    ).map(([name, status]) => ({
-                      name: name as
-                        | "Market Analyst"
-                        | "Social Analyst"
-                        | "News Analyst"
-                        | "Fundamentals Analyst"
-                        | "Bull Researcher"
-                        | "Bear Researcher"
-                        | "Research Manager"
-                        | "Trader"
-                        | "Risky Analyst"
-                        | "Neutral Analyst"
-                        | "Safe Analyst"
-                        | "Portfolio Manager",
-                      status: status as
-                        | "pending"
-                        | "in_progress"
-                        | "completed"
-                        | "failed",
-                      progress:
-                        status === "completed"
-                          ? 100
-                          : status === "in_progress"
-                            ? 50
-                            : 0,
-                    }))}
+                    agents={ALL_AGENTS.map((name) => {
+                      const status =
+                        (task.progressDetail?.agent_status?.[name] as
+                          | "pending"
+                          | "in_progress"
+                          | "completed"
+                          | "failed") || "pending";
+                      return {
+                        name,
+                        status,
+                        progress:
+                          status === "completed"
+                            ? 100
+                            : status === "in_progress"
+                              ? 50
+                              : 0,
+                      };
+                    })}
                   />
                 ) : task.status === "running" ? (
                   <Card className="glass-card p-4">

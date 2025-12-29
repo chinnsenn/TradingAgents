@@ -50,6 +50,7 @@ export type AgentName =
   | "Risky Analyst"
   | "Neutral Analyst"
   | "Safe Analyst"
+  | "Risk Judge"
   // Portfolio Management Team (投资组合管理团队)
   | "Portfolio Manager";
 

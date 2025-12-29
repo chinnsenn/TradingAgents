@@ -122,6 +122,7 @@ const AGENT_NAME_MAP: Record<AgentName, string> = {
   "Risky Analyst": "激进分析师",
   "Neutral Analyst": "中性分析师",
   "Safe Analyst": "保守分析师",
+  "Risk Judge": "风控裁判",
   "Portfolio Manager": "投资组合经理",
 } as const;
 
@@ -498,7 +499,7 @@ function TaskCardComponent({ task }: TaskCardProps) {
       className={cn(
         "glass-card hover-card transition-all duration-200",
         task.status === "running" &&
-          "border-blue-500/30 shadow-lg shadow-blue-500/20",
+        "border-blue-500/30 shadow-lg shadow-blue-500/20",
         expanded && "ring-2 ring-blue-500/20",
       )}
     >
@@ -623,7 +624,7 @@ export const TaskCard = React.memo(
       prevProps.task.error === nextProps.task.error &&
       prevProps.task.recommendation === nextProps.task.recommendation &&
       JSON.stringify(prevProps.task.progressDetail) ===
-        JSON.stringify(nextProps.task.progressDetail)
+      JSON.stringify(nextProps.task.progressDetail)
     );
   },
 );

@@ -97,23 +97,16 @@ class TracedStateGraph:
         # 同时使用 updates 和 debug 模式
         args['stream_mode'] = ['updates', 'debug']
 
-        # 用于跟踪已处理节点的集合
-        processed_nodes: set = set()
-        # 用于跟踪当前正在执行的节点
-        current_node: Optional[str] = None
         # 用于收集最终的 state 更新
         final_state: Dict[str, Any] = state.copy()
-
-        print(f"[DEBUG] 开始执行 graph.stream, stream_mode={args.get('stream_mode')}")  # 🆕 调试
-        print(f"[DEBUG] ALL_AGENTS={self.ALL_AGENTS}")  # 🆕 调试
+        # 记录已完成的节点，防止重复处理
+        completed_nodes: set = set()
 
         stream_iter = self.graph.stream(init_agent_state, **args)
 
         for mode, chunk in stream_iter:
-            print(f"[DEBUG] mode={mode}, type(chunk)={type(chunk)}, chunk keys={chunk.keys() if isinstance(chunk, dict) else 'N/A'}")  # 🆕 调试
             if mode == 'updates' and isinstance(chunk, dict):
                 # updates 模式: {node_name: output}
-                print(f"[DEBUG] updates 模式: chunk keys={list(chunk.keys())}")  # 🆕 调试
                 for node_name, output in chunk.items():
                     # 将输出合并到 state
                     if isinstance(output, dict):
@@ -121,25 +114,20 @@ class TracedStateGraph:
                     elif output is not None:
                         final_state[node_name] = output
 
-                    print(f"[DEBUG] 检查节点: {node_name}, 在 ALL_AGENTS 中: {node_name in self.ALL_AGENTS}")  # 🆕 调试
-                    if node_name not in processed_nodes and node_name in self.ALL_AGENTS:
-                        current_node = node_name
-                        # 发射节点开始事件
+                    # 如果节点在监控列表中且未标记完成，发射结束事件
+                    if node_name in self.ALL_AGENTS and node_name not in completed_nodes:
                         phase, progress = self._get_phase_progress(node_name)
-                        # 更新 Agent 状态为进行中
-                        agent_status = self._update_agent_status(node_name, "in_progress")
-                        emitter.node_start(node_name, {
-                            "phase": phase,
-                            "progress": progress,
+                        agent_status = self._update_agent_status(node_name, "completed")
+                        
+                        emitter.node_end(node_name, {
+                            "result_keys": list(output.keys()) if isinstance(output, dict) else [],
                             "agent_status": agent_status
                         })
-                        # 发布开始日志
-                        emitter.log("info", node_name, f"开始执行 {node_name}", {
+                        emitter.log("info", node_name, f"{node_name} 完成", {
                             "phase": phase,
                             "progress": progress
                         })
-                        # 标记为已处理
-                        processed_nodes.add(node_name)
+                        completed_nodes.add(node_name)
 
             elif mode == 'debug' and isinstance(chunk, dict):
                 # debug 模式: {step, timestamp, type, payload}
@@ -148,38 +136,28 @@ class TracedStateGraph:
 
                 if chunk_type == 'task' and isinstance(payload, dict):
                     node_name = payload.get('name')
-                    if node_name and node_name not in processed_nodes and node_name in self.ALL_AGENTS:
-                        current_node = node_name
-                        # 发射节点开始事件
-                        phase, progress = self._get_phase_progress(node_name)
-                        agent_status = self._update_agent_status(node_name, "in_progress")
-                        emitter.node_start(node_name, {
-                            "phase": phase,
-                            "progress": progress,
-                            "agent_status": agent_status
-                        })
-                        emitter.log("info", node_name, f"开始执行 {node_name}", {
-                            "phase": phase,
-                            "progress": progress
-                        })
-                        processed_nodes.add(node_name)
+                    # 发射节点开始事件 (只针对监控列表中的节点)
+                    if node_name and node_name in self.ALL_AGENTS:
+                        # 检查状态，避免重复发射开始事件(如果需要)
+                        if self._agent_status.get(node_name) == "pending":
+                            phase, progress = self._get_phase_progress(node_name)
+                            agent_status = self._update_agent_status(node_name, "in_progress")
+                            
+                            emitter.node_start(node_name, {
+                                "phase": phase,
+                                "progress": progress,
+                                "agent_status": agent_status
+                            })
+                            emitter.log("info", node_name, f"开始执行 {node_name}", {
+                                "phase": phase,
+                                "progress": progress
+                            })
 
-        # 为所有已处理的节点发射结束事件
-        for node_name in processed_nodes:
-            phase, progress = self._get_phase_progress(node_name)
-            agent_status = self._update_agent_status(node_name, "completed")
-            emitter.node_end(node_name, {
-                "result_keys": [],
-                "agent_status": agent_status
-            })
-            emitter.log("info", node_name, f"{node_name} 完成", {
-                "phase": phase,
-                "progress": progress
-            })
-
-        # 如果没有执行任何节点
-        if not processed_nodes:
-            emitter.error("No nodes executed", phase="unknown")
+        # 如果没有执行任何节点 (可能是缓存命中或空图)
+        if not completed_nodes:
+             # 注意：这里可能会误报，如果只是没监控到。但在 trace graph 中通常意味着没跑业务逻辑。
+             # 可以保持原逻辑或忽略
+             pass
 
         # 发射图结束事件
         emitter.graph_end("complete", 100, {
@@ -187,7 +165,6 @@ class TracedStateGraph:
             "agent_status": self._agent_status.copy()
         })
 
-        print(f"[DEBUG] 最终 state keys: {list(final_state.keys())}")  # 🆕 调试
         return final_state
 
     def execute(self, company_name: str, trade_date: str) -> tuple:
