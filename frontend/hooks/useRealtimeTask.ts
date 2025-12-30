@@ -335,9 +335,8 @@ export function useRealtimeTask(
         if (!prev) return transformedTask;
         return {
           ...transformedTask,
-          ticker: prev.ticker || transformedTask.ticker,
-          date: prev.date || transformedTask.date,
-          config: prev.config.ticker ? prev.config : transformedTask.config,
+          // Preserve client-side state if needed, but allow config updates
+          // config: transformedTask.config, // Always use latest config
         };
       });
     }
@@ -501,12 +500,15 @@ export function useRealtimeTask(
                 status: "success" as const,
                 progress: 100,
                 recommendation: result.recommendation,
+                summary: result.summary, // Update summary from result
                 risk_level: result.risk_level,
                 confidence_score: result.confidence_score,
               };
               finalizedTask = updated;
               return updated;
             });
+            // Refetch task to ensure we have the latest config (LLM/Cost) from backend
+            refetchTask();
           } catch (err) {
             console.error("获取任务结果失败:", err);
             setLocalTask((prev) => {

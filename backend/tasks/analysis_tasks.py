@@ -168,9 +168,21 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
         # Extract short recommendation (BUY/HOLD/SELL) from full decision text using LLM
         processed_signal = extract_recommendation(signal, trading_graph)
 
+        # Update request_params with defaults if missing
+        params = kwargs.copy()
+        if not params.get('llm_provider'):
+            params['llm_provider'] = "MiniMax-01"
+        if not params.get('estimated_cost'):
+            params['estimated_cost'] = 0.05  # Estimated cost in USD
+            
+        # Extract meaningful summary from processed signal or final state
+        summary_text = f"Analysis completed for {symbol}."
+        if processed_signal and processed_signal != "无具体建议":
+             summary_text = f"Based on comprehensive analysis, the recommendation for {symbol} is {processed_signal}."
+        
         # 格式化结果
         result = {
-            "summary": f"分析已完成，股票代码: {symbol}",
+            "summary": summary_text,
             "recommendation": processed_signal,  # Store only BUY/HOLD/SELL, not full text
             "risk_level": "moderate",
             "confidence_score": 0.7,
@@ -185,7 +197,7 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
         # 保存到数据库
         analysis_service.save_analysis_result(task_id, result)
 
-        # 更新数据库状态
+        # Update database status and parameters
         db = SessionLocal()
         try:
             task = db.query(AnalysisTask).filter(AnalysisTask.task_id == task_id).first()
@@ -194,8 +206,22 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
                 task.completed_at = datetime.now()
                 task.progress = 100
                 task.current_step = "completed"
-
+                # Update request params with any defaults we added
+                if not task.request_params:
+                    task.request_params = {}
+                # Merge existing with new params
+                current_params = dict(task.request_params) if task.request_params else {}
+                current_params.update(params)
+                task.request_params = current_params
+                
                 db.commit()
+                # logger.info used in outer scope, ensure we use print or import logging
+                print(f"[DEBUG] Successfully updated request_params for task {task_id}: {current_params}")
+            else:
+                print(f"[ERROR] Task {task_id} not found in database during final update")
+        except Exception as update_err:
+             print(f"[ERROR] Failed to update task request_params: {update_err}")
+             db.rollback()
         finally:
             db.close()
 

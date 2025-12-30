@@ -227,10 +227,18 @@ async def get_analysis_status(task_id: str):
             estimated_cost=request_params.get("estimated_cost")
         )
 
+        # Try to fetch summary from AnalysisResult if available
+        summary = None
+        if normalized_status == "success":
+            result_record = analysis_service.get_analysis_result(task_id)
+            if result_record:
+                summary = result_record.get("summary")
+
         analysis_task = AnalysisTask(
             task_id=status_info["task_id"],
             config=config,
             status=normalized_status,
+            summary=summary,  # Populate summary
             progress=progress_value if isinstance(progress_value, int) else None,  # 确保progress是整数或None
             created_at=status_info.get("created_at", datetime.now().isoformat()),  # 从数据库获取实际时间
             updated_at=datetime.now().isoformat(),  # 从数据库获取实际时间
