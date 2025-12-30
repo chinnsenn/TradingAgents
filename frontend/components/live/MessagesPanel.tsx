@@ -100,7 +100,7 @@ export function MessagesPanel({
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="space-y-3 max-h-80 overflow-y-auto">
+        <div className="space-y-3 max-h-[70vh] overflow-y-auto">
           {messages.map((message, index) => (
             <div
               key={index}

@@ -22,7 +22,7 @@ import {
 } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, RefreshCw, Wifi, WifiOff, Loader2 } from "lucide-react";
+import { ArrowLeft, RefreshCw, Wifi, WifiOff, Loader2, FileText, MessageSquare, MessagesSquare, Brain } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { ALL_AGENTS } from "@/lib/constants/agents";
@@ -99,6 +99,8 @@ export default function LiveTaskPage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [notificationPermission, setNotificationPermission] =
     useState<NotificationPermission>("default");
+  // Tab state for completed task content
+  const [activeResultTab, setActiveResultTab] = useState<"reports" | "debate">("reports");
 
   // 使用实时任务 Hook（包含新增的详情数据）
   const {
@@ -393,38 +395,51 @@ export default function LiveTaskPage() {
                   </Suspense>
                 )}
 
-                {/* 任务完成后显示的内容 */}
+                {/* 任务完成后显示的内容 - Tab 切换模式 */}
                 {isTaskComplete && (
-                  <>
-                    {/* 辩论过程 */}
-                    <Suspense fallback={<CardSkeleton />}>
-                      <DebatePanel
-                        data={debateData}
-                        isLoading={isDetailsLoading}
-                      />
-                    </Suspense>
+                  <div className="glass-card overflow-hidden">
+                    {/* Tab 导航栏 */}
+                    <div className="flex border-b border-border/50 bg-secondary/20">
+                      {[
+                        { key: "reports" as const, icon: FileText, label: "分析报告" },
+                        { key: "debate" as const, icon: MessageSquare, label: "辩论过程" },
+                      ].map(({ key, icon: Icon, label }) => (
+                        <button
+                          key={key}
+                          onClick={() => setActiveResultTab(key)}
+                          className={cn(
+                            "flex items-center gap-2 px-5 py-3 text-sm font-medium transition-all border-b-2 -mb-px",
+                            activeResultTab === key
+                              ? "border-primary text-primary bg-background/50"
+                              : "border-transparent text-muted-foreground hover:text-foreground hover:bg-background/30"
+                          )}
+                        >
+                          <Icon className="h-4 w-4" />
+                          {label}
+                        </button>
+                      ))}
+                    </div>
 
-                    {/* 分析报告 */}
-                    <Suspense fallback={<CardSkeleton />}>
-                      <ReportsPanel
-                        reports={reportsData?.reports || []}
-                        isLoading={isDetailsLoading}
-                      />
-                    </Suspense>
-
-                    {/* 消息历史 */}
-                    <Suspense fallback={<CardSkeleton />}>
-                      <MessagesPanel
-                        messages={messagesData?.messages || []}
-                        isLoading={isDetailsLoading}
-                      />
-                    </Suspense>
-
-                    {/* 分析结果 */}
-                    <Suspense fallback={<ComponentSkeleton />}>
-                      <AnalysisResult task={task} />
-                    </Suspense>
-                  </>
+                    {/* Tab 内容区 - 使用 calc 确保充分利用视口高度 */}
+                    <div className="p-4">
+                      <Suspense fallback={<CardSkeleton />}>
+                        {activeResultTab === "reports" && (
+                          <ReportsPanel
+                            reports={reportsData?.reports || []}
+                            isLoading={isDetailsLoading}
+                            className="border-0 shadow-none bg-transparent"
+                          />
+                        )}
+                        {activeResultTab === "debate" && (
+                          <DebatePanel
+                            data={debateData}
+                            isLoading={isDetailsLoading}
+                            className="border-0 shadow-none bg-transparent"
+                          />
+                        )}
+                      </Suspense>
+                    </div>
+                  </div>
                 )}
 
                 {/* 任务进行中显示 */}

@@ -16,7 +16,7 @@ interface DebatePanelProps {
 
 export function DebatePanel({ data, isLoading, className }: DebatePanelProps) {
   const [expandedSection, setExpandedSection] = useState<string | null>(
-    "investment",
+    null,
   );
 
   const toggleSection = (section: string) => {

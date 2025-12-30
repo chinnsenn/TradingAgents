@@ -94,6 +94,65 @@ export function ReportsPanel({
     return colors[type] || "bg-gray-500/10 text-gray-500 border-gray-500/30";
   };
 
+  // Check if used in Tab mode (when className includes transparent styles)
+  const isTabMode = className?.includes("bg-transparent");
+
+  // Tab mode: simplified structure without Card wrapper
+  if (isTabMode) {
+    return (
+      <div className={cn("space-y-3", className)}>
+        {/* Tab 切换 */}
+        <div className="flex flex-wrap gap-1 p-1 bg-secondary/20 rounded-lg">
+          {reports.map((report) => (
+            <button
+              key={report.type}
+              onClick={() => setActiveTab(report.type)}
+              className={cn(
+                "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all",
+                activeTab === report.type
+                  ? "bg-background shadow-sm"
+                  : "hover:bg-background/50 text-muted-foreground",
+              )}
+            >
+              <span
+                className={cn(
+                  "px-1.5 py-0.5 rounded text-[10px]",
+                  getReportTypeColor(report.type),
+                )}
+              >
+                {getReportTypeLabel(report.type)}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        {/* 报告内容 - Tab 模式下不限制高度，让外层控制滚动 */}
+        <div className="relative">
+          <div className="p-4 bg-secondary/10 rounded-lg">
+            <MarkdownRenderer content={activeReport.content} />
+          </div>
+
+          {/* 复制按钮 */}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() =>
+              copyToClipboard(activeReport.content, activeReport.type)
+            }
+            className="absolute top-2 right-2 h-8 w-8 p-0"
+          >
+            {copiedId === activeReport.type ? (
+              <Check className="h-4 w-4 text-green-500" />
+            ) : (
+              <Copy className="h-4 w-4" />
+            )}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // Normal mode: with Card wrapper
   return (
     <Card className={cn("glass-card", className)}>
       <CardHeader className="pb-3">
@@ -130,7 +189,7 @@ export function ReportsPanel({
 
         {/* 报告内容 */}
         <div className="relative">
-          <div className="max-h-96 overflow-y-auto p-4 bg-secondary/10 rounded-lg">
+          <div className="min-h-[400px] max-h-[calc(100vh-300px)] overflow-y-auto p-4 bg-secondary/10 rounded-lg">
             <MarkdownRenderer content={activeReport.content} />
           </div>
 
