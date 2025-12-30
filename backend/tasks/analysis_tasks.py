@@ -13,6 +13,7 @@ from app.events.emitter import emitter
 from app.events.models import EventType
 from app.graph.traced_graph import TracedStateGraph
 from tradingagents.graph.trading_graph import TradingAgentsGraph
+from tradingagents.graph.confidence_calculator import ConfidenceCalculator
 import traceback
 import re
 
@@ -168,6 +169,10 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
         # Extract short recommendation (BUY/HOLD/SELL) from full decision text using LLM
         processed_signal = extract_recommendation(signal, trading_graph)
 
+        # Calculate dynamic confidence score based on analysis results
+        confidence_calculator = ConfidenceCalculator()
+        confidence_score = confidence_calculator.calculate(final_state, processed_signal)
+
         # Update request_params with defaults if missing
         params = kwargs.copy()
         if not params.get('llm_provider'):
@@ -185,7 +190,7 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
             "summary": summary_text,
             "recommendation": processed_signal,  # Store only BUY/HOLD/SELL, not full text
             "risk_level": "moderate",
-            "confidence_score": 0.7,
+            "confidence_score": confidence_score,
             "detailed_analysis": final_state,  # final_state contains full final_trade_decision
             "financial_metrics": {},
             "technical_indicators": {},
