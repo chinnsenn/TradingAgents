@@ -269,6 +269,7 @@ export interface AnalysisResultResponse {
   status: string;
   completed_at?: string;
   final_decision?: string;
+  final_trade_decision?: string;
   summary?: string;
   recommendation?: string;
   risk_level?: string;

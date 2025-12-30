@@ -22,7 +22,7 @@ import {
 } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, RefreshCw, Wifi, WifiOff, Loader2, FileText, MessageSquare, MessagesSquare, Brain } from "lucide-react";
+import { ArrowLeft, RefreshCw, Wifi, WifiOff, Loader2, FileText, MessageSquare, MessagesSquare, Brain, Gavel } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { ALL_AGENTS } from "@/lib/constants/agents";
@@ -44,6 +44,8 @@ const AnalysisResult = lazy(() =>
     default: module.AnalysisResult,
   })),
 );
+// Import MarkdownRenderer directly since we need it for the decision tab
+import { MarkdownRenderer } from "@/components/ui/MarkdownRenderer";
 
 // 新组件
 const AgentProgressGrid = lazy(() =>
@@ -100,7 +102,7 @@ export default function LiveTaskPage() {
   const [notificationPermission, setNotificationPermission] =
     useState<NotificationPermission>("default");
   // Tab state for completed task content
-  const [activeResultTab, setActiveResultTab] = useState<"reports" | "debate">("reports");
+  const [activeResultTab, setActiveResultTab] = useState<"decision" | "reports" | "debate">("decision");
 
   // 使用实时任务 Hook（包含新增的详情数据）
   const {
@@ -115,6 +117,7 @@ export default function LiveTaskPage() {
     isDetailsLoading,
     // 🆕 解构新增的状态
     lastMessageTime,
+    finalDecision,
   } = useRealtimeTask({
     taskId,
     enabled: true,
@@ -401,6 +404,7 @@ export default function LiveTaskPage() {
                     {/* Tab 导航栏 */}
                     <div className="flex border-b border-border/50 bg-secondary/20">
                       {[
+                        { key: "decision" as const, icon: Gavel, label: "最终决策" },
                         { key: "reports" as const, icon: FileText, label: "分析报告" },
                         { key: "debate" as const, icon: MessageSquare, label: "辩论过程" },
                       ].map(({ key, icon: Icon, label }) => (
@@ -423,6 +427,17 @@ export default function LiveTaskPage() {
                     {/* Tab 内容区 - 使用 calc 确保充分利用视口高度 */}
                     <div className="p-4">
                       <Suspense fallback={<CardSkeleton />}>
+                        {activeResultTab === "decision" && (
+                          <div className="p-4 bg-secondary/10 rounded-lg min-h-[200px]">
+                            {finalDecision ? (
+                              <MarkdownRenderer content={finalDecision} />
+                            ) : (
+                              <p className="text-muted-foreground text-sm text-center py-8">
+                                暂无决策内容
+                              </p>
+                            )}
+                          </div>
+                        )}
                         {activeResultTab === "reports" && (
                           <ReportsPanel
                             reports={reportsData?.reports || []}

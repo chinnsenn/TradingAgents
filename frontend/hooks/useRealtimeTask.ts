@@ -58,6 +58,7 @@ export interface UseRealtimeTaskReturn {
   agentProgress: AgentProgressGrid | null;
   isDetailsLoading: boolean;
   lastMessageTime: number;
+  finalDecision: string | null;
 }
 
 const WEBSOCKET_URL =
@@ -299,6 +300,7 @@ export function useRealtimeTask(
 
   const [lastMessageTime, setLastMessageTime] = useState<number>(Date.now());
   const [lastProgress, setLastProgress] = useState<number>(0);
+  const [finalDecision, setFinalDecision] = useState<string | null>(null);
 
   const priorityQueueRef = useRef(new MessagePriorityQueue());
   const lastSyncTimestampRef = useRef<number>(Date.now());
@@ -312,6 +314,7 @@ export function useRealtimeTask(
     setReportsData(null);
     setMessagesData(null);
     setAgentProgress(null);
+    setFinalDecision(null);
     setLogs([]);
     logBufferRef.current = [];
   }, [taskId]);
@@ -850,6 +853,11 @@ export function useRealtimeTask(
         if (result.messages && result.messages.length > 0) {
           setMessagesData({ messages: result.messages });
         }
+
+        // 设置最终决策
+        if (result.final_trade_decision) {
+          setFinalDecision(result.final_trade_decision);
+        }
       } catch (err) {
         console.error("加载详情数据失败:", err);
       } finally {
@@ -883,6 +891,7 @@ export function useRealtimeTask(
     agentProgress,
     isDetailsLoading,
     lastMessageTime,
+    finalDecision,
   };
 }
 
