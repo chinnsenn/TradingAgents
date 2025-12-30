@@ -17,12 +17,14 @@ import traceback
 import re
 
 
-def extract_recommendation(text: str) -> str:
+def extract_recommendation(text: str, trading_graph: TradingAgentsGraph = None) -> str:
     """
     Extract short recommendation (BUY/HOLD/SELL) from LLM's full decision text
+    Uses SignalProcessor (same as CLI) to extract decision via LLM
     
     Args:
         text: Full decision text from LLM (final_trade_decision)
+        trading_graph: TradingAgentsGraph instance for LLM access
         
     Returns:
         "BUY", "HOLD", "SELL" or "无具体建议"
@@ -30,12 +32,29 @@ def extract_recommendation(text: str) -> str:
     if not text:
         return "无具体建议"
     
-    # Match "Recommendation: BUY" or "Recommendation:BUY" (case insensitive)
+    # Use SignalProcessor (same logic as CLI)
+    if trading_graph is not None:
+        try:
+            result = trading_graph.process_signal(text)
+            # Normalize the result
+            result_upper = result.strip().upper()
+            if result_upper in ['BUY', 'SELL', 'HOLD']:
+                return result_upper
+            # Handle Chinese responses
+            if 'BUY' in result_upper or '买' in result:
+                return 'BUY'
+            if 'SELL' in result_upper or '卖' in result:
+                return 'SELL'
+            if 'HOLD' in result_upper or '持' in result:
+                return 'HOLD'
+        except Exception:
+            pass  # Fall through to regex fallback
+    
+    # Fallback: regex matching (in case LLM extraction fails)
     match = re.search(r'Recommendation:\s*(BUY|HOLD|SELL)', text, re.IGNORECASE)
     if match:
         return match.group(1).upper()
     
-    # Fallback: search for standalone BUY/HOLD/SELL in the first 200 characters
     first_part = text[:200].upper()
     for signal in ['BUY', 'SELL', 'HOLD']:
         if signal in first_part:
@@ -146,8 +165,8 @@ def run_analysis(self, task_id: str, symbol: str, analysis_type: str, **kwargs):
         # ==================== 4. 保存结果 ====================
         emitter.graph_end("complete", 100, {"signal": signal})
 
-        # Extract short recommendation (BUY/HOLD/SELL) from full decision text
-        processed_signal = extract_recommendation(signal)
+        # Extract short recommendation (BUY/HOLD/SELL) from full decision text using LLM
+        processed_signal = extract_recommendation(signal, trading_graph)
 
         # 格式化结果
         result = {
