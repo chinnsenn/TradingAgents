@@ -74,6 +74,21 @@ const nextConfig: NextConfig = {
       },
     ]
   },
+
+  // 跨域代理配置 (API Rewrites)
+  async rewrites() {
+    // 区分开发环境和生产环境(Docker)的默认后端地址
+    const isDev = process.env.NODE_ENV === 'development';
+    const defaultBackendUrl = isDev ? 'http://localhost:8000' : 'http://backend:8000';
+    const backendUrl = process.env.INTERNAL_API_URL || defaultBackendUrl;
+
+    return [
+      {
+        source: '/api/:path*',
+        destination: `${backendUrl}/api/:path*`,
+      },
+    ]
+  },
 }
 
 export default nextConfig

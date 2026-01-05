@@ -16,7 +16,6 @@ import {
   Layers,
   Zap,
   Timer,
-  TrendingUp as TrendingUpIcon,
   MessageSquare,
   Newspaper,
   BarChart3,
@@ -108,8 +107,8 @@ export function TaskOverview({ task }: TaskOverviewProps) {
   };
 
   // 分析师图标映射
-  const ANALYST_ICON_MAP: Record<string, typeof TrendingUpIcon> = {
-    TrendingUp: TrendingUpIcon,
+  const ANALYST_ICON_MAP: Record<string, typeof TrendingUp> = {
+    TrendingUp: TrendingUp,
     MessageSquare,
     Newspaper,
     BarChart3,
@@ -353,7 +352,7 @@ export function TaskOverview({ task }: TaskOverviewProps) {
                 const colorConfig = ANALYST_COLORS[analyst];
                 const IconClass = colorConfig
                   ? ANALYST_ICON_MAP[colorConfig.icon]
-                  : TrendingUpIcon;
+                  : TrendingUp;
 
                 return (
                   <div

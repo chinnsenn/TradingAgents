@@ -53,43 +53,50 @@ export function LogViewer({ logs }: LogViewerProps) {
           ref={scrollRef}
           className="space-y-2 max-h-96 overflow-y-auto pr-2 scrollbar-thin"
         >
-          {logs.map((log, index) => {
-            const levelLabel = getLevelLabel(log.level);
-            return (
-              <div
-                key={index}
-                className="flex items-start space-x-3 p-3 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors"
-              >
-                {/* 时间戳 */}
-                <span className="text-xs text-muted-foreground font-mono whitespace-nowrap mt-0.5">
-                  {formatTime(new Date(log.timestamp))}
-                </span>
-
-                {/* 日志级别 */}
-                <Badge
-                  variant="secondary"
-                  className="bg-secondary/50 text-muted-foreground border-0 text-xs"
+          {logs.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-8 text-center text-muted-foreground">
+              <ScrollText className="h-8 w-8 mb-2 opacity-50" />
+              <p className="text-sm">暂无日志记录</p>
+            </div>
+          ) : (
+            logs.map((log, index) => {
+              const levelLabel = getLevelLabel(log.level);
+              return (
+                <div
+                  key={index}
+                  className="flex items-start space-x-3 p-3 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors"
                 >
-                  {levelLabel}
-                </Badge>
+                  {/* 时间戳 */}
+                  <span className="text-xs text-muted-foreground font-mono whitespace-nowrap mt-0.5">
+                    {formatTime(new Date(log.timestamp))}
+                  </span>
 
-                {/* 代理名称 */}
-                <span className="text-xs text-blue-400 font-medium whitespace-nowrap">
-                  {log.agent}:
-                </span>
+                  {/* 日志级别 */}
+                  <Badge
+                    variant="secondary"
+                    className="bg-secondary/50 text-muted-foreground border-0 text-xs"
+                  >
+                    {levelLabel}
+                  </Badge>
 
-                {/* 日志内容 */}
-                <div className="flex-1 space-y-1">
-                  <p className="text-sm text-foreground">{log.content}</p>
-                  {log.tool_call && (
-                    <p className="text-xs text-muted-foreground font-mono">
-                      → {log.tool_call}()
-                    </p>
-                  )}
+                  {/* 代理名称 */}
+                  <span className="text-xs text-blue-400 font-medium whitespace-nowrap">
+                    {log.agent}:
+                  </span>
+
+                  {/* 日志内容 */}
+                  <div className="flex-1 space-y-1">
+                    <p className="text-sm text-foreground">{log.content}</p>
+                    {log.tool_call && (
+                      <p className="text-xs text-muted-foreground font-mono">
+                        → {log.tool_call}()
+                      </p>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )
-          })}
+              )
+            })
+          )}
         </div>
       </CardContent>
     </Card>

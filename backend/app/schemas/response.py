@@ -35,7 +35,7 @@ class AnalysisConfig(BaseModel):
     analysts: List[str]
     research_depth: int
     llm_provider: Optional[str] = None
-    estimated_cost: Optional[str] = None
+    estimated_cost: Optional[Union[str, float]] = None
 
 
 class TaskProgress(BaseModel):

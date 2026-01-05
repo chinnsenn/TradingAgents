@@ -1,22 +1,26 @@
 """
 分析服务层 - 规范化表结构
 """
+
 import uuid
 from typing import Optional, Dict, Any
 from datetime import datetime
 from celery import Celery
 
 from app.models.analysis import (
-    AnalysisTask, AnalysisResult, AnalysisStatus,
-    AnalysisReport, AnalysisReportType,
+    AnalysisTask,
+    AnalysisResult,
+    AnalysisStatus,
+    AnalysisReport,
+    AnalysisReportType,
     AnalysisDebateStates,
-    AnalysisMessage
+    AnalysisMessage,
 )
 from app.core.database import SessionLocal
 from app.core.cache import (
     cache_analysis_result,
     get_cached_analysis_result,
-    invalidate_analysis_cache
+    invalidate_analysis_cache,
 )
 from app.core.state_machine import StateMachine
 
@@ -26,9 +30,12 @@ class AnalysisService:
 
     def __init__(self):
         from worker import celery_app as app
+
         self.celery_app = app
 
-    def create_analysis_task(self, symbol: str, analysis_type: str = "comprehensive", **kwargs) -> Dict[str, Any]:
+    def create_analysis_task(
+        self, symbol: str, analysis_type: str = "comprehensive", **kwargs
+    ) -> Dict[str, Any]:
         """创建分析任务"""
         from tasks.analysis_tasks import run_analysis
 
@@ -42,16 +49,23 @@ class AnalysisService:
                 analysis_type=analysis_type,
                 status=AnalysisStatus.PENDING.value,
                 request_params=kwargs,
-                created_at=datetime.now()
+                created_at=datetime.now(),
             )
             db.add(task)
             db.commit()
 
-            celery_task = run_analysis.apply_async(args=[task_id, symbol, analysis_type], kwargs=kwargs)
+            celery_task = run_analysis.apply_async(
+                args=[task_id, symbol, analysis_type], kwargs=kwargs
+            )
             task.celery_task_id = celery_task.id
             db.commit()
 
-            return {"task_id": task_id, "symbol": symbol, "status": "pending", "message": "分析任务已创建"}
+            return {
+                "task_id": task_id,
+                "symbol": symbol,
+                "status": "pending",
+                "message": "分析任务已创建",
+            }
 
         except Exception as e:
             db.rollback()
@@ -65,7 +79,9 @@ class AnalysisService:
 
         db = SessionLocal()
         try:
-            task = db.query(AnalysisTask).filter(AnalysisTask.task_id == task_id).first()
+            task = (
+                db.query(AnalysisTask).filter(AnalysisTask.task_id == task_id).first()
+            )
             if not task:
                 raise ValueError(f"任务不存在: {task_id}")
 
@@ -87,25 +103,30 @@ class AnalysisService:
             elif celery_status == "FAILURE":
                 status = "failed"
             elif celery_status == "UNKNOWN":
-                 # Fallback to DB status
-                 status_mapping = {
+                # Fallback to DB status
+                status_mapping = {
                     AnalysisStatus.PENDING.value: "pending",
                     AnalysisStatus.PROCESSING.value: "processing",
                     AnalysisStatus.COMPLETED.value: "completed",
                     AnalysisStatus.FAILED.value: "failed",
-                    AnalysisStatus.CANCELLED.value: "cancelled"
-                 }
-                 status = status_mapping.get(task.status, "unknown")
+                    AnalysisStatus.CANCELLED.value: "cancelled",
+                }
+                status = status_mapping.get(task.status, "unknown")
             else:
                 status = celery_status.lower()
 
             progress = task.progress
             current_step = task.current_step or "等待执行"
 
-            if celery_task and hasattr(celery_task, 'info') and celery_task.info and 'current' in celery_task.info:
-                progress = celery_task.info['current']
-                if 'status' in celery_task.info:
-                    current_step = celery_task.info['status']
+            if (
+                celery_task
+                and hasattr(celery_task, "info")
+                and celery_task.info
+                and "current" in celery_task.info
+            ):
+                progress = celery_task.info["current"]
+                if "status" in celery_task.info:
+                    current_step = celery_task.info["status"]
 
             return {
                 "task_id": task_id,
@@ -114,11 +135,13 @@ class AnalysisService:
                 "current_step": current_step,
                 "created_at": task.created_at.isoformat() if task.created_at else None,
                 "started_at": task.started_at.isoformat() if task.started_at else None,
-                "completed_at": task.completed_at.isoformat() if task.completed_at else None,
+                "completed_at": task.completed_at.isoformat()
+                if task.completed_at
+                else None,
                 "symbol": task.symbol,
                 "analysis_type": task.analysis_type,
                 "request_params": task.request_params,
-                "message": f"任务状态: {status}"
+                "message": f"任务状态: {status}",
             }
 
         finally:
@@ -132,7 +155,11 @@ class AnalysisService:
 
         db = SessionLocal()
         try:
-            result = db.query(AnalysisResult).filter(AnalysisResult.task_id == task_id).first()
+            result = (
+                db.query(AnalysisResult)
+                .filter(AnalysisResult.task_id == task_id)
+                .first()
+            )
             if not result:
                 return None
 
@@ -144,62 +171,72 @@ class AnalysisService:
                 "risk_level": result.risk_level,
                 "confidence_score": result.confidence_score,
                 "company_of_interest": result.company_of_interest,
-                "trade_date": result.trade_date.isoformat() if result.trade_date else None,
+                "trade_date": result.trade_date.isoformat()
+                if result.trade_date
+                else None,
                 "final_trade_decision": result.final_trade_decision,
-                "created_at": result.created_at.isoformat()
+                "created_at": result.created_at.isoformat(),
             }
 
             # 从 analysis_reports 读取报告
-            reports = db.query(AnalysisReport).filter(AnalysisReport.result_id == result.id).all()
+            reports = (
+                db.query(AnalysisReport)
+                .filter(AnalysisReport.result_id == result.id)
+                .all()
+            )
             for report in reports:
                 field_map = {
-                    'MARKET': 'market_report',
-                    'SENTIMENT': 'sentiment_report',
-                    'NEWS': 'news_report',
-                    'FUNDAMENTALS': 'fundamentals_report',
-                    'INVESTMENT': 'investment_plan',
-                    'TRADER': 'trader_investment_plan',
+                    "MARKET": "market_report",
+                    "SENTIMENT": "sentiment_report",
+                    "NEWS": "news_report",
+                    "FUNDAMENTALS": "fundamentals_report",
+                    "INVESTMENT": "investment_plan",
+                    "TRADER": "trader_investment_plan",
                 }
                 field_name = field_map.get(report.report_type)
                 if field_name:
                     result_data[field_name] = report.content
 
             # 从 analysis_debate_states_v2 读取辩论状态
-            debates = db.query(AnalysisDebateStates).filter(
-                AnalysisDebateStates.result_id == result.id
-            ).all()
+            debates = (
+                db.query(AnalysisDebateStates)
+                .filter(AnalysisDebateStates.result_id == result.id)
+                .all()
+            )
 
             for debate in debates:
-                if debate.debate_type == 'INVESTMENT':
-                    result_data['investment_debate_state'] = {
-                        'bull_history': debate.bull_history,
-                        'bear_history': debate.bear_history,
-                        'history': debate.history,
-                        'current_response': debate.current_response,
-                        'judge_decision': debate.judge_decision,
-                        'count': debate.count,
+                if debate.debate_type == "INVESTMENT":
+                    result_data["investment_debate_state"] = {
+                        "bull_history": debate.bull_history,
+                        "bear_history": debate.bear_history,
+                        "history": debate.history,
+                        "current_response": debate.current_response,
+                        "judge_decision": debate.judge_decision,
+                        "count": debate.count,
                     }
-                elif debate.debate_type == 'RISK':
-                    result_data['risk_debate_state'] = {
-                        'risky_history': debate.risky_history,
-                        'safe_history': debate.safe_history,
-                        'neutral_history': debate.neutral_history,
-                        'history': debate.history,
-                        'latest_speaker': debate.latest_speaker,
-                        'current_risky_response': debate.current_response,
-                        'judge_decision': debate.judge_decision,
-                        'count': debate.count,
+                elif debate.debate_type == "RISK":
+                    result_data["risk_debate_state"] = {
+                        "risky_history": debate.risky_history,
+                        "safe_history": debate.safe_history,
+                        "neutral_history": debate.neutral_history,
+                        "history": debate.history,
+                        "latest_speaker": debate.latest_speaker,
+                        "current_risky_response": debate.current_response,
+                        "judge_decision": debate.judge_decision,
+                        "count": debate.count,
                     }
                     if debate.judge_decision:
-                        result_data['final_trade_decision'] = debate.judge_decision
+                        result_data["final_trade_decision"] = debate.judge_decision
 
             # 从 analysis_messages 读取消息
-            messages = db.query(AnalysisMessage).filter(
-                AnalysisMessage.result_id == result.id
-            ).order_by(AnalysisMessage.message_index).all()
-            result_data['messages'] = [
-                {'role': msg.role, 'content': msg.content}
-                for msg in messages
+            messages = (
+                db.query(AnalysisMessage)
+                .filter(AnalysisMessage.result_id == result.id)
+                .order_by(AnalysisMessage.message_index)
+                .all()
+            )
+            result_data["messages"] = [
+                {"role": msg.role, "content": msg.content} for msg in messages
             ]
 
             cache_analysis_result(task_id, result_data)
@@ -223,9 +260,9 @@ class AnalysisService:
                         return data_dict[name]
                 return None
 
-            company_of_interest = get_field(detailed_analysis, 'company_of_interest')
-            trade_date = get_field(detailed_analysis, 'trade_date')
-            final_trade_decision = get_field(detailed_analysis, 'final_trade_decision')
+            company_of_interest = get_field(detailed_analysis, "company_of_interest")
+            trade_date = get_field(detailed_analysis, "trade_date")
+            final_trade_decision = get_field(detailed_analysis, "final_trade_decision")
 
             # 创建结果记录
             result = AnalysisResult(
@@ -237,75 +274,86 @@ class AnalysisService:
                 company_of_interest=company_of_interest,
                 trade_date=trade_date,
                 final_trade_decision=final_trade_decision,
-                created_at=datetime.now()
+                created_at=datetime.now(),
             )
             db.add(result)
             db.flush()
 
             # 写入 reports
             report_fields = [
-                ('MARKET', get_field(detailed_analysis, 'market_report')),
-                ('SENTIMENT', get_field(detailed_analysis, 'sentiment_report')),
-                ('NEWS', get_field(detailed_analysis, 'news_report')),
-                ('FUNDAMENTALS', get_field(detailed_analysis, 'fundamentals_report')),
-                ('INVESTMENT', get_field(detailed_analysis, 'investment_plan')),
-                ('TRADER', get_field(detailed_analysis, 'trader_investment_plan')),
+                ("MARKET", get_field(detailed_analysis, "market_report")),
+                ("SENTIMENT", get_field(detailed_analysis, "sentiment_report")),
+                ("NEWS", get_field(detailed_analysis, "news_report")),
+                ("FUNDAMENTALS", get_field(detailed_analysis, "fundamentals_report")),
+                ("INVESTMENT", get_field(detailed_analysis, "investment_plan")),
+                ("TRADER", get_field(detailed_analysis, "trader_investment_plan")),
             ]
             for report_type, content in report_fields:
                 if content:
-                    db.add(AnalysisReport(
-                        result_id=result.id,
-                        report_type=report_type,
-                        content=content,
-                        created_at=datetime.now()
-                    ))
+                    db.add(
+                        AnalysisReport(
+                            result_id=result.id,
+                            report_type=report_type,
+                            content=content,
+                            created_at=datetime.now(),
+                        )
+                    )
 
             # 写入辩论状态
-            investment_debate = get_field(detailed_analysis, 'investment_debate_state')
+            investment_debate = get_field(detailed_analysis, "investment_debate_state")
             if investment_debate:
-                db.add(AnalysisDebateStates(
-                    result_id=result.id,
-                    debate_type='INVESTMENT',
-                    bull_history=investment_debate.get('bull_history'),
-                    bear_history=investment_debate.get('bear_history'),
-                    history=investment_debate.get('history'),
-                    current_response=investment_debate.get('current_response'),
-                    judge_decision=investment_debate.get('judge_decision'),
-                    count=investment_debate.get('count'),
-                    created_at=datetime.now()
-                ))
+                db.add(
+                    AnalysisDebateStates(
+                        result_id=result.id,
+                        debate_type="INVESTMENT",
+                        bull_history=investment_debate.get("bull_history"),
+                        bear_history=investment_debate.get("bear_history"),
+                        history=investment_debate.get("history"),
+                        current_response=investment_debate.get("current_response"),
+                        judge_decision=investment_debate.get("judge_decision"),
+                        count=investment_debate.get("count"),
+                        created_at=datetime.now(),
+                    )
+                )
 
-            risk_debate = get_field(detailed_analysis, 'risk_debate_state')
+            risk_debate = get_field(detailed_analysis, "risk_debate_state")
             if risk_debate:
-                db.add(AnalysisDebateStates(
-                    result_id=result.id,
-                    debate_type='RISK',
-                    risky_history=risk_debate.get('risky_history'),
-                    safe_history=risk_debate.get('safe_history'),
-                    neutral_history=risk_debate.get('neutral_history'),
-                    history=risk_debate.get('history'),
-                    latest_speaker=risk_debate.get('latest_speaker'),
-                    current_response=risk_debate.get('current_risky_response'),
-                    judge_decision=risk_debate.get('judge_decision') or final_trade_decision,
-                    count=risk_debate.get('count'),
-                    created_at=datetime.now()
-                ))
+                db.add(
+                    AnalysisDebateStates(
+                        result_id=result.id,
+                        debate_type="RISK",
+                        risky_history=risk_debate.get("risky_history"),
+                        safe_history=risk_debate.get("safe_history"),
+                        neutral_history=risk_debate.get("neutral_history"),
+                        history=risk_debate.get("history"),
+                        latest_speaker=risk_debate.get("latest_speaker"),
+                        current_response=risk_debate.get("current_risky_response"),
+                        judge_decision=risk_debate.get("judge_decision")
+                        or final_trade_decision,
+                        count=risk_debate.get("count"),
+                        created_at=datetime.now(),
+                    )
+                )
 
             # 写入消息
-            messages = get_field(detailed_analysis, 'messages')
+            messages = get_field(detailed_analysis, "messages")
             if messages and isinstance(messages, list):
                 for idx, msg in enumerate(messages):
                     if isinstance(msg, dict):
-                        db.add(AnalysisMessage(
-                            result_id=result.id,
-                            message_index=idx,
-                            role=msg.get('role', 'unknown'),
-                            content=msg.get('content', ''),
-                            created_at=datetime.now()
-                        ))
+                        db.add(
+                            AnalysisMessage(
+                                result_id=result.id,
+                                message_index=idx,
+                                role=msg.get("role", "unknown"),
+                                content=msg.get("content", ""),
+                                created_at=datetime.now(),
+                            )
+                        )
 
             # 更新任务状态
-            task = db.query(AnalysisTask).filter(AnalysisTask.task_id == task_id).first()
+            task = (
+                db.query(AnalysisTask).filter(AnalysisTask.task_id == task_id).first()
+            )
             if task:
                 task.status = AnalysisStatus.COMPLETED.value
                 task.progress = 100
@@ -325,7 +373,7 @@ class AnalysisService:
         symbol: Optional[str] = None,
         limit: int = 20,
         offset: int = 0,
-        include_reports: bool = False
+        include_reports: bool = False,
     ) -> Dict[str, Any]:
         """获取分析历史"""
         db = SessionLocal()
@@ -339,7 +387,11 @@ class AnalysisService:
 
             history = []
             for task in tasks:
-                result = db.query(AnalysisResult).filter(AnalysisResult.task_id == task.task_id).first()
+                result = (
+                    db.query(AnalysisResult)
+                    .filter(AnalysisResult.task_id == task.task_id)
+                    .first()
+                )
                 item = {
                     "task_id": task.task_id,
                     "symbol": task.symbol,
@@ -347,7 +399,9 @@ class AnalysisService:
                     "status": task.status,
                     "progress": task.progress,
                     "created_at": task.created_at.isoformat(),
-                    "completed_at": task.completed_at.isoformat() if task.completed_at else None,
+                    "completed_at": task.completed_at.isoformat()
+                    if task.completed_at
+                    else None,
                     "request_params": task.request_params or {},
                     "summary": result.summary if result else "",
                     "recommendation": result.recommendation if result else None,
@@ -386,7 +440,7 @@ class AnalysisService:
         date_from: Optional[str] = None,
         date_to: Optional[str] = None,
         limit: int = 20,
-        offset: int = 0
+        offset: int = 0,
     ) -> Dict[str, Any]:
         """获取所有分析任务列表"""
         from datetime import datetime, date, time as dt_time
@@ -405,7 +459,7 @@ class AnalysisService:
                     "running": AnalysisStatus.PROCESSING.value,
                     "success": AnalysisStatus.COMPLETED.value,
                     "failed": AnalysisStatus.FAILED.value,
-                    "cancelled": AnalysisStatus.CANCELLED.value
+                    "cancelled": AnalysisStatus.CANCELLED.value,
                 }
                 if status in status_mapping:
                     query = query.filter(AnalysisTask.status == status_mapping[status])
@@ -433,34 +487,81 @@ class AnalysisService:
 
             task_list = []
             for task in tasks:
-                result = db.query(AnalysisResult).filter(AnalysisResult.task_id == task.task_id).first()
+                result = (
+                    db.query(AnalysisResult)
+                    .filter(AnalysisResult.task_id == task.task_id)
+                    .first()
+                )
                 recommendation = result.recommendation if result else None
 
                 # 从 request_params 构建 config
                 request_params = task.request_params or {}
                 config = {
                     "ticker": task.symbol,
-                    "date": task.created_at.strftime("%Y-%m-%d") if task.created_at else "",
+                    "date": task.created_at.strftime("%Y-%m-%d")
+                    if task.created_at
+                    else "",
                     "analysts": request_params.get("analysts", []),
-                    "research_depth": request_params.get("research_depth", 3)
+                    "research_depth": request_params.get("research_depth", 3),
                 }
 
-                task_list.append({
-                    "task_id": task.task_id,
-                    "config": config,
-                    "status": status_mapping.get(task.status, task.status.lower()),
-                    "progress": task.progress,
-                    "created_at": task.created_at.isoformat() if task.created_at else "",
-                    "updated_at": task.updated_at.isoformat() if task.updated_at else "",
-                    "started_at": task.started_at.isoformat() if task.started_at else "",
-                    "completed_at": task.completed_at.isoformat() if task.completed_at else "",
-                    "recommendation": recommendation
-                })
+                task_list.append(
+                    {
+                        "task_id": task.task_id,
+                        "config": config,
+                        "status": status_mapping.get(task.status, task.status.lower()),
+                        "progress": task.progress,
+                        "created_at": task.created_at.isoformat()
+                        if task.created_at
+                        else "",
+                        "updated_at": task.updated_at.isoformat()
+                        if task.updated_at
+                        else "",
+                        "started_at": task.started_at.isoformat()
+                        if task.started_at
+                        else "",
+                        "completed_at": task.completed_at.isoformat()
+                        if task.completed_at
+                        else "",
+                        "recommendation": recommendation,
+                    }
+                )
 
             return {"total": total, "items": task_list}
 
         finally:
             db.close()
+
+    @staticmethod
+    def normalize_status(db_status: str) -> str:
+        status_mapping = {
+            "COMPLETED": "success",
+            "FAILED": "failed",
+            "PENDING": "pending",
+            "PROCESSING": "running",
+            "CANCELLED": "cancelled",
+        }
+        return status_mapping.get(db_status.upper(), db_status.lower())
+
+    @staticmethod
+    def normalize_history_item(
+        task: AnalysisTask, result: Optional[AnalysisResult] = None
+    ) -> Dict[str, Any]:
+        request_params = task.request_params or {}
+
+        return {
+            "task_id": task.task_id,
+            "ticker": task.symbol,
+            "date": task.created_at.strftime("%Y-%m-%d") if task.created_at else "",
+            "created_at": task.created_at.isoformat() if task.created_at else "",
+            "status": AnalysisService.normalize_status(task.status),
+            "summary": result.summary if result else "",
+            "analysts": request_params.get(
+                "analysts", ["market", "social", "news", "fundamentals"]
+            ),
+            "research_depth": request_params.get("research_depth", 3),
+            "recommendation": result.recommendation if result else None,
+        }
 
 
 analysis_service = AnalysisService()

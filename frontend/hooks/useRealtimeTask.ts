@@ -25,7 +25,11 @@ import type {
   MessagesPanelData,
   AgentProgressGrid,
 } from "@/types/analysis";
-import { TOTAL_AGENTS_COUNT } from "@/lib/constants/agents";
+import { TOTAL_AGENTS_COUNT, normalizeAgentName } from "@/lib/constants/agents";
+import {
+  buildAnalysisProgress,
+  parseHistoryToItems,
+} from "@/lib/transformers/analysis";
 import {
   getTaskStatus,
   getTaskResult,
@@ -108,128 +112,6 @@ function isLogPayload(data: unknown): data is LogPayload {
     typeof payload.agent === "string" &&
     typeof payload.content === "string"
   );
-}
-
-// ==================== 辅助函数 ====================
-
-// 节点名称统一映射
-function normalizeAgentName(name: string): string {
-  const nameMap: Record<string, string> = {
-    market_analyst: "Market Analyst",
-    social_analyst: "Social Analyst",
-    news_analyst: "News Analyst",
-    fundamentals_analyst: "Fundamentals Analyst",
-    bull_researcher: "Bull Researcher",
-    bear_researcher: "Bear Researcher",
-    research_manager: "Research Manager",
-    trader: "Trader",
-    risky_analyst: "Risky Analyst",
-    neutral_analyst: "Neutral Analyst",
-    safe_analyst: "Safe Analyst",
-    risk_judge: "Risk Judge",
-  };
-
-  // 1. 精确匹配
-  if (nameMap[name]) {
-    return nameMap[name];
-  }
-
-  // 2. 大小写不敏感匹配
-  const lowerName = name.toLowerCase();
-  for (const [key, value] of Object.entries(nameMap)) {
-    if (key.toLowerCase() === lowerName) {
-      return value;
-    }
-  }
-
-  // 3. 下划线转空格匹配
-  const spacedName = name.replace(/_/g, " ");
-  // 尝试直接匹配 spacedName 或其 key
-  if (nameMap[spacedName]) {
-    return nameMap[spacedName];
-  }
-
-  // 4. 尝试反向查找 (Value -> Value)
-  const existingValue = Object.values(nameMap).find(v => v === name);
-  if (existingValue) return existingValue;
-
-  // 5. 降级：返回原始名称
-  // console.warn(`[Agent] 未知的 Agent 名称: ${name}`);
-  return name;
-}
-
-function buildAnalysisProgress(
-  taskId: string,
-  payload: ProgressPayload,
-): AnalysisProgress {
-  let currentAgent = "准备中";
-  if (payload.current_step) {
-    currentAgent = payload.current_step;
-  } else if (payload.agent_status) {
-    for (const [agent, status] of Object.entries(payload.agent_status)) {
-      if (status === "in_progress") {
-        currentAgent = agent;
-        break;
-      }
-    }
-  }
-
-  const completedCount = Object.entries(payload.agent_status).filter(
-    ([, s]) => s === "completed",
-  ).length;
-  const agentStatus = `${completedCount}/${TOTAL_AGENTS_COUNT} 完成`;
-
-  return {
-    taskId,
-    stage: payload.stage,
-    progress: payload.progress,
-    currentAgent,
-    agentStatus,
-  };
-}
-
-function parseHistoryToItems(
-  history: string,
-): Array<{ speaker: string; content: string }> {
-  if (!history) return [];
-  const items: Array<{ speaker: string; content: string }> = [];
-  const lines = history.split("\n").filter((line) => line.trim());
-
-  const speakerPatterns = [
-    "Bull Analyst:",
-    "Bear Analyst:",
-    "Risky Analyst:",
-    "Safe Analyst:",
-    "Neutral Analyst:",
-    "Risk Judge:",
-    "Unknown:",
-  ];
-
-  for (const line of lines) {
-    let matchedSpeaker = null;
-    let content = line;
-
-    for (const pattern of speakerPatterns) {
-      if (line.startsWith(pattern)) {
-        matchedSpeaker = pattern.replace(":", "").trim();
-        content = line.slice(pattern.length).trim();
-        break;
-      }
-    }
-
-    if (matchedSpeaker) {
-      items.push({ speaker: matchedSpeaker, content });
-    } else if (line.includes(":")) {
-      const colonIndex = line.indexOf(":");
-      items.push({
-        speaker: line.slice(0, colonIndex).trim(),
-        content: line.slice(colonIndex + 1).trim(),
-      });
-    } else {
-      items.push({ speaker: "Unknown", content: line.trim() });
-    }
-  }
-  return items;
 }
 
 // ==================== 常量 ====================
@@ -903,7 +785,7 @@ export function useRealtimeTasks(taskIds: string[]) {
   const [isConnected, setIsConnected] = useState(false);
 
   const { subscribe } = useWebSocket({
-    url: `${WEBSOCKET_URL} / tasks`,
+    url: `${WEBSOCKET_URL}/tasks`,
     autoConnect: taskIds.length > 0,
     onConnect: () => setIsConnected(true),
     onDisconnect: () => setIsConnected(false),

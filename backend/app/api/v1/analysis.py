@@ -1,15 +1,22 @@
 """
 分析任务相关API路由
 """
+
 from fastapi import APIRouter, HTTPException, Query
 from typing import Optional
 from datetime import datetime
 from sqlalchemy import func
 from app.services.analysis_service import analysis_service
 from app.schemas.response import (
-    SuccessResponse, ErrorResponse, ErrorDetail,
-    AnalysisConfig, AnalysisTask, AnalysisReports,
-    HistoryItem, PaginatedResponse, TaskProgress
+    SuccessResponse,
+    ErrorResponse,
+    ErrorDetail,
+    AnalysisConfig,
+    AnalysisTask,
+    AnalysisReports,
+    HistoryItem,
+    PaginatedResponse,
+    TaskProgress,
 )
 
 router = APIRouter()
@@ -17,6 +24,7 @@ router = APIRouter()
 
 # 为符合API规范，添加POST请求体支持
 from pydantic import BaseModel
+
 
 class AnalysisRequest(BaseModel):
     ticker: str
@@ -38,7 +46,7 @@ async def start_analysis_post(request: AnalysisRequest):
             symbol=request.ticker,
             analysis_type="comprehensive",
             analysts=request.analysts,
-            research_depth=request.research_depth
+            research_depth=request.research_depth,
         )
 
         # 转换为规范格式
@@ -46,30 +54,24 @@ async def start_analysis_post(request: AnalysisRequest):
             ticker=request.ticker,
             date=request.date,
             analysts=request.analysts,
-            research_depth=request.research_depth
+            research_depth=request.research_depth,
         )
 
         analysis_task = AnalysisTask(
             task_id=task_info["task_id"],
             config=config,
             status="pending",  # 映射为规范状态
-            created_at=datetime.now().isoformat()
+            created_at=datetime.now().isoformat(),
         )
 
-        return SuccessResponse(
-            data=analysis_task,
-            message="分析任务已启动"
-        )
+        return SuccessResponse(data=analysis_task, message="分析任务已启动")
     except Exception as e:
         return ErrorResponse(
             error=ErrorDetail(
-                code="INTERNAL_ERROR",
-                message=f"启动分析任务失败: {str(e)}"
+                code="INTERNAL_ERROR", message=f"启动分析任务失败: {str(e)}"
             ),
-            timestamp=datetime.now().isoformat()
+            timestamp=datetime.now().isoformat(),
         )
-
-
 
 
 @router.get("/history")
@@ -77,10 +79,19 @@ async def get_analysis_history(
     page: int = Query(1, description="页码，从 1 开始（默认: 1）"),
     limit: int = Query(20, description="每页数量（默认: 20，最大: 100）"),
     ticker: Optional[str] = Query(None, description="按股票代码筛选（可选）"),
-    date_from: Optional[str] = Query(None, description="开始日期，格式 YYYY-MM-DD（可选）"),
-    date_to: Optional[str] = Query(None, description="结束日期，格式 YYYY-MM-DD（可选）"),
-    status: Optional[str] = Query(None, description="按状态筛选，可选值：pending, running, success, failed, cancelled（可选）"),
-    include_reports: bool = Query(False, description="是否包含完整报告数据（可选，默认: false）")
+    date_from: Optional[str] = Query(
+        None, description="开始日期，格式 YYYY-MM-DD（可选）"
+    ),
+    date_to: Optional[str] = Query(
+        None, description="结束日期，格式 YYYY-MM-DD（可选）"
+    ),
+    status: Optional[str] = Query(
+        None,
+        description="按状态筛选，可选值：pending, running, success, failed, cancelled（可选）",
+    ),
+    include_reports: bool = Query(
+        False, description="是否包含完整报告数据（可选，默认: false）"
+    ),
 ):
     """
     获取历史记录列表（符合API规范）
@@ -98,67 +109,10 @@ async def get_analysis_history(
         offset = (page - 1) * limit
 
         history = analysis_service.get_analysis_history(
-            symbol=ticker,
-            include_reports=include_reports,  # 传递参数
-            limit=limit,
-            offset=offset
+            symbol=ticker, include_reports=include_reports, limit=limit, offset=offset
         )
 
-        # 转换历史记录项为规范格式
-        history_items = []
-        for item in history["items"]:
-            # 状态映射
-            status_mapping = {
-                "pending": "pending",
-                "processing": "running",
-                "completed": "success",
-                "failed": "failed",
-                "cancelled": "cancelled"
-            }
-            normalized_status = status_mapping.get(item["status"], item["status"])
-
-            if include_reports:
-                # 包含完整报告的响应
-                history_item = {
-                    "task_id": item["task_id"],
-                    "ticker": item["symbol"],
-                    "date": item["created_at"][:10] if item["created_at"] else "",
-                    "created_at": item["created_at"],
-                    "status": normalized_status,
-                    "summary": item.get("summary", ""),
-                    "analysts": item.get("analysts", ["market", "social", "news", "fundamentals"]),
-                    "research_depth": item.get("research_depth", 3),
-                    # 顶层返回 recommendation
-                    "recommendation": item.get("recommendation"),
-                    # 完整的报告数据
-                    "report_data": {
-                        "recommendation": item.get("recommendation"),
-                        "risk_level": item.get("risk_level"),
-                        "confidence_score": item.get("confidence_score"),
-                        "detailed_analysis": item.get("detailed_analysis"),
-                        "financial_metrics": item.get("financial_metrics"),
-                        "technical_indicators": item.get("technical_indicators"),
-                        "market_sentiment": item.get("market_sentiment"),
-                        "news_analysis": item.get("news_analysis"),
-                        "agents_results": item.get("agents_results"),
-                        "result_created_at": item.get("result_created_at")
-                    }
-                }
-            else:
-                # 简化的响应（向后兼容）
-                history_item = HistoryItem(
-                    task_id=item["task_id"],
-                    ticker=item["symbol"],
-                    date=item["created_at"][:10] if item["created_at"] else "",
-                    created_at=item["created_at"],
-                    status=normalized_status,
-                    summary=item.get("summary", ""),
-                    recommendation=item.get("recommendation"),
-                    analysts=item.get("analysts", ["market", "social", "news", "fundamentals"]),
-                    research_depth=item.get("research_depth", 3)
-                )
-
-            history_items.append(history_item)
+        history_items = history["items"]
 
         # 构造分页信息
         total_pages = (history["total"] + limit - 1) // limit
@@ -166,28 +120,21 @@ async def get_analysis_history(
             "page": page,
             "limit": limit,
             "total": history["total"],
-            "total_pages": total_pages
+            "total_pages": total_pages,
         }
 
         paginated_response = PaginatedResponse(
-            items=history_items,
-            pagination=pagination
+            items=history_items, pagination=pagination
         )
 
-        return SuccessResponse(
-            data=paginated_response,
-            message="历史记录获取成功"
-        )
+        return SuccessResponse(data=paginated_response, message="历史记录获取成功")
     except Exception as e:
         return ErrorResponse(
             error=ErrorDetail(
-                code="INTERNAL_ERROR",
-                message=f"获取分析历史记录失败: {str(e)}"
+                code="INTERNAL_ERROR", message=f"获取分析历史记录失败: {str(e)}"
             ),
-            timestamp=datetime.now().isoformat()
+            timestamp=datetime.now().isoformat(),
         )
-
-
 
 
 @router.get("/status/{task_id}")
@@ -205,11 +152,13 @@ async def get_analysis_status(task_id: str):
         status_mapping = {
             "pending": "pending",
             "processing": "running",  # 映射为规范状态
-            "completed": "success",   # 映射为规范状态
+            "completed": "success",  # 映射为规范状态
             "failed": "failed",
-            "cancelled": "cancelled"
+            "cancelled": "cancelled",
         }
-        normalized_status = status_mapping.get(status_info["status"], status_info["status"])
+        normalized_status = status_mapping.get(
+            status_info["status"], status_info["status"]
+        )
 
         # 构造返回数据
         # progress保持为整数（百分比）以兼容前端
@@ -220,11 +169,13 @@ async def get_analysis_status(task_id: str):
         # 构建 config
         config = AnalysisConfig(
             ticker=status_info.get("symbol", ""),
-            date=status_info.get("created_at", "")[:10] if status_info.get("created_at") else "",
+            date=status_info.get("created_at", "")[:10]
+            if status_info.get("created_at")
+            else "",
             analysts=request_params.get("analysts", []),
             research_depth=request_params.get("research_depth", 3),
             llm_provider=request_params.get("llm_provider"),
-            estimated_cost=request_params.get("estimated_cost")
+            estimated_cost=request_params.get("estimated_cost"),
         )
 
         # Try to fetch summary from AnalysisResult if available
@@ -239,32 +190,31 @@ async def get_analysis_status(task_id: str):
             config=config,
             status=normalized_status,
             summary=summary,  # Populate summary
-            progress=progress_value if isinstance(progress_value, int) else None,  # 确保progress是整数或None
-            created_at=status_info.get("created_at", datetime.now().isoformat()),  # 从数据库获取实际时间
+            progress=progress_value
+            if isinstance(progress_value, int)
+            else None,  # 确保progress是整数或None
+            created_at=status_info.get(
+                "created_at", datetime.now().isoformat()
+            ),  # 从数据库获取实际时间
             updated_at=datetime.now().isoformat(),  # 从数据库获取实际时间
             started_at=status_info.get("started_at"),  # 从数据库获取实际时间
-            completed_at=status_info.get("completed_at")  # 从数据库获取实际时间
+            completed_at=status_info.get("completed_at"),  # 从数据库获取实际时间
         )
 
         return SuccessResponse(
-            data=analysis_task,
-            message=f"任务状态: {normalized_status}"
+            data=analysis_task, message=f"任务状态: {normalized_status}"
         )
     except ValueError as e:
         return ErrorResponse(
-            error=ErrorDetail(
-                code="TASK_NOT_FOUND",
-                message=str(e)
-            ),
-            timestamp=datetime.now().isoformat()
+            error=ErrorDetail(code="TASK_NOT_FOUND", message=str(e)),
+            timestamp=datetime.now().isoformat(),
         )
     except Exception as e:
         return ErrorResponse(
             error=ErrorDetail(
-                code="INTERNAL_ERROR",
-                message=f"获取分析任务状态失败: {str(e)}"
+                code="INTERNAL_ERROR", message=f"获取分析任务状态失败: {str(e)}"
             ),
-            timestamp=datetime.now().isoformat()
+            timestamp=datetime.now().isoformat(),
         )
 
 
@@ -281,10 +231,9 @@ async def get_analysis_result(task_id: str):
         if result is None:
             return ErrorResponse(
                 error=ErrorDetail(
-                    code="RESULT_NOT_FOUND",
-                    message="分析结果不存在或任务未完成"
+                    code="RESULT_NOT_FOUND", message="分析结果不存在或任务未完成"
                 ),
-                timestamp=datetime.now().isoformat()
+                timestamp=datetime.now().isoformat(),
             )
 
         # 获取任务状态信息
@@ -297,7 +246,7 @@ async def get_analysis_result(task_id: str):
             "processing": "running",
             "completed": "success",
             "failed": "failed",
-            "cancelled": "cancelled"
+            "cancelled": "cancelled",
         }
         normalized_status = status_mapping.get(status_info.get("status"), "unknown")
 
@@ -307,7 +256,7 @@ async def get_analysis_result(task_id: str):
             "status": normalized_status,
             "ticker": status_info.get("symbol", ""),
             "created_at": result.get("created_at", ""),
-            "completed_at": result.get("created_at", ""), 
+            "completed_at": result.get("created_at", ""),
             "summary": result.get("summary", ""),
             "recommendation": result.get("recommendation", ""),
             "risk_level": result.get("risk_level", ""),
@@ -333,25 +282,18 @@ async def get_analysis_result(task_id: str):
             "risk_debate_state": result.get("risk_debate_state", {}),
         }
 
-        return SuccessResponse(
-            data=analysis_result,
-            message="分析结果获取成功"
-        )
+        return SuccessResponse(data=analysis_result, message="分析结果获取成功")
     except ValueError as e:
         return ErrorResponse(
-            error=ErrorDetail(
-                code="TASK_NOT_FOUND",
-                message=str(e)
-            ),
-            timestamp=datetime.now().isoformat()
+            error=ErrorDetail(code="TASK_NOT_FOUND", message=str(e)),
+            timestamp=datetime.now().isoformat(),
         )
     except Exception as e:
         return ErrorResponse(
             error=ErrorDetail(
-                code="INTERNAL_ERROR",
-                message=f"获取分析结果失败: {str(e)}"
+                code="INTERNAL_ERROR", message=f"获取分析结果失败: {str(e)}"
             ),
-            timestamp=datetime.now().isoformat()
+            timestamp=datetime.now().isoformat(),
         )
 
 
@@ -366,11 +308,8 @@ async def stop_analysis_task(task_id: str):
         # 验证任务ID格式
         if not task_id or len(task_id.strip()) == 0:
             return ErrorResponse(
-                error=ErrorDetail(
-                    code="INVALID_TASK_ID",
-                    message="任务ID不能为空"
-                ),
-                timestamp=datetime.now().isoformat()
+                error=ErrorDetail(code="INVALID_TASK_ID", message="任务ID不能为空"),
+                timestamp=datetime.now().isoformat(),
             )
 
         # 检查任务是否存在
@@ -378,11 +317,8 @@ async def stop_analysis_task(task_id: str):
             status_info = analysis_service.get_task_status(task_id)
         except (ValueError, Exception) as e:
             return ErrorResponse(
-                error=ErrorDetail(
-                    code="TASK_NOT_FOUND",
-                    message=str(e)
-                ),
-                timestamp=datetime.now().isoformat()
+                error=ErrorDetail(code="TASK_NOT_FOUND", message=str(e)),
+                timestamp=datetime.now().isoformat(),
             )
 
         # 检查任务状态 - 只有pending和processing状态的任务才能取消
@@ -395,7 +331,7 @@ async def stop_analysis_task(task_id: str):
                 "processing": "执行中",
                 "completed": "已完成",
                 "failed": "已失败",
-                "cancelled": "已取消"
+                "cancelled": "已取消",
             }
             status_display = status_mapping.get(current_status, current_status)
 
@@ -403,9 +339,9 @@ async def stop_analysis_task(task_id: str):
                 error=ErrorDetail(
                     code="TASK_NOT_CANCELLABLE",
                     message=f"任务当前状态为'{status_display}'，无法取消",
-                    details={"current_status": current_status}
+                    details={"current_status": current_status},
                 ),
-                timestamp=datetime.now().isoformat()
+                timestamp=datetime.now().isoformat(),
             )
 
         # 执行取消操作
@@ -413,11 +349,8 @@ async def stop_analysis_task(task_id: str):
 
         if not cancel_result:
             return ErrorResponse(
-                error=ErrorDetail(
-                    code="CANCEL_FAILED",
-                    message="取消任务操作失败"
-                ),
-                timestamp=datetime.now().isoformat()
+                error=ErrorDetail(code="CANCEL_FAILED", message="取消任务操作失败"),
+                timestamp=datetime.now().isoformat(),
             )
 
         # 映射状态为规范格式
@@ -426,7 +359,7 @@ async def stop_analysis_task(task_id: str):
             "processing": "running",
             "completed": "success",
             "failed": "failed",
-            "cancelled": "cancelled"
+            "cancelled": "cancelled",
         }
         normalized_status = status_mapping.get("cancelled", "cancelled")
 
@@ -436,21 +369,17 @@ async def stop_analysis_task(task_id: str):
             "cancelled": True,
             "status": normalized_status,
             "message": "任务已成功取消",
-            "cancelled_at": datetime.now().isoformat()
+            "cancelled_at": datetime.now().isoformat(),
         }
 
-        return SuccessResponse(
-            data=cancel_response,
-            message="分析任务已取消"
-        )
+        return SuccessResponse(data=cancel_response, message="分析任务已取消")
 
     except Exception as e:
         return ErrorResponse(
             error=ErrorDetail(
-                code="INTERNAL_ERROR",
-                message=f"取消分析任务失败: {str(e)}"
+                code="INTERNAL_ERROR", message=f"取消分析任务失败: {str(e)}"
             ),
-            timestamp=datetime.now().isoformat()
+            timestamp=datetime.now().isoformat(),
         )
 
 
@@ -467,27 +396,21 @@ async def get_websocket_token(task_id: str):
 
         # 生成WebSocket访问令牌
         from app.core.websocket_security import create_task_token
+
         token = create_task_token(task_id)
 
-        return SuccessResponse(
-            data={"token": token},
-            message="WebSocket令牌获取成功"
-        )
+        return SuccessResponse(data={"token": token}, message="WebSocket令牌获取成功")
     except ValueError as e:
         return ErrorResponse(
-            error=ErrorDetail(
-                code="TASK_NOT_FOUND",
-                message=str(e)
-            ),
-            timestamp=datetime.now().isoformat()
+            error=ErrorDetail(code="TASK_NOT_FOUND", message=str(e)),
+            timestamp=datetime.now().isoformat(),
         )
     except Exception as e:
         return ErrorResponse(
             error=ErrorDetail(
-                code="INTERNAL_ERROR",
-                message=f"获取WebSocket令牌失败: {str(e)}"
+                code="INTERNAL_ERROR", message=f"获取WebSocket令牌失败: {str(e)}"
             ),
-            timestamp=datetime.now().isoformat()
+            timestamp=datetime.now().isoformat(),
         )
 
 
@@ -496,9 +419,16 @@ async def get_analysis_tasks(
     page: int = Query(1, description="页码，从 1 开始（默认: 1）"),
     limit: int = Query(20, description="每页数量（默认: 20，最大: 100）"),
     ticker: Optional[str] = Query(None, description="按股票代码筛选（可选）"),
-    status: Optional[str] = Query(None, description="按状态筛选，可选值：pending, running, success, failed, cancelled（可选）"),
-    date_from: Optional[str] = Query(None, description="开始日期，格式 YYYY-MM-DD（可选）"),
-    date_to: Optional[str] = Query(None, description="结束日期，格式 YYYY-MM-DD（可选）")
+    status: Optional[str] = Query(
+        None,
+        description="按状态筛选，可选值：pending, running, success, failed, cancelled（可选）",
+    ),
+    date_from: Optional[str] = Query(
+        None, description="开始日期，格式 YYYY-MM-DD（可选）"
+    ),
+    date_to: Optional[str] = Query(
+        None, description="结束日期，格式 YYYY-MM-DD（可选）"
+    ),
 ):
     """
     获取所有分析任务列表，支持筛选和分页（包括待处理、运行中、已完成等所有状态的任务）
@@ -514,20 +444,16 @@ async def get_analysis_tasks(
         # 验证参数
         if page < 1:
             return ErrorResponse(
-                error=ErrorDetail(
-                    code="INVALID_REQUEST",
-                    message="页码必须大于等于1"
-                ),
-                timestamp=datetime.now().isoformat()
+                error=ErrorDetail(code="INVALID_REQUEST", message="页码必须大于等于1"),
+                timestamp=datetime.now().isoformat(),
             )
 
         if limit < 1 or limit > 100:
             return ErrorResponse(
                 error=ErrorDetail(
-                    code="INVALID_REQUEST",
-                    message="每页数量必须在1-100之间"
+                    code="INVALID_REQUEST", message="每页数量必须在1-100之间"
                 ),
-                timestamp=datetime.now().isoformat()
+                timestamp=datetime.now().isoformat(),
             )
 
         # 验证日期格式
@@ -538,9 +464,9 @@ async def get_analysis_tasks(
                 return ErrorResponse(
                     error=ErrorDetail(
                         code="INVALID_REQUEST",
-                        message="开始日期格式错误，应为 YYYY-MM-DD"
+                        message="开始日期格式错误，应为 YYYY-MM-DD",
                     ),
-                    timestamp=datetime.now().isoformat()
+                    timestamp=datetime.now().isoformat(),
                 )
 
         if date_to:
@@ -550,9 +476,9 @@ async def get_analysis_tasks(
                 return ErrorResponse(
                     error=ErrorDetail(
                         code="INVALID_REQUEST",
-                        message="结束日期格式错误，应为 YYYY-MM-DD"
+                        message="结束日期格式错误，应为 YYYY-MM-DD",
                     ),
-                    timestamp=datetime.now().isoformat()
+                    timestamp=datetime.now().isoformat(),
                 )
 
         # 验证状态值
@@ -562,9 +488,9 @@ async def get_analysis_tasks(
                 return ErrorResponse(
                     error=ErrorDetail(
                         code="INVALID_REQUEST",
-                        message=f"无效的状态值: {status}，有效值为: {', '.join(valid_statuses)}"
+                        message=f"无效的状态值: {status}，有效值为: {', '.join(valid_statuses)}",
                     ),
-                    timestamp=datetime.now().isoformat()
+                    timestamp=datetime.now().isoformat(),
                 )
 
         # 计算偏移量
@@ -577,7 +503,7 @@ async def get_analysis_tasks(
             date_from=date_from,
             date_to=date_to,
             limit=limit,
-            offset=offset
+            offset=offset,
         )
 
         # 获取各状态统计（独立于筛选条件）
@@ -588,6 +514,7 @@ async def get_analysis_tasks(
         try:
             # 使用原始 SQL 避免 ORM 模型序列化问题
             from sqlalchemy import text
+
             result = db.execute(
                 text("""
                     SELECT
@@ -616,40 +543,38 @@ async def get_analysis_tasks(
             "limit": limit,
             "total": tasks_data["total"],
             "total_pages": total_pages,
-            "stats": stats
+            "stats": stats,
         }
 
         return SuccessResponse(
             data={"items": tasks_data["items"], "pagination": pagination},
-            message="任务列表获取成功"
+            message="任务列表获取成功",
         )
     except ValueError as e:
         return ErrorResponse(
-            error=ErrorDetail(
-                code="INVALID_REQUEST",
-                message=str(e)
-            ),
-            timestamp=datetime.now().isoformat()
+            error=ErrorDetail(code="INVALID_REQUEST", message=str(e)),
+            timestamp=datetime.now().isoformat(),
         )
     except Exception as e:
         return ErrorResponse(
             error=ErrorDetail(
-                code="INTERNAL_ERROR",
-                message=f"获取分析任务列表失败: {str(e)}"
+                code="INTERNAL_ERROR", message=f"获取分析任务列表失败: {str(e)}"
             ),
-            timestamp=datetime.now().isoformat()
+            timestamp=datetime.now().isoformat(),
         )
 
 
 @router.get("/events/{task_id}")
-async def get_analysis_events(task_id: str, since: int = Query(0, description="时间戳（毫秒）")):
+async def get_analysis_events(
+    task_id: str, since: int = Query(0, description="时间戳（毫秒）")
+):
     """获取指定时间戳之后的事件（用于断线重连）"""
     try:
         # 获取任务状态
         status_info = analysis_service.get_task_status(task_id)
-        
+
         events = []
-        
+
         # 1. 构造当前状态的 task_update 事件
         # 这是状态同步，所以只需要当前的最新状态
         status_mapping = {
@@ -657,31 +582,29 @@ async def get_analysis_events(task_id: str, since: int = Query(0, description="�
             "processing": "running",
             "completed": "success",
             "failed": "failed",
-            "cancelled": "cancelled"
+            "cancelled": "cancelled",
         }
         normalized_status = status_mapping.get(status_info.get("status"), "unknown")
-        
-        events.append({
-            "type": "task_update",
-            "task_id": task_id,
-            "timestamp": int(datetime.now().timestamp() * 1000),
-            "payload": {
-                "status": normalized_status,
-                "progress": status_info.get("progress", 0),
-                "current_agent": status_info.get("current_step")
+
+        events.append(
+            {
+                "type": "task_update",
+                "task_id": task_id,
+                "timestamp": int(datetime.now().timestamp() * 1000),
+                "payload": {
+                    "status": normalized_status,
+                    "progress": status_info.get("progress", 0),
+                    "current_agent": status_info.get("current_step"),
+                },
             }
-        })
-        
+        )
+
         # 2. 构造日志 update 事件 (如果有日志存储则在此处添加)
         # 目前 AnalysisTask 不存储日志，所以只能同步状态
 
         return events
     except Exception as e:
         return ErrorResponse(
-            error=ErrorDetail(
-                code="INTERNAL_ERROR",
-                message=f"获取事件失败: {str(e)}"
-            ),
-            timestamp=datetime.now().isoformat()
+            error=ErrorDetail(code="INTERNAL_ERROR", message=f"获取事件失败: {str(e)}"),
+            timestamp=datetime.now().isoformat(),
         )
-

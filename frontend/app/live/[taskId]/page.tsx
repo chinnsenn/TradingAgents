@@ -22,7 +22,7 @@ import {
 } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, RefreshCw, Wifi, WifiOff, Loader2, FileText, MessageSquare, MessagesSquare, Brain, Gavel } from "lucide-react";
+import { ArrowLeft, RefreshCw, Wifi, WifiOff, Loader2, FileText, MessageSquare, Gavel } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { ALL_AGENTS } from "@/lib/constants/agents";
@@ -39,11 +39,7 @@ const LogViewer = lazy(() =>
     default: module.LogViewer,
   })),
 );
-const AnalysisResult = lazy(() =>
-  import("@/components/live/AnalysisResult").then((module) => ({
-    default: module.AnalysisResult,
-  })),
-);
+
 // Import MarkdownRenderer directly since we need it for the decision tab
 import { MarkdownRenderer } from "@/components/ui/MarkdownRenderer";
 
@@ -63,11 +59,7 @@ const ReportsPanel = lazy(() =>
     default: module.ReportsPanel,
   })),
 );
-const MessagesPanel = lazy(() =>
-  import("@/components/live/MessagesPanel").then((module) => ({
-    default: module.MessagesPanel,
-  })),
-);
+
 
 // 加载中占位组件
 function ComponentSkeleton({ className }: { className?: string }) {
@@ -113,7 +105,6 @@ export default function LiveTaskPage() {
     refetch,
     debateData,
     reportsData,
-    messagesData,
     isDetailsLoading,
     // 🆕 解构新增的状态
     lastMessageTime,
@@ -146,7 +137,6 @@ export default function LiveTaskPage() {
   const isTaskComplete =
     task?.status === "success" || task?.status === "failed";
 
-  // 缓存日志 props 避免频繁重渲染
   // 缓存日志 props 避免频繁重渲染
   const logViewerProps = useMemo(() => ({ logs }), [logs]);
 

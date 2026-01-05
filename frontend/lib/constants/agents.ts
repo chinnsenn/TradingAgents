@@ -23,6 +23,57 @@ export const AGENT_PHASE_CONFIG = {
 } as const;
 
 /**
+ * Agent 名称映射表
+ * 将后端 snake_case 名称映射到前端显示名称
+ */
+export const AGENT_NAME_MAP: Record<string, string> = {
+  market_analyst: "Market Analyst",
+  social_analyst: "Social Analyst",
+  news_analyst: "News Analyst",
+  fundamentals_analyst: "Fundamentals Analyst",
+  bull_researcher: "Bull Researcher",
+  bear_researcher: "Bear Researcher",
+  research_manager: "Research Manager",
+  trader: "Trader",
+  risky_analyst: "Risky Analyst",
+  neutral_analyst: "Neutral Analyst",
+  safe_analyst: "Safe Analyst",
+  risk_judge: "Risk Judge",
+} as const;
+
+/**
+ * 标准化 Agent 名称
+ * 将后端各种格式的名称统一转换为前端显示名称
+ */
+export function normalizeAgentName(name: string): string {
+  // 1. 精确匹配
+  if (AGENT_NAME_MAP[name]) {
+    return AGENT_NAME_MAP[name];
+  }
+
+  // 2. 大小写不敏感匹配
+  const lowerName = name.toLowerCase();
+  for (const [key, value] of Object.entries(AGENT_NAME_MAP)) {
+    if (key.toLowerCase() === lowerName) {
+      return value;
+    }
+  }
+
+  // 3. 下划线转空格匹配
+  const spacedName = name.replace(/_/g, " ");
+  if (AGENT_NAME_MAP[spacedName]) {
+    return AGENT_NAME_MAP[spacedName];
+  }
+
+  // 4. 尝试反向查找 (Value -> Value)
+  const existingValue = Object.values(AGENT_NAME_MAP).find(v => v === name);
+  if (existingValue) return existingValue;
+
+  // 5. 降级：返回原始名称
+  return name;
+}
+
+/**
  * 所有 Agent 名称列表（按执行顺序）
  */
 export const ALL_AGENTS = Object.keys(AGENT_PHASE_CONFIG) as Array<keyof typeof AGENT_PHASE_CONFIG>;

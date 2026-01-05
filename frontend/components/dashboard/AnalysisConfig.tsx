@@ -116,11 +116,9 @@ export function AnalysisConfig() {
         notifyTaskStart(result.task_id, data.ticker);
       });
       // 跳转到实时执行视图
-      // 这里添加一个小延迟，让用户感知到状态变化
-      // @ts-ignore
-      if (document.startViewTransition) {
-        // @ts-ignore
-        document.startViewTransition(() => {
+      // 这里添加一个小延迟,让用户感知到状态变化
+      if ('startViewTransition' in document && typeof (document as Document & { startViewTransition?: (callback: () => void) => void }).startViewTransition === 'function') {
+        (document as Document & { startViewTransition: (callback: () => void) => void }).startViewTransition(() => {
           router.push(`/live/${result.task_id}`);
         });
       } else {
