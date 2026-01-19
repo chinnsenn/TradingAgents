@@ -187,8 +187,12 @@ export default function LiveTaskPage() {
     // 如果有开始时间，用开始时间计算；否则用当前时间作为基准
     let startTimestamp = Date.now();
     if (task.startedAt) {
-      // 统一使用 ISO 8601 格式解析
-      startTimestamp = new Date(task.startedAt).getTime();
+      let timeStr = task.startedAt;
+      if (!timeStr.endsWith("Z") && !timeStr.includes("+")) {
+        timeStr += "Z";
+      }
+      
+      startTimestamp = new Date(timeStr).getTime();
 
       // 验证时间戳有效性
       if (isNaN(startTimestamp)) {

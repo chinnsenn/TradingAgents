@@ -218,10 +218,17 @@ export function useRealtimeTask(
       const transformedTask = transformTaskResponse(taskResponse);
       setLocalTask((prev) => {
         if (!prev) return transformedTask;
+
+        const currentProgress = prev.progress;
+        const newProgress = transformedTask.progress;
+        
+        const isProgressRegression = newProgress < currentProgress;
+        const isStatusChanged = prev.status !== transformedTask.status;
+        const shouldUpdateProgress = !isProgressRegression || isStatusChanged;
+
         return {
           ...transformedTask,
-          // Preserve client-side state if needed, but allow config updates
-          // config: transformedTask.config, // Always use latest config
+          progress: shouldUpdateProgress ? newProgress : currentProgress,
         };
       });
     }
